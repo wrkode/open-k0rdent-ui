@@ -32,7 +32,7 @@ function ServiceForm() {
     priority: 100, // Default value according to CRD
     syncMode: 'Continuous', // Default value according to CRD
     stopOnConflict: false,
-    labelSelector: { 'k0rdent.mirantis.com/managed': 'true' },
+    labelSelector: {},
     services: [
       {
         name: '',
@@ -48,8 +48,8 @@ function ServiceForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [labelKeys, setLabelKeys] = useState<string[]>(['k0rdent.mirantis.com/managed']);
-  const [labelValues, setLabelValues] = useState<string[]>(['true']);
+  const [labelKeys, setLabelKeys] = useState<string[]>(['']);
+  const [labelValues, setLabelValues] = useState<string[]>(['']);
 
   const syncModes = [
     { value: 'Continuous', label: 'Continuous Sync' },
@@ -500,8 +500,7 @@ function ServiceForm() {
               
               <div className="mt-2 bg-blue-50 p-3 rounded-md">
                 <p className="text-xs text-blue-800">
-                  <span className="font-medium">Tip:</span> Common cluster labels include 'k0rdent.mirantis.com/managed', 
-                  'environment' (e.g. prod, staging), and 'region' or 'location'.
+                  <span className="font-medium">Tip:</span> Common cluster labels include 'environment' (e.g. prod, staging), and 'region' or 'location'. Use label selectors to target specific clusters.
                 </p>
               </div>
             </div>

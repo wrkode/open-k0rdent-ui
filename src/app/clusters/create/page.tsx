@@ -23,10 +23,14 @@ export default function CreateClusterPage() {
       workersNumber: 2, // Default value - explicitly a number
       publicIP: false, // Default value
       region: '', // To be filled based on the template
+      clusterLabels: {} // Added for cluster labels
     }
   });
   const [submitting, setSubmitting] = useState(false);
   const [templateConfig, setTemplateConfig] = useState<any>(null);
+  // Add state for labels
+  const [labelKeys, setLabelKeys] = useState<string[]>(['']);
+  const [labelValues, setLabelValues] = useState<string[]>(['']);
 
   // Fetch templates and credentials on component mount
   useEffect(() => {
@@ -194,6 +198,66 @@ export default function CreateClusterPage() {
     }
   };
 
+  // Handle label changes
+  const handleLabelChange = (index: number, isKey: boolean, value: string) => {
+    if (isKey) {
+      const newLabelKeys = [...labelKeys];
+      newLabelKeys[index] = value;
+      setLabelKeys(newLabelKeys);
+    } else {
+      const newLabelValues = [...labelValues];
+      newLabelValues[index] = value;
+      setLabelValues(newLabelValues);
+    }
+    
+    // Update formData.clusterLabels based on current label keys and values
+    const updatedLabels: Record<string, string> = {};
+    labelKeys.forEach((key, i) => {
+      if (key.trim() && i < labelValues.length) {
+        updatedLabels[key] = labelValues[i];
+      }
+    });
+    
+    setFormData({
+      ...formData,
+      config: {
+        ...formData.config,
+        clusterLabels: updatedLabels
+      }
+    });
+  };
+  
+  // Add new label
+  const addLabel = () => {
+    setLabelKeys([...labelKeys, '']);
+    setLabelValues([...labelValues, '']);
+  };
+  
+  // Remove label
+  const removeLabel = (index: number) => {
+    const newLabelKeys = labelKeys.filter((_, i) => i !== index);
+    const newLabelValues = labelValues.filter((_, i) => i !== index);
+    
+    setLabelKeys(newLabelKeys);
+    setLabelValues(newLabelValues);
+    
+    // Update formData.clusterLabels
+    const updatedLabels: Record<string, string> = {};
+    newLabelKeys.forEach((key, i) => {
+      if (key.trim() && i < newLabelValues.length) {
+        updatedLabels[key] = newLabelValues[i];
+      }
+    });
+    
+    setFormData({
+      ...formData,
+      config: {
+        ...formData.config,
+        clusterLabels: updatedLabels
+      }
+    });
+  };
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -218,11 +282,20 @@ export default function CreateClusterPage() {
         throw new Error('Worker nodes must be a valid number (0 or greater)');
       }
 
+      // Build the final labels object from the label keys and values
+      const finalLabels: Record<string, string> = {};
+      labelKeys.forEach((key, index) => {
+        if (key.trim() && index < labelValues.length) {
+          finalLabels[key] = labelValues[index];
+        }
+      });
+
       // Ensure numeric fields are actually numbers
       const configWithCorrectTypes = {
         ...formData.config,
         controlPlaneNumber: controlPlaneNumber,
         workersNumber: workersNumber,
+        clusterLabels: finalLabels // Add the cluster labels
       };
       
       // Create cluster deployment resource
@@ -621,6 +694,57 @@ export default function CreateClusterPage() {
               </div>
             </div>
           )}
+
+          {/* Cluster Labels Section */}
+          <div className="border-t border-gray-200 pt-6">
+            <h3 className="text-lg font-medium mb-4">Cluster Labels</h3>
+            
+            <p className="text-sm text-gray-600 mb-4">
+              Labels determine which Multi-Cluster Services will be deployed to this cluster.
+              Services with matching label selectors will be deployed to this cluster.
+            </p>
+            
+            <div className="space-y-3">
+              {labelKeys.map((key, index) => (
+                <div key={index} className="flex items-center space-x-2">
+                  <div className="flex-1">
+                    <input
+                      type="text"
+                      value={key}
+                      onChange={(e) => handleLabelChange(index, true, e.target.value)}
+                      placeholder="Label key"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <input
+                      type="text"
+                      value={labelValues[index]}
+                      onChange={(e) => handleLabelChange(index, false, e.target.value)}
+                      placeholder="Label value"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeLabel(index)}
+                    className="p-2 text-red-600 hover:text-red-800"
+                    aria-label="Remove label"
+                  >
+                    <span className="text-xl">×</span>
+                  </button>
+                </div>
+              ))}
+              
+              <button
+                type="button"
+                onClick={addLabel}
+                className="px-3 py-2 border border-dashed border-gray-300 rounded-md text-sm text-blue-600 hover:text-blue-800 hover:border-blue-300 w-full flex items-center justify-center"
+              >
+                <span className="mr-1">+</span> Add Label
+              </button>
+            </div>
+          </div>
 
           <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
             <Link
