@@ -1,0 +1,111 @@
+# open-k0rdent-ui
+
+[![Docker Image](https://img.shields.io/badge/ghcr.io-mirantis--field%2Fopen--k0rdent--ui-blue?logo=docker)](https://github.com/orgs/mirantis-field/packages/container/open-k0rdent-ui)
+
+A web-based user interface for managing Kubernetes clusters using k0rdent. This UI runs as a containerized workload in your k0rdent management cluster and provides an intuitive interface for managing your Kubernetes infrastructure.
+
+![open-k0rdent-ui](https://github.com/jlnhnng/open-k0rdent-ui/blob/main/assets/images/screenshot.png)
+
+## Features
+
+- **Dashboard**: Overview of your k0rdent resources and managed clusters
+- **Cluster Management**: Create, view, and manage Kubernetes clusters
+- **Service Management**: Deploy and manage services across your clusters
+- **Template Management**: Create and manage cluste & service templates
+- **Terminal Access**: Built-in terminal for executing kubectl commands
+
+## Architecture
+
+The UI is built with:
+- Next.js for the frontend and API routes
+- React for UI components
+- Kubernetes API for cluster management
+- xterm.js for terminal emulation
+
+## Prerequisites
+
+- A running k0rdent management cluster
+- `kubectl` configured to access your management cluster
+- Node.js 18+ (for local development)
+
+## Quick Start
+
+1. Deploy the UI to your k0rdent management cluster:
+
+```bash
+kubectl apply -f deploy/
+```
+
+2. Access the UI through the exposed service:
+```bash
+kubectl port-forward svc/open-k0rdent-ui 3000:3000 -n k0rdent-ui
+```
+
+3. Open your browser and navigate to [http://localhost:3000](http://localhost:3000)
+
+## Development
+
+### Local Development
+
+1. Clone the repository:
+```bash
+git clone https://github.com/mirantis-field/open-k0rdent-ui.git
+cd open-k0rdent-ui
+```
+
+2. Install dependencies:
+```bash
+npm install
+```
+
+3. Start the development server:
+```bash
+npm run dev
+```
+
+4. Access the UI at [http://localhost:3000](http://localhost:3000)
+
+### Building the Docker Image
+
+```bash
+docker build -t ghcr.io/mirantis-field/open-k0rdent-ui:latest .
+```
+
+## Deployment
+
+The UI is designed to run as a containerized workload in your k0rdent management cluster. The deployment manifests are located in the `deploy/` directory.
+
+### Configuration
+
+The UI can be configured using environment variables:
+
+- `KUBERNETES_SERVICE_HOST`: Kubernetes API server host (default: kubernetes.default.svc)
+- `KUBERNETES_SERVICE_PORT`: Kubernetes API server port (default: 443)
+- `NODE_ENV`: Environment (development/production)
+
+### Security
+
+The UI uses Kubernetes RBAC for authentication and authorization. Make sure to:
+
+1. Create appropriate ServiceAccount
+2. Configure RBAC rules
+3. Use HTTPS in production
+
+## Contributing
+
+We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Support
+
+- GitHub Issues: [Report a bug](https://github.com/mirantis-field/open-k0rdent-ui/issues)
+- Documentation: [k0rdent Documentation](https://github.com/mirantis/k0rdent)

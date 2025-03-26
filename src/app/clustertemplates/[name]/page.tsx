@@ -1,0 +1,20 @@
+import { Suspense, use } from 'react';
+import TemplateDetail from '@/components/templates/TemplateDetail';
+
+interface PageProps {
+  params: Promise<{ name: string }>;
+}
+
+export default function ClusterTemplateDetailPage({ params }: PageProps) {
+  const resolvedParams = use(params);
+
+  return (
+    <Suspense fallback={
+      <div className="flex justify-center items-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    }>
+      <TemplateDetail name={resolvedParams.name} />
+    </Suspense>
+  );
+} 

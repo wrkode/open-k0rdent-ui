@@ -1,0 +1,581 @@
+import axios from 'axios';
+import path from 'path';
+import fs from 'fs';
+import os from 'os';
+import yaml from 'js-yaml';
+import https from 'https';
+
+// k0rdent CRD group, version, and plural definitions
+export const K0RDENT_GROUP = 'k0rdent.mirantis.com';
+export const K0RDENT_VERSION = 'v1alpha1';
+export const K0RDENT_PLURAL = 'managements';
+
+// ClusterDeployment resource definitions
+export const CLUSTER_DEPLOYMENT_PLURAL = 'clusterdeployments';
+export const CLUSTER_TEMPLATE_PLURAL = 'clustertemplates';
+export const PROVIDER_TEMPLATE_PLURAL = 'providertemplates';
+export const CREDENTIAL_PLURAL = 'credentials';
+export const SERVICE_TEMPLATE_PLURAL = 'servicetemplates';
+export const MULTI_CLUSTER_SERVICE_PLURAL = 'multiclusterservices';
+
+// Type definitions for k0rdent resources
+export interface K0rdentResource {
+  apiVersion: string;
+  kind: string;
+  metadata: {
+    name: string;
+    namespace: string;
+    creationTimestamp: string;
+    [key: string]: any;
+  };
+  spec: {
+    [key: string]: any;
+  };
+  status?: {
+    [key: string]: any;
+  };
+}
+
+// List of all k0rdent resources response
+export interface K0rdentListResponse {
+  apiVersion: string;
+  items: K0rdentResource[];
+  kind: string;
+  metadata: {
+    resourceVersion: string;
+    selfLink?: string;
+    continue?: string;
+  };
+}
+
+// ClusterDeployment specific interface
+export interface ClusterDeployment extends K0rdentResource {
+  spec: {
+    template: string;
+    credential: string;
+    propagateCredentials?: boolean;
+    config: {
+      clusterIdentity?: {
+        name: string;
+        namespace: string;
+      };
+      clusterLabels?: Record<string, string>;
+      controlPlane?: {
+        instanceType: string;
+      };
+      controlPlaneNumber: number;
+      publicIP: boolean;
+      region: string;
+      worker?: {
+        instanceType: string;
+      };
+      workersNumber: number;
+    };
+    serviceSpec?: {
+      services?: Array<{
+        name: string;
+        namespace: string;
+        template: string;
+        values?: string;
+      }>;
+      priority: number;
+      syncMode?: string;
+      stopOnConflict?: boolean;
+    };
+  };
+  status?: {
+    conditions?: Array<{
+      type: string;
+      status: string;
+      lastTransitionTime: string;
+      reason?: string;
+      message?: string;
+    }>;
+    observedGeneration?: number;
+    k8sVersion?: string;
+    availableUpgrades?: string[];
+    services?: Array<{
+      clusterName: string;
+      clusterNamespace?: string;
+      conditions?: Array<{
+        type: string;
+        status: string;
+        lastTransitionTime: string;
+        reason?: string;
+        message?: string;
+      }>;
+    }>;
+  };
+}
+
+// Credential specific interface
+export interface Credential extends K0rdentResource {
+  spec: {
+    provider?: string;
+    [key: string]: any;
+  };
+  status?: {
+    ready?: boolean;
+    description?: string;
+    conditions?: Array<{
+      type: string;
+      status: string;
+      lastTransitionTime: string;
+      reason?: string;
+      message?: string;
+    }>;
+  };
+}
+
+// ClusterTemplate specific interface
+export interface ClusterTemplate extends K0rdentResource {
+  spec: {
+    helm?: {
+      chartSpec?: {
+        chart: string;
+        interval: string;
+        reconcileStrategy: string;
+        sourceRef: {
+          kind: string;
+          name: string;
+        };
+        version: string;
+      };
+    };
+  };
+  status?: {
+    chartRef?: {
+      kind: string;
+      name: string;
+      namespace: string;
+    };
+    chartVersion?: string;
+    config?: any;
+    description?: string;
+    observedGeneration?: number;
+    providerContracts?: Record<string, string>;
+    providers?: string[];
+    valid?: boolean;
+    validationError?: string;
+    availableUpgrades?: string[];
+  };
+}
+
+// Kubeconfig type definition
+interface KubeConfig {
+  apiVersion: string;
+  clusters: {
+    name: string;
+    cluster: {
+      server: string;
+      'certificate-authority-data'?: string;
+      'certificate-authority'?: string;
+    };
+  }[];
+  contexts: {
+    name: string;
+    context: {
+      cluster: string;
+      user: string;
+      namespace?: string;
+    };
+  }[];
+  'current-context': string;
+  users: {
+    name: string;
+    user: {
+      'client-certificate-data'?: string;
+      'client-key-data'?: string;
+      'client-certificate'?: string;
+      'client-key'?: string;
+      token?: string;
+      username?: string;
+      password?: string;
+    };
+  }[];
+}
+
+// Helper function to load kubeconfig
+const loadKubeConfig = (): KubeConfig | null => {
+  try {
+    // Try to get custom kubeconfig path from env var or use default
+    const kubeConfigPath = process.env.KUBECONFIG || path.join(os.homedir(), '.kube', 'config');
+    
+    // Check if we're in a browser environment
+    if (typeof window !== 'undefined') {
+      console.warn('Cannot load kubeconfig in browser environment');
+      return null;
+    }
+    
+    if (!fs.existsSync(kubeConfigPath)) {
+      console.warn(`Kubeconfig file not found at ${kubeConfigPath}`);
+      return null;
+    }
+    
+    const kubeConfigString = fs.readFileSync(kubeConfigPath, 'utf8');
+    const kubeConfig = yaml.load(kubeConfigString) as KubeConfig;
+    return kubeConfig;
+  } catch (error) {
+    console.error('Error loading kubeconfig:', error);
+    return null;
+  }
+};
+
+// Function to get the Kubernetes API URL and auth configuration
+function getK8sApiConfig(token?: string) {
+  // Check if running inside a Kubernetes cluster
+  const isInCluster = process.env.KUBERNETES_SERVICE_HOST && process.env.KUBERNETES_SERVICE_PORT;
+  
+  // For in-cluster operation (running in a Kubernetes pod)
+  if (isInCluster && typeof window === 'undefined') {
+    try {
+      const host = process.env.KUBERNETES_SERVICE_HOST;
+      const port = process.env.KUBERNETES_SERVICE_PORT;
+      const baseURL = `https://${host}:${port}`;
+      
+      // If token is provided, use it (user's token)
+      if (token) {
+        console.log('Using provided bearer token for authentication');
+        return {
+          baseURL,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          httpsAgent: new https.Agent({
+            // Read the CA cert for TLS verification
+            ca: fs.existsSync('/var/run/secrets/kubernetes.io/serviceaccount/ca.crt') 
+              ? fs.readFileSync('/var/run/secrets/kubernetes.io/serviceaccount/ca.crt')
+              : undefined,
+            rejectUnauthorized: true,
+          }),
+        };
+      }
+      
+      // Otherwise fall back to service account token
+      const tokenPath = '/var/run/secrets/kubernetes.io/serviceaccount/token';
+      const caPath = '/var/run/secrets/kubernetes.io/serviceaccount/ca.crt';
+      
+      if (fs.existsSync(tokenPath) && fs.existsSync(caPath)) {
+        const serviceAccountToken = fs.readFileSync(tokenPath, 'utf8');
+        const ca = fs.readFileSync(caPath);
+        
+        console.log('Using in-cluster service account authentication');
+        return {
+          baseURL,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${serviceAccountToken}`,
+          },
+          httpsAgent: new https.Agent({
+            ca,
+            rejectUnauthorized: true,
+          }),
+        };
+      }
+    } catch (error) {
+      console.error('Error setting up in-cluster authentication:', error);
+    }
+  }
+  
+  // For development, we'll use kubectl proxy by default
+  // But if a token is provided, we'll try a direct K8s API connection
+  if (token && process.env.K8S_API_URL) {
+    console.log('Using direct API access with bearer token');
+    return {
+      baseURL: process.env.K8S_API_URL,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+    };
+  }
+  
+  console.log('Using kubectl proxy in development mode');
+  return {
+    baseURL: 'http://localhost:8001',
+    headers: {
+      'Content-Type': 'application/json',
+      // No auth header for proxy as it handles auth itself
+    },
+  };
+}
+
+// Make the API request with proper authentication
+async function k8sRequest(method: string, url: string, data?: any, token?: string) {
+  try {
+    // Get client-side token if we're in a browser environment
+    let clientToken = token;
+    if (typeof window !== 'undefined' && !clientToken) {
+      clientToken = localStorage.getItem('k0rdent-token') || undefined;
+    }
+    
+    const config = getK8sApiConfig(clientToken);
+    const response = await axios({
+      method,
+      url,
+      ...config,
+      data,
+    });
+    return response.data;
+  } catch (error) {
+    console.error(`Error in ${method} ${url}:`, error);
+    throw error;
+  }
+}
+
+// Export the request functions
+export async function listK0rdentResources(namespace: string = 'default', token?: string) {
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${K0RDENT_PLURAL}`;
+  return k8sRequest('get', url, undefined, token);
+}
+
+export async function listClusterDeployments(namespace: string = 'default', token?: string) {
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CLUSTER_DEPLOYMENT_PLURAL}`;
+  return k8sRequest('get', url, undefined, token);
+}
+
+export async function listClusterTemplates(namespace: string = 'default', token?: string) {
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CLUSTER_TEMPLATE_PLURAL}`;
+  return k8sRequest('get', url, undefined, token);
+}
+
+export async function listCredentials(namespace: string = 'default', token?: string): Promise<K0rdentListResponse> {
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CREDENTIAL_PLURAL}`;
+  return k8sRequest('get', url, undefined, token);
+}
+
+export async function createK0rdentResource(namespace: string = 'default', resource: any, token?: string) {
+  const kind = resource.kind.toLowerCase() + 's';
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${kind}`;
+  return k8sRequest('post', url, resource, token);
+}
+
+export async function createClusterDeployment(namespace: string = 'default', deployment: any, token?: string) {
+  // Ensure the resource has the correct apiVersion and kind
+  if (!deployment.apiVersion) {
+    deployment.apiVersion = `${K0RDENT_GROUP}/${K0RDENT_VERSION}`;
+  }
+  if (!deployment.kind) {
+    deployment.kind = 'ClusterDeployment';
+  }
+  
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CLUSTER_DEPLOYMENT_PLURAL}`;
+  return k8sRequest('post', url, deployment, token);
+}
+
+export async function createClusterTemplate(namespace: string = 'default', template: any, token?: string) {
+  // Ensure the resource has the correct apiVersion and kind
+  if (!template.apiVersion) {
+    template.apiVersion = `${K0RDENT_GROUP}/${K0RDENT_VERSION}`;
+  }
+  if (!template.kind) {
+    template.kind = 'ClusterTemplate';
+  }
+  
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CLUSTER_TEMPLATE_PLURAL}`;
+  return k8sRequest('post', url, template, token);
+}
+
+export async function getK0rdentResource(name: string, namespace: string = 'default', token?: string) {
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${K0RDENT_PLURAL}/${name}`;
+  return k8sRequest('get', url, undefined, token);
+}
+
+export async function getClusterDeployment(name: string, namespace: string = 'default', token?: string) {
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CLUSTER_DEPLOYMENT_PLURAL}/${name}`;
+  return k8sRequest('get', url, undefined, token);
+}
+
+export async function deleteK0rdentResource(name: string, namespace: string = 'default', token?: string) {
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${K0RDENT_PLURAL}/${name}`;
+  return k8sRequest('delete', url, undefined, token);
+}
+
+export async function deleteClusterDeployment(name: string, namespace: string = 'default', token?: string) {
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CLUSTER_DEPLOYMENT_PLURAL}/${name}`;
+  return k8sRequest('delete', url, undefined, token);
+}
+
+export async function checkK0rdentCRDsExist(token?: string): Promise<boolean> {
+  try {
+    const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}`;
+    await k8sRequest('get', url, undefined, token);
+    return true;
+  } catch (error) {
+    console.error('Error checking k0rdent CRDs:', error);
+    return false;
+  }
+}
+
+export async function updateK0rdentResource(
+  name: string, 
+  resource: K0rdentResource, 
+  namespace = 'default',
+  token?: string
+): Promise<K0rdentResource> {
+  const kind = resource.kind.toLowerCase() + 's';
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${kind}/${name}`;
+  return k8sRequest('put', url, resource, token);
+}
+
+export async function updateClusterDeployment(
+  name: string, 
+  resource: ClusterDeployment, 
+  namespace = 'default',
+  token?: string
+): Promise<ClusterDeployment> {
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CLUSTER_DEPLOYMENT_PLURAL}/${name}`;
+  return k8sRequest('put', url, resource, token);
+}
+
+export async function getClusterTemplate(name: string, namespace = 'default', token?: string): Promise<ClusterTemplate> {
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CLUSTER_TEMPLATE_PLURAL}/${name}`;
+  return k8sRequest('get', url, undefined, token);
+}
+
+export async function getCredential(name: string, namespace = 'default', token?: string): Promise<K0rdentResource> {
+  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CREDENTIAL_PLURAL}/${name}`;
+  return k8sRequest('get', url, undefined, token);
+}
+
+// ServiceTemplate specific interface
+export interface ServiceTemplate extends K0rdentResource {
+  spec: {
+    helm?: {
+      chartSpec?: {
+        chart: string;
+        interval: string;
+        reconcileStrategy: string;
+        sourceRef: {
+          kind: string;
+          name: string;
+        };
+        version: string;
+      };
+    };
+    k8sConstraint?: string;
+    providers?: string[];
+  };
+  status?: {
+    chartRef?: {
+      kind: string;
+      name: string;
+      namespace: string;
+    };
+    chartVersion?: string;
+    description?: string;
+    observedGeneration?: number;
+    providerContracts?: Record<string, string>;
+    providers?: string[];
+    valid?: boolean;
+    validationError?: string;
+  };
+}
+
+// MultiClusterService specific interface
+export interface MultiClusterService extends K0rdentResource {
+  spec: {
+    clusterSelector: {
+      matchLabels?: Record<string, string>;
+      labelSelector?: {
+        matchLabels?: Record<string, string>;
+        matchExpressions?: Array<{
+          key: string;
+          operator: string;
+          values?: string[];
+        }>;
+      };
+    };
+    serviceSpec: {
+      services: Array<{
+        name: string;
+        namespace: string;
+        template: string;
+        values?: string;
+      }>;
+      priority: number;
+      syncMode?: string;
+      stopOnConflict?: boolean;
+    };
+  };
+  status?: {
+    conditions?: Array<{
+      type: string;
+      status: string;
+      lastTransitionTime: string;
+      reason?: string;
+      message?: string;
+    }>;
+    observedGeneration?: number;
+    services?: Array<{
+      clusterName: string;
+      clusterNamespace?: string;
+      conditions?: Array<{
+        type: string;
+        status: string;
+        lastTransitionTime: string;
+        reason?: string;
+        message?: string;
+      }>;
+    }>;
+  };
+}
+
+// ServiceTemplate related functions
+export async function listServiceTemplates(namespace: string = 'default', token?: string): Promise<ServiceTemplate[]> {
+  const response = await k8sRequest('GET', `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${SERVICE_TEMPLATE_PLURAL}`, undefined, token) as K0rdentListResponse;
+  return response.items as ServiceTemplate[];
+}
+
+export async function getServiceTemplate(name: string, namespace = 'default', token?: string): Promise<ServiceTemplate> {
+  return k8sRequest('GET', `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${SERVICE_TEMPLATE_PLURAL}/${name}`, undefined, token) as Promise<ServiceTemplate>;
+}
+
+export async function createServiceTemplate(namespace: string = 'default', template: any, token?: string): Promise<ServiceTemplate> {
+  // Ensure we have the correct apiVersion and kind
+  const serviceTemplate = {
+    ...template,
+    apiVersion: `${K0RDENT_GROUP}/${K0RDENT_VERSION}`,
+    kind: 'ServiceTemplate',
+  };
+  
+  return k8sRequest('POST', `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${SERVICE_TEMPLATE_PLURAL}`, serviceTemplate, token) as Promise<ServiceTemplate>;
+}
+
+export async function deleteServiceTemplate(name: string, namespace = 'default', token?: string): Promise<any> {
+  return k8sRequest('DELETE', `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${SERVICE_TEMPLATE_PLURAL}/${name}`, undefined, token);
+}
+
+// MultiClusterService related functions
+export async function listMultiClusterServices(token?: string): Promise<MultiClusterService[]> {
+  const response = await k8sRequest('GET', `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/${MULTI_CLUSTER_SERVICE_PLURAL}`, undefined, token) as K0rdentListResponse;
+  return response.items as MultiClusterService[];
+}
+
+export async function getMultiClusterService(name: string, token?: string): Promise<MultiClusterService> {
+  return k8sRequest('GET', `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/${MULTI_CLUSTER_SERVICE_PLURAL}/${name}`, undefined, token) as Promise<MultiClusterService>;
+}
+
+export async function createMultiClusterService(service: any, token?: string): Promise<MultiClusterService> {
+  // Ensure we have the correct apiVersion and kind
+  const multiClusterService = {
+    ...service,
+    apiVersion: `${K0RDENT_GROUP}/${K0RDENT_VERSION}`,
+    kind: 'MultiClusterService',
+  };
+  
+  return k8sRequest('POST', `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/${MULTI_CLUSTER_SERVICE_PLURAL}`, multiClusterService, token) as Promise<MultiClusterService>;
+}
+
+export async function deleteMultiClusterService(name: string, token?: string): Promise<any> {
+  return k8sRequest('DELETE', `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/${MULTI_CLUSTER_SERVICE_PLURAL}/${name}`, undefined, token);
+}
+
+export async function updateMultiClusterService(
+  name: string, 
+  resource: MultiClusterService, 
+  token?: string
+): Promise<MultiClusterService> {
+  return k8sRequest('PUT', `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/${MULTI_CLUSTER_SERVICE_PLURAL}/${name}`, resource, token) as Promise<MultiClusterService>;
+} 

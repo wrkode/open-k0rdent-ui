@@ -1,0 +1,50 @@
+'use client';
+
+import React, { ReactNode } from 'react';
+
+export type StatTileProps = {
+  title: string;
+  value: string | number;
+  valueColor?: string;
+  icon?: ReactNode;
+};
+
+export default function StatTile({ title, value, valueColor, icon }: StatTileProps) {
+  return (
+    <div className="bg-gray-50 p-4 rounded-lg">
+      <div className="flex justify-between items-start">
+        <h3 className="text-sm font-medium text-gray-500">{title}</h3>
+        {icon && <div className="text-gray-400">{icon}</div>}
+      </div>
+      <p className={`text-2xl font-bold ${valueColor || ''}`}>{value}</p>
+    </div>
+  );
+}
+
+export type ResourceLinkProps = {
+  href: string;
+  icon: ReactNode;
+  label: string;
+};
+
+export function ResourceLink({ href, icon, label }: ResourceLinkProps) {
+  return (
+    <a href={href} className="flex items-center text-blue-600 hover:text-blue-800" target="_blank" rel="noopener noreferrer">
+      <span className="mr-2">{icon}</span>
+      {label}
+    </a>
+  );
+}
+
+export function ResourceLinks({ links }: { links: ResourceLinkProps[] }) {
+  return (
+    <div className="bg-gray-50 p-4 rounded-lg">
+      <h3 className="text-sm font-medium text-gray-500 mb-2">Resources</h3>
+      <div className="text-sm space-y-1">
+        {links.map((link, index) => (
+          <ResourceLink key={index} {...link} />
+        ))}
+      </div>
+    </div>
+  );
+} 

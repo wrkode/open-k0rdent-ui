@@ -1,0 +1,154 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ClusterTemplate } from '@/lib/k8s-client';
+import DataTable, { Column } from '@/components/ui/DataTable';
+
+export default function ClusterTemplatesPage() {
+  const [templates, setTemplates] = useState<ClusterTemplate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const response = await fetch('/api/clustertemplates');
+        
+        if (!response.ok) {
+          throw new Error('Failed to fetch cluster templates');
+        }
+        
+        const data = await response.json();
+        setTemplates(data.items || []);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An error occurred');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  // Define columns for the DataTable
+  const columns: Column<ClusterTemplate>[] = [
+    {
+      header: 'Name',
+      key: 'name',
+      cell: (template) => (
+        <Link 
+          href={`/clustertemplates/${template.metadata.name}`}
+          className="text-blue-600 hover:text-blue-800 font-medium"
+        >
+          {template.metadata.name}
+        </Link>
+      )
+    },
+    {
+      header: 'Provider',
+      key: 'provider',
+      cell: (template) => (
+        <span className="text-sm text-gray-700">
+          {template.status?.providers?.join(', ') || 'N/A'}
+        </span>
+      )
+    },
+    {
+      header: 'Chart',
+      key: 'chart',
+      cell: (template) => (
+        <span className="text-sm text-gray-700">
+          {template.spec?.helm?.chartSpec?.chart || 'N/A'}
+        </span>
+      )
+    },
+    {
+      header: 'Version',
+      key: 'version',
+      cell: (template) => (
+        <span className="text-sm text-gray-700">
+          {template.spec?.helm?.chartSpec?.version || 'N/A'}
+        </span>
+      )
+    },
+    {
+      header: 'Status',
+      key: 'status',
+      cell: (template) => (
+        <span className={`px-2 py-1 text-xs rounded-full ${
+          template.status?.valid 
+            ? 'bg-green-100 text-green-800' 
+            : 'bg-red-100 text-red-800'
+        }`}>
+          {template.status?.valid ? 'Valid' : 'Invalid'}
+        </span>
+      )
+    },
+    {
+      header: 'Created',
+      key: 'created',
+      cell: (template) => (
+        <span className="text-sm text-gray-500">
+          {new Date(template.metadata.creationTimestamp).toLocaleDateString()}
+        </span>
+      )
+    },
+    {
+      header: 'Actions',
+      key: 'actions',
+      cell: (template) => (
+        <Link
+          href={`/clustertemplates/${template.metadata.name}`}
+          className="text-blue-600 hover:text-blue-900"
+        >
+          Details
+        </Link>
+      )
+    }
+  ];
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <h2 className="text-red-800 font-semibold">Error</h2>
+        <p className="text-red-600">{error}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold">Cluster Templates</h1>
+        <Link
+          href="/create/clustertemplate"
+          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          Create Template
+        </Link>
+      </div>
+
+      <DataTable
+        data={templates}
+        columns={columns}
+        keyExtractor={(template) => template.metadata.name}
+        emptyState={{
+          title: "No Templates Found",
+          description: "You don't have any cluster templates defined yet. Create your first template to get started.",
+          actionLink: "/create/clustertemplate",
+          actionText: "Create First Template"
+        }}
+        className="shadow-md"
+      />
+    </div>
+  );
+} 

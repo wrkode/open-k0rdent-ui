@@ -1,0 +1,113 @@
+'use client';
+
+import React, { ReactNode } from 'react';
+import Link from 'next/link';
+
+export type StatusCardProps = {
+  title: string;
+  borderColor: string;
+  viewAllLink: string;
+  viewAllColor: string;
+  children: ReactNode;
+};
+
+export default function StatusCard({ 
+  title, 
+  borderColor, 
+  viewAllLink, 
+  viewAllColor, 
+  children 
+}: StatusCardProps) {
+  return (
+    <div className={`bg-white rounded-lg shadow p-6 border-t-4 ${borderColor}`}>
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <Link href={viewAllLink} className={`${viewAllColor} hover:opacity-80 text-sm`}>
+          View All →
+        </Link>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+// Helper component for the stats display in a status card
+export function StatDisplay({ 
+  value, 
+  label, 
+  color = 'text-blue-600' 
+}: { 
+  value: number; 
+  label: string; 
+  color?: string;
+}) {
+  return (
+    <div className="text-center px-4">
+      <div className={`text-3xl font-bold ${color}`}>{value}</div>
+      <div className="text-xs text-gray-500 uppercase tracking-wide">{label}</div>
+    </div>
+  );
+}
+
+// Helper component for the item list in a status card
+export function ItemList<T>({ 
+  items, 
+  emptyMessage, 
+  renderItem, 
+  viewLinkColor
+}: { 
+  items: T[];
+  emptyMessage: string;
+  renderItem: (item: T) => { name: string; link: string };
+  viewLinkColor: string;
+}) {
+  if (items.length === 0) {
+    return (
+      <div className="text-center py-2 text-sm text-gray-500">
+        {emptyMessage}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-1">
+      {items.slice(0, 2).map((item) => {
+        const { name, link } = renderItem(item);
+        return (
+          <div key={name} className="bg-gray-50 rounded p-2 flex justify-between items-center">
+            <div className="text-sm truncate max-w-[180px]">
+              {name}
+            </div>
+            <Link href={link} className={`text-xs ${viewLinkColor} hover:opacity-80`}>
+              View
+            </Link>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Helper component for the action button at the bottom of a status card
+export function ActionButton({ 
+  label, 
+  link, 
+  bgColor,
+  textColor
+}: { 
+  label: string; 
+  link: string; 
+  bgColor: string; 
+  textColor: string;
+}) {
+  return (
+    <div className="mt-4">
+      <Link 
+        href={link} 
+        className={`block w-full text-center py-2 ${bgColor} ${textColor} rounded hover:opacity-90 text-sm font-medium transition`}
+      >
+        {label}
+      </Link>
+    </div>
+  );
+} 

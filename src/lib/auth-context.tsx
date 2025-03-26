@@ -1,0 +1,76 @@
+'use client';
+
+import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import Cookies from 'js-cookie';
+
+interface AuthContextType {
+  token: string | null;
+  isAuthenticated: boolean;
+  login: (token: string) => void;
+  logout: () => void;
+  isLoading: boolean;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+// Helper function to set token in both localStorage and cookies
+const setTokenStorage = (token: string | null) => {
+  if (token) {
+    localStorage.setItem('k0rdent-token', token);
+    // Set cookie for middleware auth checks (30 day expiry)
+    Cookies.set('k0rdent-token', token, { expires: 30, sameSite: 'strict' });
+  } else {
+    localStorage.removeItem('k0rdent-token');
+    Cookies.remove('k0rdent-token');
+  }
+};
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [token, setToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const router = useRouter();
+  
+  // Initialize token from localStorage on component mount
+  useEffect(() => {
+    const storedToken = localStorage.getItem('k0rdent-token');
+    if (storedToken) {
+      setToken(storedToken);
+      // Ensure cookie is set as well
+      Cookies.set('k0rdent-token', storedToken, { expires: 30, sameSite: 'strict' });
+    }
+    setIsLoading(false);
+  }, []);
+
+  // Login function
+  const login = (newToken: string) => {
+    setToken(newToken);
+    setTokenStorage(newToken);
+    router.push('/');
+  };
+
+  // Logout function
+  const logout = () => {
+    setToken(null);
+    setTokenStorage(null);
+    router.push('/login');
+  };
+
+  const value = {
+    token,
+    isAuthenticated: !!token,
+    login,
+    logout,
+    isLoading
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+} 

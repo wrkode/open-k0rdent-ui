@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: k0rdent-ui
+
+resources:
+- namespace.yaml
+- serviceaccount.yaml
+- deployment.yaml
+- service.yaml
+
+commonLabels:
+  app.kubernetes.io/name: open-k0rdent-ui
+  app.kubernetes.io/part-of: k0rdent 
