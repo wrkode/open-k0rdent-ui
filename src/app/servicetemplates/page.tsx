@@ -18,7 +18,7 @@ export default function ServiceTemplatesPage() {
           throw new Error('Failed to fetch service templates');
         }
         const data = await response.json();
-        setServiceTemplates(data);
+        setServiceTemplates(data.items || []);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'An error occurred');
       } finally {

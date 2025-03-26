@@ -13,7 +13,8 @@ export async function GET(request: NextRequest) {
     const namespace = 'kcm-system'; 
     const data = await listServiceTemplates(namespace);
     
-    return NextResponse.json(data);
+    // Format the response as a proper list
+    return NextResponse.json({ items: data });
   } catch (error) {
     console.error('Error fetching service templates:', error);
     

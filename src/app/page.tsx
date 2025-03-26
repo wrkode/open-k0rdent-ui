@@ -10,12 +10,18 @@ import ResourceList from '@/components/dashboard/ResourceList';
 import StatTile, { ResourceLinks } from '@/components/dashboard/StatTile';
 import ClusterMap from '@/components/dashboard/ClusterMap';
 
+// Default refresh interval in milliseconds (30 seconds)
+const DEFAULT_REFRESH_INTERVAL = 30000;
+
 export default function Dashboard() {
   const [clusters, setClusters] = useState<ClusterDeployment[]>([]);
   const [templates, setTemplates] = useState<ClusterTemplate[]>([]);
   const [services, setServices] = useState<any[]>([]);
+  const [serviceTemplates, setServiceTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
   const [systemHealth, setSystemHealth] = useState<{status: SystemHealthStatus, message: string}>({
     status: 'checking',
     message: 'Checking system health...'
@@ -24,24 +30,32 @@ export default function Dashboard() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        // Set refreshing state if data was previously loaded
+        if (!loading) {
+          setRefreshing(true);
+        }
+
         const data = await Promise.all([
           fetch('/api/clusters'),
           fetch('/api/clustertemplates'),
           fetch('/api/services'),
-        ]).then(async ([clustersResponse, templatesResponse, servicesResponse]) => {
+          fetch('/api/servicetemplates'),
+        ]).then(async ([clustersResponse, templatesResponse, servicesResponse, serviceTemplatesResponse]) => {
           // Check if all responses are ok
-          if (!clustersResponse.ok || !templatesResponse.ok || !servicesResponse.ok) {
+          if (!clustersResponse.ok || !templatesResponse.ok || !servicesResponse.ok || !serviceTemplatesResponse.ok) {
             return null;
           }
           
           const clusters = await clustersResponse.json();
           const templates = await templatesResponse.json();
           const services = await servicesResponse.json();
+          const serviceTemplates = await serviceTemplatesResponse.json();
           
           return {
             clusters: clusters.items || [],
             templates: templates.items || [],
             services: services.items || [],
+            serviceTemplates: serviceTemplates.items || [],
           };
         }).catch(() => null);
         
@@ -52,6 +66,8 @@ export default function Dashboard() {
         setClusters(data.clusters);
         setTemplates(data.templates);
         setServices(data.services);
+        setServiceTemplates(data.serviceTemplates);
+        setLastRefreshed(new Date());
 
         // Set system health status
         const allClustersReady = (data.clusters || []).every(
@@ -84,13 +100,14 @@ export default function Dashboard() {
         });
       } finally {
         setLoading(false);
+        setRefreshing(false);
       }
     };
 
     fetchData();
 
-    // Set up polling to refresh data every minute
-    const intervalId = setInterval(fetchData, 60000);
+    // Set up polling to refresh data based on the configured interval
+    const intervalId = setInterval(fetchData, DEFAULT_REFRESH_INTERVAL);
     return () => clearInterval(intervalId);
   }, []);
 
@@ -122,6 +139,16 @@ export default function Dashboard() {
     total: clusters.length
   };
 
+  // Format last refreshed time
+  const formatRefreshTime = (date: Date | null) => {
+    if (!date) return '';
+    return new Intl.DateTimeFormat('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    }).format(date);
+  };
+
   return (
     <div className="space-y-8">
       {/* Header with system status */}
@@ -131,7 +158,20 @@ export default function Dashboard() {
             <h1 className="text-2xl font-bold">k0rdent Dashboard</h1>
             <p className="text-gray-500 mt-1">Multi-cluster Kubernetes Management</p>
           </div>
-          <SystemHealthIndicator status={systemHealth.status} message={systemHealth.message} />
+          <div className="flex items-center gap-4">
+            {refreshing && (
+              <div className="flex items-center gap-2 text-blue-600">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current"></div>
+                <span className="text-sm">Refreshing...</span>
+              </div>
+            )}
+            {lastRefreshed && !refreshing && (
+              <div className="text-sm text-gray-500">
+                Last updated: {formatRefreshTime(lastRefreshed)}
+              </div>
+            )}
+            <SystemHealthIndicator status={systemHealth.status} message={systemHealth.message} />
+          </div>
         </div>
       </div>
       
@@ -171,7 +211,7 @@ export default function Dashboard() {
       )} */}
       
       {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {/* Clusters summary */}
         <StatusCard 
           title="Clusters" 
@@ -198,9 +238,9 @@ export default function Dashboard() {
           </div>
         </StatusCard>
         
-        {/* Templates summary */}
+        {/* Cluster Templates summary */}
         <StatusCard 
-          title="Templates" 
+          title="Cluster Templates" 
           borderColor="border-indigo-500" 
           viewAllLink="/clustertemplates" 
           viewAllColor="text-indigo-600"
@@ -251,12 +291,39 @@ export default function Dashboard() {
             textColor="text-purple-700" 
           />
         </StatusCard>
+
+        {/* Service Templates summary */}
+        <StatusCard 
+          title="Service Templates" 
+          borderColor="border-pink-500" 
+          viewAllLink="/servicetemplates" 
+          viewAllColor="text-pink-600"
+        >
+          <div className="flex items-center justify-center">
+            <StatDisplay value={serviceTemplates.length} label="Available" color="text-pink-600" />
+          </div>
+          <ItemList 
+            items={serviceTemplates}
+            emptyMessage="No service templates available"
+            viewLinkColor="text-pink-600"
+            renderItem={(template) => ({
+              name: template.metadata.name,
+              link: `/servicetemplates/${template.metadata.name}`
+            })}
+          />
+          <ActionButton 
+            label="Create Template" 
+            link="/create/servicetemplate" 
+            bgColor="bg-pink-100" 
+            textColor="text-pink-700" 
+          />
+        </StatusCard>
       </div>
       
       {/* Quick Actions */}
       <div className="bg-white rounded-lg shadow p-6">
         <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <ActionCard
             title="Create Cluster"
             href="/clusters/create"
@@ -271,7 +338,7 @@ export default function Dashboard() {
             }
           />
           <ActionCard
-            title="Templates"
+            title="Cluster Templates"
             href="/clustertemplates"
             gradientFrom="indigo-50"
             gradientTo="indigo-100"
@@ -293,6 +360,19 @@ export default function Dashboard() {
             icon={
               <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+            }
+          />
+          <ActionCard
+            title="Service Templates"
+            href="/servicetemplates"
+            gradientFrom="pink-50"
+            gradientTo="pink-100"
+            borderColor="pink-200"
+            textColor="text-pink-700"
+            icon={
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
               </svg>
             }
           />
@@ -348,9 +428,10 @@ export default function Dashboard() {
           </div>
           <div className="p-6 space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <StatTile title="Templates" value={templates.length} />
-              <StatTile title="Services" value={services.length} />
+              <StatTile title="Cluster Templates" value={templates.length} />
+              <StatTile title="Service Templates" value={serviceTemplates.length} />
               <StatTile title="Clusters" value={clusters.length} />
+              <StatTile title="Services" value={services.length} />
               <StatTile 
                 title="Health" 
                 value={
