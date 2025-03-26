@@ -4,7 +4,7 @@
 
 A web-based user interface for managing Kubernetes clusters using k0rdent. This UI runs as a containerized workload in your k0rdent management cluster and provides an intuitive interface for managing your Kubernetes infrastructure.
 
-![open-k0rdent-ui](https://github.com/jlnhnng/open-k0rdent-ui/blob/main/assets/images/screenshot.png)
+![open-k0rdent-ui](https://github.com/mirantis-field/open-k0rdent-ui/blob/main/assets/images/screenshot.png)
 
 ## Features
 
