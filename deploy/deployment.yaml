@@ -16,8 +16,8 @@ spec:
         app: open-k0rdent-ui
     spec:
       serviceAccountName: open-k0rdent-ui
-      imagePullSecrets:
-      - name: ghcr-secret
+#      imagePullSecrets: # This is only required if you pull from a private registry
+#      - name: ghcr-secret
       containers:
       - name: open-k0rdent-ui
         image: ghcr.io/mirantis-field/open-k0rdent-ui:latest

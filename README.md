@@ -1,6 +1,6 @@
 # open-k0rdent-ui
 
-[![Docker Image](https://img.shields.io/badge/ghcr.io-mirantis--field%2Fopen--k0rdent--ui-blue?logo=docker)](https://github.com/orgs/mirantis-field/packages/container/open-k0rdent-ui)
+[![Docker Image](https://img.shields.io/badge/ghcr.io-mirantis--field%2Fopen--k0rdent--ui-blue?logo=docker)](https://github.com/mirantis-field/open-k0rdent-ui/pkgs/container/open-k0rdent-ui)
 
 A web-based user interface for managing Kubernetes clusters using k0rdent. This UI runs as a containerized workload in your k0rdent management cluster and provides an intuitive interface for managing your Kubernetes infrastructure.
 
@@ -11,7 +11,7 @@ A web-based user interface for managing Kubernetes clusters using k0rdent. This 
 - **Dashboard**: Overview of your k0rdent resources and managed clusters
 - **Cluster Management**: Create, view, and manage Kubernetes clusters
 - **Service Management**: Deploy and manage services across your clusters
-- **Template Management**: Create and manage cluste & service templates
+- **Template Management**: Create and manage cluster & service templates
 - **Terminal Access**: Built-in terminal for executing kubectl commands
 
 ## Architecture
@@ -33,7 +33,8 @@ The UI is built with:
 1. Deploy the UI to your k0rdent management cluster:
 
 ```bash
-kubectl apply -f deploy/
+# Deploy via kustomize
+kubectl apply -k deploy/
 ```
 
 2. Access the UI through the exposed service:
