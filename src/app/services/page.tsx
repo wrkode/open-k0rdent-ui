@@ -14,7 +14,7 @@ export default function ServicesPage() {
       try {
         const response = await fetch('/api/services');
         if (!response.ok) {
-          throw new Error('Failed to fetch services');
+          throw new Error('Failed to fetch MultiClusterServices. Please make sure k0rdent and all related CRDs are installed.');
         }
         const data = await response.json();
         setServices(data.items || []);

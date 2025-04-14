@@ -60,7 +60,7 @@ export default function Dashboard() {
         }).catch(() => null);
         
         if (data === null) {
-          throw new Error('Failed to fetch data');
+          throw new Error('Failed to fetch data. Please make sure k0rdent and all related CRDs are installed.');
         }
         
         setClusters(data.clusters);

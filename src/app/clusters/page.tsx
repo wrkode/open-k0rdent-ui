@@ -19,7 +19,7 @@ export default function ClusterDashboard() {
     try {
       const response = await fetch('/api/clusters');
       if (!response.ok) {
-        throw new Error('Failed to fetch clusters');
+        throw new Error('Failed to fetch ClusterDeployments. Please make sure k0rdent and all related CRDs are installed.');
       }
       const data = await response.json();
       setClusters(data.items || []);

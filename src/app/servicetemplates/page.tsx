@@ -15,7 +15,7 @@ export default function ServiceTemplatesPage() {
       try {
         const response = await fetch('/api/servicetemplates');
         if (!response.ok) {
-          throw new Error('Failed to fetch service templates');
+          throw new Error('Failed to fetch ServiceTemplates. Please make sure k0rdent and all related CRDs are installed.');
         }
         const data = await response.json();
         setServiceTemplates(data.items || []);

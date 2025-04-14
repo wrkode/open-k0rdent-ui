@@ -16,7 +16,7 @@ export default function ClusterTemplatesPage() {
         const response = await fetch('/api/clustertemplates');
         
         if (!response.ok) {
-          throw new Error('Failed to fetch cluster templates');
+          throw new Error('Failed to fetch ClusterTemplates. Please make sure k0rdent and all related CRDs are installed.');
         }
         
         const data = await response.json();
