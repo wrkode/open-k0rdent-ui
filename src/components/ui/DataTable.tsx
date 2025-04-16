@@ -1,7 +1,8 @@
 'use client';
 
 import React, { ReactNode } from 'react';
-import Link from 'next/link';
+import Button from './Button';
+import { PlusIcon } from './icons';
 
 export type Column<T> = {
   header: string;
@@ -37,12 +38,13 @@ export default function DataTable<T>({
         <p className="text-gray-600 mb-4">
           {emptyState.description}
         </p>
-        <Link
+        <Button
+          variant="primary"
           href={emptyState.actionLink}
-          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          leftIcon={<PlusIcon />}
         >
           {emptyState.actionText}
-        </Link>
+        </Button>
       </div>
     );
   }

@@ -169,3 +169,52 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Add dark mode support for common components */
+.dark .bg-white {
+  background-color: #1f2937 !important; /* dark:bg-gray-800 */
+  color: #f3f4f6 !important; /* dark:text-gray-100 */
+}
+
+.dark .bg-gray-100 {
+  background-color: #111827 !important; /* dark:bg-gray-900 */
+}
+
+.dark .bg-gray-50 {
+  background-color: #1f2937 !important; /* dark:bg-gray-800 */
+}
+
+.dark .text-gray-800,
+.dark .text-gray-900 {
+  color: #f3f4f6 !important; /* dark:text-gray-100 */
+}
+
+.dark .text-gray-700 {
+  color: #e5e7eb !important; /* dark:text-gray-200 */
+}
+
+.dark .divide-gray-200 > * {
+  border-color: #374151 !important; /* dark:divide-gray-700 */
+}
+
+.dark .border-gray-200 {
+  border-color: #374151 !important; /* dark:border-gray-700 */
+}
+
+.dark tbody.bg-white {
+  background-color: #1f2937 !important; /* dark:bg-gray-800 */
+}
+
+.dark thead.bg-gray-50 {
+  background-color: #111827 !important; /* dark:bg-gray-900 */
+}
+
+/* Override slider thumb to be visible in dark mode */
+.dark .transform.translate-x-4 {
+  background-color: white !important;
+}
+
+/* Fix hover states in dark mode */
+.dark .hover\:bg-gray-50:hover {
+  background-color: #374151 !important; /* dark:hover:bg-gray-700 */
+}

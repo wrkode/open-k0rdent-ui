@@ -2,11 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ClusterDeployment } from '@/lib/k8s-client';
 import DataTable, { Column } from '@/components/ui/DataTable';
+import Button from '@/components/ui/Button';
+import IconButton from '@/components/ui/IconButton';
+import Select from '@/components/ui/Select';
+import { EyeIcon, EditIcon, TrashIcon, RefreshIcon, PlusIcon } from '@/components/ui/icons';
 
 export default function ClusterDashboard() {
   const [clusters, setClusters] = useState<ClusterDeployment[]>([]);
+  const [filteredClusters, setFilteredClusters] = useState<ClusterDeployment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -14,6 +20,10 @@ export default function ClusterDashboard() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [namespaceFilter, setNamespaceFilter] = useState<string>('all');
+  const [availableNamespaces, setAvailableNamespaces] = useState<string[]>([]);
+  const router = useRouter();
 
   const fetchClusters = async () => {
     try {
@@ -22,7 +32,12 @@ export default function ClusterDashboard() {
         throw new Error('Failed to fetch ClusterDeployments. Please make sure k0rdent and all related CRDs are installed.');
       }
       const data = await response.json();
-      setClusters(data.items || []);
+      const allClusters = data.items || [];
+      setClusters(allClusters);
+      
+      // Extract unique namespaces for filtering
+      const namespaces = [...new Set(allClusters.map((cluster: ClusterDeployment) => cluster.metadata.namespace))] as string[];
+      setAvailableNamespaces(namespaces);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
@@ -34,6 +49,28 @@ export default function ClusterDashboard() {
   useEffect(() => {
     fetchClusters();
   }, []);
+
+  // Apply filters whenever clusters, search term, or namespace filter changes
+  useEffect(() => {
+    let filtered = [...clusters];
+    
+    // Apply namespace filter
+    if (namespaceFilter !== 'all') {
+      filtered = filtered.filter(cluster => cluster.metadata.namespace === namespaceFilter);
+    }
+    
+    // Apply search filter
+    if (searchTerm.trim()) {
+      const term = searchTerm.toLowerCase();
+      filtered = filtered.filter(cluster => 
+        cluster.metadata.name.toLowerCase().includes(term) ||
+        (cluster.spec.template && cluster.spec.template.toLowerCase().includes(term)) ||
+        (cluster.metadata.namespace && cluster.metadata.namespace.toLowerCase().includes(term))
+      );
+    }
+    
+    setFilteredClusters(filtered);
+  }, [clusters, searchTerm, namespaceFilter]);
 
   // Helper to determine status badge color based on conditions
   const getStatusBadge = (cluster: ClusterDeployment) => {
@@ -151,28 +188,31 @@ export default function ClusterDashboard() {
       key: 'actions',
       className: 'text-right',
       cell: (cluster) => (
-        <div className="flex justify-end space-x-3">
-          <Link
+        <div className="flex justify-end space-x-2">
+          <IconButton
+            icon={<EyeIcon />}
+            label="View Details"
+            tooltip="View Details"
+            variant="primary"
             href={`/clusters/${cluster.metadata.name}`}
-            className="text-blue-600 hover:text-blue-900"
-          >
-            Details
-          </Link>
-          <Link
+          />
+          <IconButton
+            icon={<EditIcon />}
+            label="Edit Cluster"
+            tooltip="Edit Cluster"
+            variant="info"
             href={`/clusters/${cluster.metadata.name}/edit`}
-            className="text-indigo-600 hover:text-indigo-900"
-          >
-            Edit
-          </Link>
-          <button
+          />
+          <IconButton
+            icon={<TrashIcon />}
+            label="Delete Cluster"
+            tooltip="Delete Cluster"
+            variant="danger"
             onClick={(e) => {
               e.preventDefault();
               handleDeleteCluster(cluster.metadata.name);
             }}
-            className="text-red-600 hover:text-red-900"
-          >
-            Delete
-          </button>
+          />
         </div>
       )
     }
@@ -264,42 +304,77 @@ export default function ClusterDashboard() {
     );
   }
 
+  // Generate namespace options for the Select component
+  const namespaceOptions = [
+    { value: 'all', label: 'All Namespaces' },
+    ...availableNamespaces.map(ns => ({ value: ns, label: ns }))
+  ];
+
   return (
-    <div className="p-6">
+    <div className="container mx-auto p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Clusters</h1>
-        <div className="flex space-x-3">
-          <button
+        <div className="space-x-3 flex items-center">
+          <Button
+            variant="secondary"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+            isLoading={isRefreshing}
+            leftIcon={<RefreshIcon />}
             aria-label="Refresh clusters"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
             {isRefreshing ? 'Refreshing...' : 'Refresh'}
-          </button>
-          <Link
-            href="/clusters/create"
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+          </Button>
+          <Button
+            variant="success"
+            href="/clusters/adopt"
           >
-            Create New Cluster
-          </Link>
+            Adopt Cluster
+          </Button>
+          <Button
+            variant="primary"
+            href="/clusters/create"
+            leftIcon={<PlusIcon />}
+          >
+            Create Cluster
+          </Button>
         </div>
       </div>
 
-      <DataTable
-        data={clusters}
-        columns={columns}
-        keyExtractor={(cluster) => cluster.metadata.name}
-        emptyState={{
-          title: "No managed clusters found",
-          description: "Get started by creating your first cluster",
-          actionLink: "/clusters/create",
-          actionText: "Create your first cluster"
-        }}
-      />
+      <div className="bg-white rounded-lg shadow overflow-hidden mb-6">
+        {/* Filters */}
+        <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex flex-col md:flex-row gap-4 md:items-center">
+          <div className="md:flex-1">
+            <input
+              type="text"
+              placeholder="Search clusters..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 w-full"
+            />
+          </div>
+          <div className="min-w-[200px]">
+            <Select
+              value={namespaceFilter}
+              onChange={(e) => setNamespaceFilter(e.target.value)}
+              options={namespaceOptions}
+              aria-label="Filter by namespace"
+            />
+          </div>
+        </div>
+
+        <DataTable
+          data={filteredClusters}
+          columns={columns}
+          keyExtractor={(cluster) => cluster.metadata.name}
+          emptyState={{
+            title: "No managed clusters found",
+            description: "Get started by creating your first cluster",
+            actionLink: "/clusters/create",
+            actionText: "Create your first cluster"
+          }}
+        />
+      </div>
 
       {/* Delete Confirmation Modal */}
       {deleteModalOpen && (
@@ -318,20 +393,21 @@ export default function ClusterDashboard() {
             )}
             
             <div className="flex justify-end space-x-3">
-              <button
+              <Button
+                variant="secondary"
                 onClick={cancelDeleteCluster}
                 disabled={isDeleting}
-                className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="danger"
                 onClick={confirmDeleteCluster}
                 disabled={isDeleting}
-                className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700 disabled:bg-red-400"
+                isLoading={isDeleting}
               >
                 {isDeleting ? 'Deleting...' : 'Delete Cluster'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

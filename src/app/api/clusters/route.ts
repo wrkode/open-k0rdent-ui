@@ -88,10 +88,21 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { resource, namespace = 'kcm-system', credentialNamespace = 'kcm-system' } = body;
     
+    // Add template info for adopted clusters if not provided
+    const isAdoptedCluster = resource.spec?.template === 'adopted-cluster' || 
+                            (resource.spec?.config?.kubeconfig && !resource.spec?.template);
+    
+    // For adopted clusters with no template, set it to a fixed value
+    if (isAdoptedCluster && !resource.spec.template) {
+      resource.spec.template = 'adopted-cluster';
+    }
+    
     // Handle kubeconfig for adopted clusters - create a secret if kubeconfig is provided
-    if (resource.spec?.template?.includes('adopted-') && resource.spec?.config?.kubeconfig) {
+    if (isAdoptedCluster && resource.spec?.config?.kubeconfig) {
       const kubeconfigBase64 = resource.spec.config.kubeconfig;
       const secretName = `${resource.metadata.name}-kubeconfig`;
+      
+      console.log(`Creating kubeconfig secret for adopted cluster: ${resource.metadata.name}`);
       
       // Create a Secret for the kubeconfig
       const kubeconfigSecret = {
@@ -110,6 +121,7 @@ export async function POST(request: NextRequest) {
       try {
         // Create the kubeconfig secret
         const secretUrl = `/api/v1/namespaces/${namespace}/secrets`;
+        console.log(`Sending secret creation request to: ${process.env.KUBERNETES_API_URL || ''}${secretUrl}`);
         
         // Remove the kubeconfig from the cluster deployment config
         // so it doesn't get stored in the CR as well
@@ -121,39 +133,87 @@ export async function POST(request: NextRequest) {
           namespace: namespace,
         };
         
-        // Create the secret first
-        const secretResponse = await fetch(`${process.env.KUBERNETES_API_URL || ''}${secretUrl}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${process.env.KUBERNETES_TOKEN || ''}`,
-          },
-          body: JSON.stringify(kubeconfigSecret),
-        });
-        
-        if (!secretResponse.ok) {
-          const error = await secretResponse.text();
-          throw new Error(`Failed to create kubeconfig secret: ${error}`);
+        // Create the secret first - Check if it already exists
+        try {
+          const checkResponse = await fetch(`${process.env.KUBERNETES_API_URL || ''}${secretUrl}/${secretName}`, {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${process.env.KUBERNETES_TOKEN || ''}`,
+            },
+          });
+          
+          if (checkResponse.ok) {
+            console.log(`Secret ${secretName} already exists, will use existing secret`);
+          } else if (checkResponse.status === 404) {
+            // Secret doesn't exist, create it
+            const secretResponse = await fetch(`${process.env.KUBERNETES_API_URL || ''}${secretUrl}`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${process.env.KUBERNETES_TOKEN || ''}`,
+              },
+              body: JSON.stringify(kubeconfigSecret),
+            });
+            
+            if (!secretResponse.ok) {
+              const secretErrorText = await secretResponse.text();
+              throw new Error(`Failed to create kubeconfig secret: ${secretErrorText}`);
+            }
+            
+            console.log(`Created kubeconfig secret ${secretName} for cluster ${resource.metadata.name}`);
+          } else {
+            throw new Error(`Unexpected status when checking for secret: ${checkResponse.status}`);
+          }
+        } catch (error) {
+          if (error instanceof Error && error.message.includes("404")) {
+            // Try creating it directly
+            const secretResponse = await fetch(`${process.env.KUBERNETES_API_URL || ''}${secretUrl}`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${process.env.KUBERNETES_TOKEN || ''}`,
+              },
+              body: JSON.stringify(kubeconfigSecret),
+            });
+            
+            if (!secretResponse.ok) {
+              const secretErrorText = await secretResponse.text();
+              throw new Error(`Failed to create kubeconfig secret: ${secretErrorText}`);
+            }
+          } else {
+            throw error;
+          }
         }
-        
-        console.log(`Created kubeconfig secret ${secretName} for cluster ${resource.metadata.name}`);
-      } catch (secretError: any) {
+      } catch (secretError) {
         console.error('Error creating kubeconfig secret:', secretError);
+        const errorMessage = secretError instanceof Error ? secretError.message : 'Unknown error';
         return NextResponse.json(
-          { error: `Failed to create kubeconfig secret: ${secretError.message}` },
+          { error: `Failed to create kubeconfig secret: ${errorMessage}` },
           { status: 500 }
         );
       }
+    }
+    
+    // Add a credential for adopted clusters that don't have one
+    if (isAdoptedCluster && !resource.spec?.credential) {
+      // According to K0RDENT docs, all clusters (including adopted ones) need a credential
+      console.warn('Warning: No credential specified for adopted cluster - this may cause validation errors');
+      
+      // Ensure other required fields for adopted clusters
+      if (!resource.spec.config.publicIP) resource.spec.config.publicIP = false;
+      if (!resource.spec.config.region) resource.spec.config.region = 'external';
     }
     
     // Continue with creating the cluster deployment as usual
     const result = await createClusterDeployment(namespace, resource);
     
     return NextResponse.json(result);
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error creating cluster:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to create cluster';
     return NextResponse.json(
-      { error: error.message || 'Failed to create cluster' },
+      { error: errorMessage },
       { status: 500 }
     );
   }

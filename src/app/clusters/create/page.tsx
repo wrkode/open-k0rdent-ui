@@ -314,7 +314,7 @@ export default function CreateClusterPage() {
     setError(null);
 
     try {
-      // Validate required fields
+      // Validate required fields - credentials are always required
       if (!formData.name || !formData.templateName || !formData.credentialName) {
         throw new Error('Name, template, and credential are required');
       }
@@ -451,6 +451,11 @@ export default function CreateClusterPage() {
     const grouped: Record<string, ClusterTemplate[]> = {};
     
     templates.forEach(template => {
+      // Skip adopted templates - they will be handled through the separate adoption flow
+      if (template.metadata.name.includes('adopted-')) {
+        return;
+      }
+      
       // Extract provider from template name
       const name = template.metadata.name;
       let provider = 'other';
@@ -463,8 +468,6 @@ export default function CreateClusterPage() {
         provider = 'vSphere';
       } else if (name.includes('openstack-')) {
         provider = 'OpenStack';
-      } else if (name.includes('adopted-')) {
-        provider = 'Imported';
       }
       
       if (!grouped[provider]) {

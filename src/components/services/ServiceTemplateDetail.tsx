@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ServiceTemplate } from '@/lib/k8s-client';
+import BackLink from '@/components/ui/BackLink';
+import Button from '@/components/ui/Button';
 
 interface ServiceTemplateDetailProps {
   name: string;
@@ -93,9 +95,7 @@ export default function ServiceTemplateDetail({ name }: ServiceTemplateDetailPro
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-4">
-          <Link href="/servicetemplates" className="text-blue-600 hover:underline">
-            &larr; Back to Service Templates
-          </Link>
+          <BackLink href="/servicetemplates">Back to Service Templates</BackLink>
           <h1 className="text-2xl font-bold">{template.metadata.name}</h1>
           {isValidTemplate ? (
             <span className="px-3 py-1 text-sm rounded-full bg-green-100 text-green-800">
@@ -108,18 +108,18 @@ export default function ServiceTemplateDetail({ name }: ServiceTemplateDetailPro
           )}
         </div>
         <div className="flex space-x-3">
-          <Link
+          <Button
             href={`/create/service?template=${template.metadata.name}`}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+            variant="primary"
           >
             Deploy Service
-          </Link>
-          <button
+          </Button>
+          <Button
+            variant="danger"
             onClick={handleDelete}
-            className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
           >
             Delete Template
-          </button>
+          </Button>
         </div>
       </div>
 

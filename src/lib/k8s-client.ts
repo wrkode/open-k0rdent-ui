@@ -311,15 +311,45 @@ async function k8sRequest(method: string, url: string, data?: any, token?: strin
     }
     
     const config = getK8sApiConfig(clientToken);
-    const response = await axios({
+    const fullUrl = `${config.baseURL}${url}`;
+    console.log(`Making ${method.toUpperCase()} request to: ${fullUrl}`);
+    
+    if (data) {
+      console.log('Request body:', JSON.stringify(data, null, 2));
+    }
+    
+    // Use a different axios configuration approach to avoid spread operator issues
+    const axiosConfig: any = {
       method,
-      url,
-      ...config,
-      data,
-    });
+      url: fullUrl,
+      headers: config.headers,
+      data: data
+    };
+    
+    if ('httpsAgent' in config) {
+      axiosConfig.httpsAgent = config.httpsAgent;
+    }
+    
+    const response = await axios(axiosConfig);
     return response.data;
-  } catch (error) {
+  } catch (error: any) {
     console.error(`Error in ${method} ${url}:`, error);
+    
+    // Add more debugging information from the error response
+    if (error.response) {
+      console.error(`Response status: ${error.response.status}`);
+      console.error(`Response data:`, error.response.data);
+      
+      // If there's a more specific error message in the response data, enhance the error
+      if (error.response.data && typeof error.response.data === 'object') {
+        if (error.response.data.message) {
+          error.message = `${error.message}: ${error.response.data.message}`;
+        } else if (error.response.data.error) {
+          error.message = `${error.message}: ${error.response.data.error}`;
+        }
+      }
+    }
+    
     throw error;
   }
 }
@@ -351,6 +381,9 @@ export async function createK0rdentResource(namespace: string = 'default', resou
   return k8sRequest('post', url, resource, token);
 }
 
+/**
+ * Create a new cluster deployment
+ */
 export async function createClusterDeployment(namespace: string = 'default', deployment: any, token?: string) {
   // Ensure the resource has the correct apiVersion and kind
   if (!deployment.apiVersion) {
@@ -360,8 +393,105 @@ export async function createClusterDeployment(namespace: string = 'default', dep
     deployment.kind = 'ClusterDeployment';
   }
   
-  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CLUSTER_DEPLOYMENT_PLURAL}`;
-  return k8sRequest('post', url, deployment, token);
+  console.log(`Creating cluster deployment ${deployment.metadata.name} in namespace ${namespace}`);
+  
+  // Special handling for adopted clusters
+  const isAdoptedCluster = deployment.spec?.template === 'adopted-cluster' ||
+                          deployment.spec?.kubeconfigRef != null;
+  
+  // If this is an adopted cluster, we might need to create the template first
+  if (isAdoptedCluster) {
+    console.log(`Detected adopted cluster: ${deployment.metadata.name}`);
+    
+    // According to K0RDENT docs, all clusters (including adopted ones) need a credential
+    if (!deployment.spec.credential) {
+      console.warn('Warning: No credential specified for adopted cluster - this may cause validation errors');
+    }
+    
+    // Ensure other required fields for adopted clusters
+    if (!deployment.spec.config.publicIP && deployment.spec.config.publicIP !== false) {
+      deployment.spec.config.publicIP = false;
+    }
+    if (!deployment.spec.config.region) {
+      deployment.spec.config.region = 'external';
+    }
+    
+    try {
+      // Check if the adopted template exists
+      await getClusterTemplate(deployment.spec.template, namespace);
+      console.log(`Found existing template: ${deployment.spec.template}`);
+    } catch (error: any) {
+      console.log(`Template '${deployment.spec.template}' not found, will create it`);
+      
+      // Template doesn't exist, create a minimal template for adopted clusters
+      const template = {
+        apiVersion: `${K0RDENT_GROUP}/${K0RDENT_VERSION}`,
+        kind: 'ClusterTemplate',
+        metadata: {
+          name: 'adopted-cluster',
+          namespace: namespace,
+          labels: {
+            'k0rdent.mirantis.com/type': 'adopted'
+          }
+        },
+        spec: {
+          // Minimal spec for adopted clusters
+          description: 'Template for adopted external clusters',
+          // According to K0RDENT docs, all clusters require credentials
+          allowNoCredentials: false,
+          helm: {
+            chartSpec: {
+              chart: 'adopted-cluster',
+              interval: '5m',
+              reconcileStrategy: 'SkipDependents',
+              sourceRef: {
+                kind: 'HelmRepository',
+                name: 'k0rdent'
+              },
+              version: '0.1.0'
+            }
+          },
+          config: {
+            // Add minimal config required
+            controlPlaneNumber: 1,
+            workersNumber: 0,
+            provider: 'external',
+            publicIP: false,
+            region: 'external'
+          }
+        }
+      };
+      
+      try {
+        const createdTemplate = await createClusterTemplate(namespace, template, token);
+        console.log(`Created adopted cluster template: ${deployment.spec.template}`, createdTemplate);
+      } catch (templateError: any) {
+        // If error is conflict, the template was created by another request
+        if (templateError?.response?.status === 409) {
+          console.log(`Template ${template.metadata.name} already exists (409 conflict)`);
+        } else {
+          console.error('Error creating adopted template:', templateError);
+          throw new Error(`Failed to create adopted template: ${templateError.message}`);
+        }
+      }
+    }
+  }
+  
+  try {
+    const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CLUSTER_DEPLOYMENT_PLURAL}`;
+    console.log(`Sending POST request to ${url} with deployment:`, deployment);
+    return await k8sRequest('post', url, deployment, token);
+  } catch (error: any) {
+    console.error(`Error creating cluster deployment ${deployment.metadata.name}:`, error);
+    
+    // If we get a 409 Conflict, it means the cluster already exists
+    if (error?.response?.status === 409) {
+      console.log(`Cluster ${deployment.metadata.name} already exists`);
+      return await getClusterDeployment(deployment.metadata.name, namespace, token);
+    }
+    
+    throw error;
+  }
 }
 
 export async function createClusterTemplate(namespace: string = 'default', template: any, token?: string) {
@@ -373,8 +503,22 @@ export async function createClusterTemplate(namespace: string = 'default', templ
     template.kind = 'ClusterTemplate';
   }
   
-  const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CLUSTER_TEMPLATE_PLURAL}`;
-  return k8sRequest('post', url, template, token);
+  console.log(`Creating cluster template ${template.metadata.name} in namespace ${namespace}`, template);
+  
+  try {
+    const url = `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/namespaces/${namespace}/${CLUSTER_TEMPLATE_PLURAL}`;
+    return await k8sRequest('post', url, template, token);
+  } catch (error: any) {
+    console.error(`Error creating cluster template ${template.metadata.name}:`, error);
+    
+    // Check if template already exists - if so, return it instead of failing
+    if (error?.response?.status === 409) {
+      console.log(`Template ${template.metadata.name} already exists, fetching instead of creating`);
+      return await getClusterTemplate(template.metadata.name, namespace, token);
+    }
+    
+    throw error;
+  }
 }
 
 export async function getK0rdentResource(name: string, namespace: string = 'default', token?: string) {

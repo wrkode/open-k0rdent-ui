@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ClusterTemplate } from '@/lib/k8s-client';
+import BackLink from '@/components/ui/BackLink';
+import Button from '@/components/ui/Button';
 
 interface TemplateDetailProps {
   name: string;
@@ -72,9 +74,7 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-4">
-          <Link href="/clustertemplates" className="text-blue-600 hover:underline">
-            &larr; Back to Cluster Templates
-          </Link>
+          <BackLink href="/clustertemplates">Back to Cluster Templates</BackLink>
           <h1 className="text-2xl font-bold">{template.metadata.name}</h1>
           {isValidTemplate ? (
             <span className="px-3 py-1 text-sm rounded-full bg-green-100 text-green-800">
@@ -87,12 +87,12 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
           )}
         </div>
         <div className="flex space-x-3">
-          <Link
-            href={`/create/cluster?template=${template.metadata.name}`}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+          <Button
+            href={`/clusters/create?template=${template.metadata.name}`}
+            variant="primary"
           >
             Create Cluster
-          </Link>
+          </Button>
         </div>
       </div>
 

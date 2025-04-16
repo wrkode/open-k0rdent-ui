@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ServiceTemplate } from '@/lib/k8s-client';
 import DataTable, { Column } from '@/components/ui/DataTable';
+import Button from '@/components/ui/Button';
+import IconButton from '@/components/ui/IconButton';
+import { EyeIcon, PlusIcon } from '@/components/ui/icons';
 
 export default function ServiceTemplatesPage() {
   const [serviceTemplates, setServiceTemplates] = useState<ServiceTemplate[]>([]);
@@ -83,14 +86,16 @@ export default function ServiceTemplatesPage() {
     {
       header: 'Actions',
       key: 'actions',
+      className: 'text-right',
       cell: (template) => (
-        <div className="flex space-x-2">
-          <Link
-            href={`/create/service?template=${template.metadata.name}`}
-            className="text-indigo-600 hover:text-indigo-900"
-          >
-            Deploy
-          </Link>
+        <div className="flex justify-end space-x-2">
+          <IconButton
+            icon={<EyeIcon />}
+            label="View Template Details"
+            tooltip="View Details"
+            variant="primary"
+            href={`/servicetemplates/${template.metadata.name}`}
+          />
         </div>
       )
     }
@@ -117,12 +122,13 @@ export default function ServiceTemplatesPage() {
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Service Templates</h1>
-        <Link
+        <Button
+          variant="primary"
           href="/create/servicetemplate"
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+          leftIcon={<PlusIcon />}
         >
           Create Template
-        </Link>
+        </Button>
       </div>
 
       <DataTable

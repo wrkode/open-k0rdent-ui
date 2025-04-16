@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ClusterTemplate } from '@/lib/k8s-client';
 import DataTable, { Column } from '@/components/ui/DataTable';
+import Button from '@/components/ui/Button';
+import IconButton from '@/components/ui/IconButton';
+import { EyeIcon, PlusIcon } from '@/components/ui/icons';
 
 export default function ClusterTemplatesPage() {
   const [templates, setTemplates] = useState<ClusterTemplate[]>([]);
@@ -97,13 +100,15 @@ export default function ClusterTemplatesPage() {
     {
       header: 'Actions',
       key: 'actions',
+      className: 'text-right',
       cell: (template) => (
-        <Link
+        <IconButton
+          icon={<EyeIcon />}
+          label="View Template Details"
+          tooltip="View Details"
+          variant="primary"
           href={`/clustertemplates/${template.metadata.name}`}
-          className="text-blue-600 hover:text-blue-900"
-        >
-          Details
-        </Link>
+        />
       )
     }
   ];
@@ -129,12 +134,13 @@ export default function ClusterTemplatesPage() {
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Cluster Templates</h1>
-        <Link
+        <Button
+          variant="primary"
           href="/create/clustertemplate"
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+          leftIcon={<PlusIcon />}
         >
           Create Template
-        </Link>
+        </Button>
       </div>
 
       <DataTable

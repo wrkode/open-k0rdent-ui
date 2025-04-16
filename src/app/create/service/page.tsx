@@ -4,6 +4,8 @@ import { useState, useEffect, Suspense, use } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ServiceTemplate } from '@/lib/k8s-client';
+import BackLink from '@/components/ui/BackLink';
+import Button from '@/components/ui/Button';
 
 interface ServiceConfig {
   name: string;
@@ -349,10 +351,8 @@ function ServiceForm() {
   return (
     <div className="max-w-4xl mx-auto p-6">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Create Multi-Cluster Service</h1>
-        <Link href="/services" className="text-blue-600 hover:underline">
-          &larr; Back to Services
-        </Link>
+        <h1 className="text-2xl font-bold">Create New Service</h1>
+        <BackLink href="/services">Back to Services</BackLink>
       </div>
 
       {error && (
@@ -376,12 +376,12 @@ function ServiceForm() {
             <p className="text-gray-600 mb-6">
               You need to create a service template before you can create a multi-cluster service.
             </p>
-            <Link
+            <Button
               href="/create/servicetemplate"
-              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700"
+              variant="primary"
             >
               Create Service Template
-            </Link>
+            </Button>
           </div>
         </div>
       ) : (
@@ -505,24 +505,26 @@ function ServiceForm() {
                       className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                     />
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="danger"
+                    size="sm"
                     onClick={() => removeLabel(index)}
                     disabled={labelKeys.length <= 1}
-                    className="p-2 text-red-600 hover:text-red-800 disabled:opacity-50"
                   >
                     ✕
-                  </button>
+                  </Button>
                 </div>
               ))}
               
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={addLabel}
-                className="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded text-blue-700 bg-blue-100 hover:bg-blue-200"
               >
                 + Add Label
-              </button>
+              </Button>
               
               <div className="mt-2 bg-blue-50 p-3 rounded-md">
                 <p className="text-xs text-blue-800">
@@ -542,14 +544,15 @@ function ServiceForm() {
                 <div key={index} className="p-4 border rounded-lg bg-gray-50">
                   <div className="flex justify-between items-center mb-4">
                     <h3 className="text-md font-medium">Service #{index + 1}</h3>
-                    <button
+                    <Button
                       type="button"
+                      variant="danger"
+                      size="sm"
                       onClick={() => removeService(index)}
                       disabled={formData.services.length <= 1}
-                      className="text-red-600 hover:text-red-800 disabled:opacity-50"
                     >
                       Remove
-                    </button>
+                    </Button>
                   </div>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -631,30 +634,31 @@ function ServiceForm() {
                 </div>
               ))}
               
-              <button
+              <Button
                 type="button"
+                variant="secondary"
                 onClick={addService}
-                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200"
               >
                 + Add Another Service
-              </button>
+              </Button>
             </div>
           </div>
 
           <div className="flex justify-end space-x-4">
-            <Link
+            <Button
               href="/services"
-              className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              variant="secondary"
             >
               Cancel
-            </Link>
-            <button
+            </Button>
+            <Button
               type="submit"
+              variant="primary"
               disabled={isSubmitting}
-              className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-300"
+              isLoading={isSubmitting}
             >
-              {isSubmitting ? 'Creating...' : 'Create Service'}
-            </button>
+              Create Service
+            </Button>
           </div>
         </form>
       )}

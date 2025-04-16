@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { listClusterTemplates } from '@/lib/k8s-client';
+import { listClusterTemplates, getClusterTemplate } from '@/lib/k8s-client';
 
 /**
  * GET handler for fetching all cluster templates
@@ -9,18 +9,34 @@ import { listClusterTemplates } from '@/lib/k8s-client';
  */
 export async function GET(request: NextRequest) {
   try {
-    // ClusterTemplates are typically in the kcm-system namespace
-    const namespace = 'kcm-system'; 
-    const data = await listClusterTemplates(namespace);
+    const { searchParams } = new URL(request.url);
+    const namespace = searchParams.get('namespace') || 'kcm-system';
     
-    return NextResponse.json(data);
-  } catch (error) {
-    console.error('Error fetching templates:', error);
-    
+    const templates = await listClusterTemplates(namespace);
+    return NextResponse.json(templates);
+  } catch (error: any) {
+    console.error('Error fetching cluster templates:', error);
     return NextResponse.json(
       { error: 'Failed to fetch cluster templates' },
       { status: 500 }
     );
+  }
+}
+
+/**
+ * GET handler for fetching a cluster template by name
+ * 
+ * @param name The name of the cluster template
+ * @param namespace The namespace of the cluster template
+ * @returns A JSON response with the cluster template
+ */
+export async function getTemplateByName(name: string, namespace = 'kcm-system') {
+  try {
+    const template = await getClusterTemplate(name, namespace);
+    return template;
+  } catch (error) {
+    console.error(`Error fetching template ${name}:`, error);
+    throw error;
   }
 }
 

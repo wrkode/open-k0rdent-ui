@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ClusterDeployment } from '@/lib/k8s-client';
+import Button from '@/components/ui/Button';
+import BackLink from '@/components/ui/BackLink';
 
 interface ClusterDetailProps {
   name: string;
@@ -141,36 +143,25 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-4">
-          <Link href="/clusters" className="text-blue-600 hover:underline">
-            &larr; Back to Clusters
-          </Link>
+          <BackLink href="/clusters">Back to Clusters</BackLink>
           <h1 className="text-2xl font-bold">{cluster.metadata.name}</h1>
           {readyCondition && getStatusBadge(readyCondition.status)}
         </div>
         <div className="flex space-x-2">
-          <button
+          <Button
+            variant="primary"
             onClick={downloadKubeconfig}
             disabled={isDownloadingKubeconfig}
-            className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-400"
-          >
-            {isDownloadingKubeconfig ? (
-              <>
-                <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                Downloading...
-              </>
-            ) : (
-              <>
-                <svg className="h-4 w-4 mr-1" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M12 7V17M12 17L16 13M12 17L8 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M20 21H4C3.44772 21 3 20.5523 3 20V4C3 3.44772 3.44772 3 4 3H20C20.5523 3 21 3.44772 21 4V20C21 20.5523 20.5523 21 20 21Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                </svg>
-                Download Kubeconfig
-              </>
+            isLoading={isDownloadingKubeconfig}
+            leftIcon={!isDownloadingKubeconfig && (
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 7V17M12 17L16 13M12 17L8 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M20 21H4C3.44772 21 3 20.5523 3 20V4C3 3.44772 3.44772 3 4 3H20C20.5523 3 21 3.44772 21 4V20C21 20.5523 20.5523 21 20 21Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+              </svg>
             )}
-          </button>
+          >
+            {isDownloadingKubeconfig ? 'Downloading...' : 'Download Kubeconfig'}
+          </Button>
         </div>
       </div>
 
@@ -203,9 +194,13 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
               <div className="mb-4">
                 <h3 className="text-sm font-medium text-gray-500">Template</h3>
                 <p className="mt-1">
-                  <Link href={`/templates/${cluster.spec.template}`} className="text-blue-600 hover:underline">
+                  <Button 
+                    href={`/templates/${cluster.spec.template}`}
+                    variant="outline" 
+                    size="sm"
+                  >
                     {cluster.spec.template}
-                  </Link>
+                  </Button>
                 </p>
               </div>
             </div>

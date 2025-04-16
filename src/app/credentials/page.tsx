@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { Credential } from '@/lib/k8s-client';
+import DataTable, { Column } from '@/components/ui/DataTable';
+import Select from '@/components/ui/Select';
 
 export default function CredentialsPage() {
   const [credentials, setCredentials] = useState<Credential[]>([]);
@@ -59,6 +60,82 @@ export default function CredentialsPage() {
     setFilteredCredentials(filtered);
   }, [credentials, searchTerm, namespaceFilter]);
 
+  // Generate namespace options for the Select component
+  const namespaceOptions = [
+    { value: 'all', label: 'All Namespaces' },
+    ...availableNamespaces.map(ns => ({ value: ns, label: ns }))
+  ];
+
+  // Define columns for the DataTable
+  const columns: Column<Credential>[] = [
+    {
+      header: 'Name',
+      key: 'name',
+      cell: (credential) => (
+        <span className="text-blue-600 font-medium">
+          {credential.metadata.name}
+        </span>
+      )
+    },
+    {
+      header: 'Namespace',
+      key: 'namespace',
+      cell: (credential) => (
+        <span className="text-gray-500">
+          {credential.metadata.namespace}
+        </span>
+      )
+    },
+    {
+      header: 'Provider',
+      key: 'provider',
+      cell: (credential) => (
+        <span className="text-gray-500">
+          {credential.spec.provider || 'Unknown'}
+        </span>
+      )
+    },
+    {
+      header: 'Status',
+      key: 'status',
+      cell: (credential) => {
+        const isReady = credential.status?.ready === true;
+        const statusColor = isReady ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800';
+        const statusText = isReady ? 'Ready' : 'Not Ready';
+        
+        return (
+          <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColor}`}>
+            {statusText}
+          </span>
+        );
+      }
+    },
+    {
+      header: 'Created',
+      key: 'created',
+      cell: (credential) => {
+        const creationDate = new Date(credential.metadata.creationTimestamp);
+        const formattedDate = creationDate.toLocaleDateString();
+        
+        return (
+          <span className="text-gray-500">
+            {formattedDate}
+          </span>
+        );
+      }
+    },
+    {
+      header: 'Description',
+      key: 'description',
+      className: 'max-w-xs truncate',
+      cell: (credential) => (
+        <span className="text-gray-500">
+          {credential.status?.description || '-'}
+        </span>
+      )
+    }
+  ];
+
   if (loading) {
     return (
       <div className="max-w-6xl mx-auto p-6">
@@ -78,9 +155,6 @@ export default function CredentialsPage() {
     <div className="max-w-6xl mx-auto p-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Credentials</h1>
-        <div className="flex space-x-2">
-          {/* Additional action buttons could go here */}
-        </div>
       </div>
 
       {error && (
@@ -102,21 +176,16 @@ export default function CredentialsPage() {
               className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 w-full"
             />
           </div>
-          <div>
-            <select
+          <div className="min-w-[200px]">
+            <Select
               value={namespaceFilter}
               onChange={(e) => setNamespaceFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-            >
-              <option value="all">All Namespaces</option>
-              {availableNamespaces.map(ns => (
-                <option key={ns} value={ns}>{ns}</option>
-              ))}
-            </select>
+              options={namespaceOptions}
+              aria-label="Filter by namespace"
+            />
           </div>
         </div>
 
-        {/* Credentials List */}
         {filteredCredentials.length === 0 ? (
           <div className="p-6 text-center">
             <p className="text-gray-500">No credentials found.</p>
@@ -125,68 +194,11 @@ export default function CredentialsPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Name
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Namespace
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Provider
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Created
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Description
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {filteredCredentials.map((credential) => {
-                  const creationDate = new Date(credential.metadata.creationTimestamp);
-                  const formattedDate = creationDate.toLocaleDateString();
-                  
-                  // Determine status color
-                  const isReady = credential.status?.ready === true;
-                  const statusColor = isReady ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800';
-                  const statusText = isReady ? 'Ready' : 'Not Ready';
-
-                  return (
-                    <tr key={`${credential.metadata.namespace}-${credential.metadata.name}`}>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">
-                        {credential.metadata.name}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {credential.metadata.namespace}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {credential.spec.provider || 'Unknown'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColor}`}>
-                          {statusText}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {formattedDate}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">
-                        {credential.status?.description || '-'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            data={filteredCredentials}
+            columns={columns}
+            keyExtractor={(credential) => `${credential.metadata.namespace}-${credential.metadata.name}`}
+          />
         )}
       </div>
 

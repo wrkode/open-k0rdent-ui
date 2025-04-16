@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { MultiClusterService, ClusterDeployment } from '@/lib/k8s-client';
+import BackLink from '@/components/ui/BackLink';
+import Button from '@/components/ui/Button';
 
 interface ServiceDetailProps {
   name: string;
@@ -134,9 +136,7 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-4">
-          <Link href="/services" className="text-blue-600 hover:underline">
-            &larr; Back to Services
-          </Link>
+          <BackLink href="/services">Back to Services</BackLink>
           <h1 className="text-2xl font-bold">{service.metadata.name}</h1>
           {isReady ? (
             <span className="px-3 py-1 text-sm rounded-full bg-green-100 text-green-800">
@@ -149,12 +149,12 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
           )}
         </div>
         <div className="flex space-x-3">
-          <button
+          <Button
+            variant="danger"
             onClick={handleDelete}
-            className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
           >
             Delete Service
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -221,7 +221,13 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{svc.name}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{svc.namespace}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <button className="text-blue-600 hover:underline">View Template</button>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        href={`/servicetemplates/${svc.template}`}
+                      >
+                        View Template
+                      </Button>
                     </td>
                   </tr>
                 ))}

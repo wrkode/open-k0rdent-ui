@@ -5,38 +5,25 @@ import { getClusterTemplate } from '@/lib/k8s-client';
  * GET handler for fetching a specific template by name
  * 
  * @param request The NextRequest object
- * @param context The context object containing the params
+ * @param { params } The context object containing the params
  * @returns A JSON response with the template details
  */
 export async function GET(
   request: NextRequest,
-  context: { params: Promise<{ name: string }> }
+  { params }: { params: { name: string } }
 ) {
-  // Await the params promise to get the actual values
-  const { name } = await context.params;
-  
-  if (!name) {
-    return NextResponse.json(
-      { error: 'Template name is required' },
-      { status: 400 }
-    );
-  }
-  
-  // Extract the template name
-  const templateName = decodeURIComponent(name);
-  
   try {
-    // Template namespace is kcm-system
-    const namespace = 'kcm-system';
-    const template = await getClusterTemplate(templateName, namespace);
+    const { searchParams } = new URL(request.url);
+    const namespace = searchParams.get('namespace') || 'kcm-system';
+    const name = params.name;
     
+    const template = await getClusterTemplate(name, namespace);
     return NextResponse.json(template);
-  } catch (error) {
-    console.error(`Error fetching template ${templateName}:`, error);
-    
+  } catch (error: any) {
+    console.error(`Error fetching template ${params.name}:`, error);
     return NextResponse.json(
-      { error: `Failed to fetch template: ${templateName}` },
-      { status: 404 }
+      { error: `Failed to fetch cluster template: ${error.message}` },
+      { status: 500 }
     );
   }
 } 
