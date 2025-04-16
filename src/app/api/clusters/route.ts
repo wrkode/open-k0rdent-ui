@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { listClusterDeployments, getClusterTemplate } from '@/lib/k8s-client';
+import {
+  listClusterDeployments,
+  createClusterDeployment,
+  getClusterTemplate,
+  K0RDENT_GROUP,
+  K0RDENT_VERSION
+} from '@/lib/k8s-client';
 
 /**
  * API route to fetch all cluster deployments
@@ -58,14 +64,14 @@ export async function GET(request: NextRequest) {
               cluster.status.availableUpgrades = templateData.status.availableUpgrades;
             }
           }
-        } catch (error) {
+        } catch (error: any) {
           console.error(`Error fetching template ${templateName}:`, error);
         }
       }
     }
     
     return NextResponse.json(data);
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error processing cluster deployments request:', error);
     return NextResponse.json(
       { error: 'Failed to fetch cluster deployments' },
@@ -77,47 +83,77 @@ export async function GET(request: NextRequest) {
 /**
  * API route to create a new cluster deployment
  */
-export async function POST(req: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
-    // Default to kcm-system since that's where ClusterDeployments are installed
-    const { resource, namespace = 'kcm-system', credentialNamespace } = await req.json();
+    const body = await request.json();
+    const { resource, namespace = 'kcm-system', credentialNamespace = 'kcm-system' } = body;
     
-    // Validation
-    if (!resource || !resource.metadata || !resource.metadata.name) {
-      return NextResponse.json(
-        { error: 'Invalid resource data. Resource metadata and name are required.' },
-        { status: 400 }
-      );
-    }
-    
-    if (!resource.spec || !resource.spec.template) {
-      return NextResponse.json(
-        { error: 'Invalid resource data. Template is required in the spec.' },
-        { status: 400 }
-      );
-    }
-    
-    // If a different credential namespace is specified, modify the credential to be fully qualified
-    if (credentialNamespace && credentialNamespace !== 'kcm-system' && resource.spec.credential) {
-      // Add the namespace to the credential name if it's in a different namespace
-      const credentialName = resource.spec.credential;
-      console.log(`Using credential ${credentialName} from namespace ${credentialNamespace}`);
+    // Handle kubeconfig for adopted clusters - create a secret if kubeconfig is provided
+    if (resource.spec?.template?.includes('adopted-') && resource.spec?.config?.kubeconfig) {
+      const kubeconfigBase64 = resource.spec.config.kubeconfig;
+      const secretName = `${resource.metadata.name}-kubeconfig`;
       
-      // To reference a credential in a different namespace, we need to use the fully qualified name
-      // Since the k0rdent controller knows how to handle credentials from different namespaces,
-      // we can modify the request to include this information
-      resource.spec.credential = `${credentialName}`;
-      resource.spec.credentialNamespace = credentialNamespace;
+      // Create a Secret for the kubeconfig
+      const kubeconfigSecret = {
+        apiVersion: 'v1',
+        kind: 'Secret',
+        metadata: {
+          name: secretName,
+          namespace: namespace,
+        },
+        type: 'Opaque',
+        data: {
+          kubeconfig: kubeconfigBase64,
+        },
+      };
+      
+      try {
+        // Create the kubeconfig secret
+        const secretUrl = `/api/v1/namespaces/${namespace}/secrets`;
+        
+        // Remove the kubeconfig from the cluster deployment config
+        // so it doesn't get stored in the CR as well
+        delete resource.spec.config.kubeconfig;
+        
+        // Add reference to the kubeconfig secret in the cluster deployment
+        resource.spec.kubeconfigRef = {
+          name: secretName,
+          namespace: namespace,
+        };
+        
+        // Create the secret first
+        const secretResponse = await fetch(`${process.env.KUBERNETES_API_URL || ''}${secretUrl}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${process.env.KUBERNETES_TOKEN || ''}`,
+          },
+          body: JSON.stringify(kubeconfigSecret),
+        });
+        
+        if (!secretResponse.ok) {
+          const error = await secretResponse.text();
+          throw new Error(`Failed to create kubeconfig secret: ${error}`);
+        }
+        
+        console.log(`Created kubeconfig secret ${secretName} for cluster ${resource.metadata.name}`);
+      } catch (secretError: any) {
+        console.error('Error creating kubeconfig secret:', secretError);
+        return NextResponse.json(
+          { error: `Failed to create kubeconfig secret: ${secretError.message}` },
+          { status: 500 }
+        );
+      }
     }
     
-    // Create the resource in Kubernetes
-    const { createClusterDeployment } = await import('@/lib/k8s-client');
+    // Continue with creating the cluster deployment as usual
     const result = await createClusterDeployment(namespace, resource);
+    
     return NextResponse.json(result);
   } catch (error: any) {
-    console.error('Error creating cluster deployment:', error);
+    console.error('Error creating cluster:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to create cluster deployment' },
+      { error: error.message || 'Failed to create cluster' },
       { status: 500 }
     );
   }

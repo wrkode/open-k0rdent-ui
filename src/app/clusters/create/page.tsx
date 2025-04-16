@@ -32,6 +32,10 @@ export default function CreateClusterPage() {
   // Add state for labels
   const [labelKeys, setLabelKeys] = useState<string[]>(['']);
   const [labelValues, setLabelValues] = useState<string[]>(['']);
+  // Add state for kubeconfig files when adopting clusters
+  const [kubeconfigFile, setKubeconfigFile] = useState<File | null>(null);
+  const [kubeconfigContent, setKubeconfigContent] = useState<string>('');
+  const [isAdoptedTemplate, setIsAdoptedTemplate] = useState(false);
 
   // Fetch templates and credentials on component mount
   useEffect(() => {
@@ -77,6 +81,7 @@ export default function CreateClusterPage() {
       if (!formData.templateName) {
         setSelectedTemplate(null);
         setTemplateConfig(null);
+        setIsAdoptedTemplate(false);
         return;
       }
 
@@ -89,6 +94,9 @@ export default function CreateClusterPage() {
         const template = await response.json();
         setSelectedTemplate(template);
         setTemplateConfig(template.status?.config);
+        
+        // Check if this is an adopted template
+        setIsAdoptedTemplate(template.metadata.name.includes('adopted-'));
         
         // Initialize form data with template defaults if they exist
         if (template.status?.config) {
@@ -278,6 +286,27 @@ export default function CreateClusterPage() {
     }
   };
 
+  // Handle kubeconfig file upload
+  const handleKubeconfigUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setKubeconfigFile(file);
+    
+    // Read file contents
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result as string;
+      setKubeconfigContent(content);
+    };
+    reader.readAsText(file);
+  };
+
+  // Handle textarea input for kubeconfig
+  const handleKubeconfigInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setKubeconfigContent(e.target.value);
+  };
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -288,6 +317,11 @@ export default function CreateClusterPage() {
       // Validate required fields
       if (!formData.name || !formData.templateName || !formData.credentialName) {
         throw new Error('Name, template, and credential are required');
+      }
+
+      // For adopted clusters, also validate kubeconfig
+      if (isAdoptedTemplate && !kubeconfigContent) {
+        throw new Error('Kubeconfig is required for adopting an existing cluster');
       }
 
       // Validate numeric fields
@@ -317,6 +351,11 @@ export default function CreateClusterPage() {
         workersNumber: workersNumber,
         clusterLabels: finalLabels // Add the cluster labels
       };
+      
+      // For adopted clusters, add the kubeconfig to the config
+      if (isAdoptedTemplate) {
+        configWithCorrectTypes.kubeconfig = btoa(kubeconfigContent);
+      }
       
       // Apply default AWS instance types if needed (when empty string is selected)
       if (selectedTemplate?.metadata.name.includes('aws')) {
@@ -566,8 +605,54 @@ export default function CreateClusterPage() {
             </div>
           </div>
 
+          {/* Kubeconfig Upload Section for Adopted Clusters */}
+          {isAdoptedTemplate && (
+            <div className="border-t border-gray-200 pt-6">
+              <h3 className="text-lg font-medium mb-4">Kubeconfig for Existing Cluster</h3>
+              
+              <div className="space-y-4">
+                <p className="text-sm text-gray-600">
+                  For adopting an existing cluster, please provide the kubeconfig file. 
+                  This will be used to connect to your existing cluster.
+                </p>
+                
+                <div>
+                  <label htmlFor="kubeconfig-file" className="block text-sm font-medium text-gray-700 mb-1">
+                    Upload Kubeconfig File
+                  </label>
+                  <input
+                    type="file"
+                    id="kubeconfig-file"
+                    accept=".yaml,.yml,.json,.txt"
+                    onChange={handleKubeconfigUpload}
+                    className="block w-full text-sm text-gray-500
+                      file:mr-4 file:py-2 file:px-4
+                      file:rounded-md file:border-0
+                      file:text-sm file:font-semibold
+                      file:bg-blue-50 file:text-blue-700
+                      hover:file:bg-blue-100"
+                  />
+                </div>
+                
+                <div>
+                  <label htmlFor="kubeconfig-content" className="block text-sm font-medium text-gray-700 mb-1">
+                    Or Paste Kubeconfig Content
+                  </label>
+                  <textarea
+                    id="kubeconfig-content"
+                    value={kubeconfigContent}
+                    onChange={handleKubeconfigInput}
+                    rows={6}
+                    placeholder="Paste your kubeconfig content here..."
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 font-mono text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Template-specific configuration */}
-          {selectedTemplate && templateConfig && (
+          {selectedTemplate && templateConfig && !isAdoptedTemplate && (
             <div className="border-t border-gray-200 pt-6">
               <h3 className="text-lg font-medium mb-4">Cluster Configuration</h3>
               
