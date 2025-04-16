@@ -74,6 +74,11 @@ export default function RootLayout({
                     </ul>
                   </li>
                   <li>
+                    <Link href="/credentials" className="block px-4 py-2 hover:bg-gray-300 rounded transition-colors">
+                      Credentials
+                    </Link>
+                  </li>
+                  <li>
                     <Link href="/terminal" className="block px-4 py-2 hover:bg-gray-300 rounded transition-colors">
                       Terminal
                     </Link>

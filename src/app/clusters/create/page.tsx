@@ -17,6 +17,7 @@ export default function CreateClusterPage() {
     name: '',
     templateName: '',
     credentialName: '',
+    credentialNamespace: 'kcm-system', // Add credential namespace tracking
     namespace: 'kcm-system',  // Default namespace
     config: {
       controlPlaneNumber: 3, // Default value - explicitly a number
@@ -52,8 +53,8 @@ export default function CreateClusterPage() {
         
         setTemplates(validTemplates);
 
-        // Fetch credentials
-        const credentialsResponse = await fetch('/api/credentials');
+        // Fetch credentials from all namespaces
+        const credentialsResponse = await fetch('/api/credentials?all=true');
         if (!credentialsResponse.ok) {
           throw new Error('Failed to fetch credentials');
         }
@@ -258,6 +259,25 @@ export default function CreateClusterPage() {
     });
   };
 
+  // Add a function to handle credential selection
+  const handleCredentialChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const selectedCredentialIndex = e.target.selectedIndex;
+    if (selectedCredentialIndex > 0) { // Skip the "Select a credential" option
+      const selectedCredential = credentials[selectedCredentialIndex - 1];
+      setFormData((prev: typeof formData) => ({
+        ...prev,
+        credentialName: selectedCredential.metadata.name,
+        credentialNamespace: selectedCredential.metadata.namespace || 'kcm-system'
+      }));
+    } else {
+      setFormData((prev: typeof formData) => ({
+        ...prev,
+        credentialName: '',
+        credentialNamespace: 'kcm-system'
+      }));
+    }
+  };
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -316,7 +336,10 @@ export default function CreateClusterPage() {
       // Log the resource being sent for debugging
       console.log('Creating cluster with:', JSON.stringify(clusterDeployment, null, 2));
 
-      // Submit to API
+      // Add the credential namespace information
+      console.log('Creating cluster with credential from namespace:', formData.credentialNamespace);
+
+      // Submit to API with namespace info
       const response = await fetch('/api/clusters', {
         method: 'POST',
         headers: {
@@ -324,7 +347,8 @@ export default function CreateClusterPage() {
         },
         body: JSON.stringify({
           resource: clusterDeployment,
-          namespace: formData.namespace // Use namespace from form data
+          namespace: formData.namespace,
+          credentialNamespace: formData.credentialNamespace // Add credential namespace
         }),
       });
 
@@ -483,14 +507,17 @@ export default function CreateClusterPage() {
                 id="credentialName"
                 name="credentialName"
                 value={formData.credentialName}
-                onChange={handleInputChange}
+                onChange={handleCredentialChange}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 required
               >
                 <option value="">Select a credential</option>
                 {credentials.map(credential => (
-                  <option key={credential.metadata.name} value={credential.metadata.name}>
-                    {credential.metadata.name} {credential.status?.description ? `- ${credential.status.description}` : ''}
+                  <option key={`${credential.metadata.namespace}-${credential.metadata.name}`} value={credential.metadata.name}>
+                    {credential.metadata.name} 
+                    {credential.metadata.namespace && credential.metadata.namespace !== 'kcm-system' && 
+                      ` (${credential.metadata.namespace})`} 
+                    {credential.status?.description ? ` - ${credential.status.description}` : ''}
                   </option>
                 ))}
               </select>

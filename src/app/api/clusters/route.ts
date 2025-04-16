@@ -80,7 +80,7 @@ export async function GET(request: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     // Default to kcm-system since that's where ClusterDeployments are installed
-    const { resource, namespace = 'kcm-system' } = await req.json();
+    const { resource, namespace = 'kcm-system', credentialNamespace } = await req.json();
     
     // Validation
     if (!resource || !resource.metadata || !resource.metadata.name) {
@@ -95,6 +95,19 @@ export async function POST(req: NextRequest) {
         { error: 'Invalid resource data. Template is required in the spec.' },
         { status: 400 }
       );
+    }
+    
+    // If a different credential namespace is specified, modify the credential to be fully qualified
+    if (credentialNamespace && credentialNamespace !== 'kcm-system' && resource.spec.credential) {
+      // Add the namespace to the credential name if it's in a different namespace
+      const credentialName = resource.spec.credential;
+      console.log(`Using credential ${credentialName} from namespace ${credentialNamespace}`);
+      
+      // To reference a credential in a different namespace, we need to use the fully qualified name
+      // Since the k0rdent controller knows how to handle credentials from different namespaces,
+      // we can modify the request to include this information
+      resource.spec.credential = `${credentialName}`;
+      resource.spec.credentialNamespace = credentialNamespace;
     }
     
     // Create the resource in Kubernetes
