@@ -65,8 +65,23 @@ function ServiceForm() {
           throw new Error('Failed to fetch service templates');
         }
         const data = await response.json();
-        setTemplates(data.items || []);
+        
+        // Log the structure of the data to help diagnose issues
+        console.log('API response data structure:', JSON.stringify({
+          dataType: typeof data,
+          hasItems: data && 'items' in data,
+          itemsType: data && 'items' in data ? typeof data.items : 'undefined',
+          isItemsArray: data && 'items' in data ? Array.isArray(data.items) : false,
+          itemsLength: data && 'items' in data && Array.isArray(data.items) ? data.items.length : 'N/A'
+        }));
+        
+        // Ensure templates is always an array
+        const templateItems = Array.isArray(data.items) ? data.items : 
+                             (data.items ? [data.items] : []);
+        setTemplates(templateItems);
       } catch (err) {
+        console.error('Error fetching service templates:', err);
+        console.error('Error details:', JSON.stringify(err, null, 2));
         setError(err instanceof Error ? err.message : 'An error occurred');
       } finally {
         setIsLoading(false);
@@ -289,7 +304,18 @@ function ServiceForm() {
   const getTemplatesByCategory = () => {
     const grouped: Record<string, ServiceTemplate[]> = {};
     
+    // Ensure templates is an array before using forEach
+    if (!Array.isArray(templates)) {
+      console.error('Templates is not an array:', templates);
+      return {};
+    }
+    
     templates.forEach(template => {
+      // Add null check for template and metadata
+      if (!template || !template.metadata || !template.metadata.name) {
+        return;
+      }
+      
       const name = template.metadata.name;
       let category = 'Other';
       
