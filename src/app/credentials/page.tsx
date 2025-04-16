@@ -192,24 +192,80 @@ export default function CredentialsPage() {
 
       <div className="mt-4 text-sm text-gray-500">
         <p>Note: Credentials are managed using kubectl or other Kubernetes tools. They cannot be created or edited from this UI.</p>
-        <p>Example command to create a credential: <code className="bg-gray-100 px-1 py-0.5 rounded">kubectl apply -f credential.yaml</code></p>
+        <p>Creating credentials in k0rdent involves a multi-step process:</p>
         
         <div className="mt-4">
-          <h3 className="text-lg font-medium mb-2">Example AWS Credential YAML</h3>
+          <h3 className="text-lg font-medium mb-2">Step 1: Create a Secret with Provider Credentials</h3>
+          <pre className="bg-gray-100 p-4 rounded overflow-x-auto text-xs">
+{`apiVersion: v1
+kind: Secret
+metadata:
+  name: aws-cluster-identity-secret
+  namespace: kcm-system
+type: Opaque
+stringData:
+  AccessKeyID: EXAMPLE_ACCESS_KEY_ID
+  SecretAccessKey: EXAMPLE_SECRET_ACCESS_KEY`}
+          </pre>
+        </div>
+        
+        <div className="mt-4">
+          <h3 className="text-lg font-medium mb-2">Step 2: Create a ClusterIdentity Referencing the Secret</h3>
+          <pre className="bg-gray-100 p-4 rounded overflow-x-auto text-xs">
+{`apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+kind: AWSClusterStaticIdentity
+metadata:
+  name: aws-cluster-identity
+spec:
+  secretRef: aws-cluster-identity-secret
+  allowedNamespaces:
+    selector:
+      matchLabels: {}`}
+          </pre>
+          <p className="mt-2">The above example is for AWS. For other providers, the Kind will be different (e.g., AzureClusterIdentity for Azure).</p>
+        </div>
+        
+        <div className="mt-4">
+          <h3 className="text-lg font-medium mb-2">Step 3: Create the Credential Object</h3>
           <pre className="bg-gray-100 p-4 rounded overflow-x-auto text-xs">
 {`apiVersion: k0rdent.mirantis.com/v1alpha1
 kind: Credential
 metadata:
-  name: aws-credential
-  namespace: your-namespace
+  name: aws-cluster-credential
+  namespace: kcm-system
 spec:
-  provider: aws
-  access_key: YOUR_AWS_ACCESS_KEY
-  secret_key: YOUR_AWS_SECRET_KEY
-  region: us-east-1`}
+  description: "AWS Production Account"
+  identityRef:
+    apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+    kind: AWSClusterStaticIdentity
+    name: aws-cluster-identity`}
           </pre>
-          <p className="mt-2">Replace <code>your-namespace</code> with the namespace where you want to create the credential.</p>
+          <p className="mt-2">This is the object that will appear in this Credentials UI. You can use the <code>description</code> field to provide additional information about the credential.</p>
         </div>
+        
+        <div className="mt-4">
+          <h3 className="text-lg font-medium mb-2">Step 4: Use the Credential in ClusterDeployment</h3>
+          <pre className="bg-gray-100 p-4 rounded overflow-x-auto text-xs">
+{`apiVersion: k0rdent.mirantis.com/v1alpha1
+kind: ClusterDeployment
+metadata:
+  name: my-aws-cluster
+  namespace: kcm-system
+spec:
+  template: aws-standalone-cp-0-2-0
+  credential: aws-cluster-credential
+  config:
+    clusterLabels: {}
+    region: us-east-2
+    controlPlane:
+      instanceType: t3.small
+    worker:
+      instanceType: t3.small`}
+          </pre>
+          <p className="mt-2">Once the credential is created, it can be referenced in a ClusterDeployment as shown above.</p>
+        </div>
+        
+        <p className="mt-4">For more detailed information, refer to the <a href="https://docs.k0rdent.io/latest/admin/access/credentials/credentials-process/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">k0rdent documentation on Credentials</a>.</p>
       </div>
     </div>
   );

@@ -318,6 +318,48 @@ export default function CreateClusterPage() {
         clusterLabels: finalLabels // Add the cluster labels
       };
       
+      // Apply default AWS instance types if needed (when empty string is selected)
+      if (selectedTemplate?.metadata.name.includes('aws')) {
+        // Set default controlPlane instance type if not specified
+        if (!formData.config?.controlPlane?.instanceType) {
+          if (!configWithCorrectTypes.controlPlane) {
+            configWithCorrectTypes.controlPlane = {};
+          }
+          console.log("Using default t3.medium for control plane instance type");
+          configWithCorrectTypes.controlPlane.instanceType = "t3.medium";
+        }
+        
+        // Set default worker instance type if not specified
+        if (!formData.config?.worker?.instanceType) {
+          if (!configWithCorrectTypes.worker) {
+            configWithCorrectTypes.worker = {};
+          }
+          console.log("Using default t3.medium for worker instance type");
+          configWithCorrectTypes.worker.instanceType = "t3.medium";
+        }
+      }
+      
+      // Apply default Azure VM sizes if needed
+      if (selectedTemplate?.metadata.name.includes('azure')) {
+        // Set default controlPlane VM size if not specified
+        if (!formData.config?.controlPlane?.vmSize) {
+          if (!configWithCorrectTypes.controlPlane) {
+            configWithCorrectTypes.controlPlane = {};
+          }
+          console.log("Using default Standard_D2s_v3 for control plane VM size");
+          configWithCorrectTypes.controlPlane.vmSize = "Standard_D2s_v3";
+        }
+        
+        // Set default worker VM size if not specified
+        if (!formData.config?.worker?.vmSize) {
+          if (!configWithCorrectTypes.worker) {
+            configWithCorrectTypes.worker = {};
+          }
+          console.log("Using default Standard_D2s_v3 for worker VM size");
+          configWithCorrectTypes.worker.vmSize = "Standard_D2s_v3";
+        }
+      }
+      
       // Create cluster deployment resource
       const clusterDeployment = {
         apiVersion: 'k0rdent.mirantis.com/v1alpha1',
@@ -649,7 +691,7 @@ export default function CreateClusterPage() {
                         onChange={handleInputChange}
                         className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                       >
-                        <option value="">Default</option>
+                        <option value="">Default (t3.medium)</option>
                         <option value="t3.medium">t3.medium</option>
                         <option value="t3.large">t3.large</option>
                         <option value="m5.large">m5.large</option>
@@ -668,7 +710,7 @@ export default function CreateClusterPage() {
                         onChange={handleInputChange}
                         className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                       >
-                        <option value="">Default</option>
+                        <option value="">Default (t3.medium)</option>
                         <option value="t3.medium">t3.medium</option>
                         <option value="t3.large">t3.large</option>
                         <option value="m5.large">m5.large</option>
@@ -692,7 +734,7 @@ export default function CreateClusterPage() {
                         onChange={handleInputChange}
                         className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                       >
-                        <option value="">Default</option>
+                        <option value="">Default (Standard_D2s_v3)</option>
                         <option value="Standard_D2s_v3">Standard_D2s_v3</option>
                         <option value="Standard_D4s_v3">Standard_D4s_v3</option>
                         <option value="Standard_D8s_v3">Standard_D8s_v3</option>
@@ -710,7 +752,7 @@ export default function CreateClusterPage() {
                         onChange={handleInputChange}
                         className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                       >
-                        <option value="">Default</option>
+                        <option value="">Default (Standard_D2s_v3)</option>
                         <option value="Standard_D2s_v3">Standard_D2s_v3</option>
                         <option value="Standard_D4s_v3">Standard_D4s_v3</option>
                         <option value="Standard_D8s_v3">Standard_D8s_v3</option>
