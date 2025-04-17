@@ -40,7 +40,7 @@ export default function ServiceTemplatesPage() {
       cell: (template) => (
         <Link 
           href={`/servicetemplates/${template.metadata.name}`}
-          className="text-blue-600 hover:text-blue-800 font-medium"
+          className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium"
         >
           {template.metadata.name}
         </Link>
@@ -51,11 +51,11 @@ export default function ServiceTemplatesPage() {
       key: 'status',
       cell: (template) => (
         template.status?.valid ? (
-          <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+          <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300">
             Valid
           </span>
         ) : (
-          <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+          <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300">
             Invalid
           </span>
         )

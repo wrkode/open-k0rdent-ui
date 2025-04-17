@@ -40,7 +40,7 @@ export default function ServicesPage() {
       cell: (service) => (
         <Link 
           href={`/services/${service.metadata.name}`}
-          className="text-blue-600 hover:text-blue-800 font-medium"
+          className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium"
         >
           {service.metadata.name}
         </Link>

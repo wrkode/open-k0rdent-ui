@@ -140,7 +140,7 @@ export default function RootLayout({
           
           <div className="flex flex-1 pt-[4.5rem]">
             {/* Side Menu */}
-            <aside className="w-64 bg-gray-200 text-black border-r border-gray-200 min-h-[calc(100vh-4rem)] flex flex-col fixed left-0 top-[4.5rem] bottom-0 overflow-y-auto dark:bg-gray-800 dark:text-white dark:border-gray-700">
+            <aside className="w-64 bg-gray-100 text-black border-r border-gray-200 min-h-[calc(100vh-4rem)] flex flex-col fixed left-0 top-[4.5rem] bottom-0 overflow-y-auto dark:bg-gray-800 dark:text-white dark:border-gray-700">
               <nav className="px-2 py-4 flex-grow">
                 <ul className="space-y-2">
                   <li>

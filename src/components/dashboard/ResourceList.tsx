@@ -36,22 +36,22 @@ export default function ResourceList<T>({
   maxItems = 4
 }: ResourceListProps<T>) {
   return (
-    <div className="bg-white rounded-lg shadow overflow-hidden">
-      <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
         <h2 className="text-lg font-semibold">{title}</h2>
       </div>
       
       {items.length > 0 ? (
-        <div className="divide-y divide-gray-100">
+        <div className="divide-y divide-gray-100 dark:divide-gray-700">
           {items.slice(0, maxItems).map((item) => {
             const { id, title, subtitle, status, link } = renderItem(item);
             return (
-              <div key={id} className="px-6 py-3 hover:bg-gray-50 transition">
+              <div key={id} className="px-6 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
                 <div className="flex justify-between items-center">
                   <div>
                     <div className="font-medium">{title}</div>
                     {subtitle && (
-                      <div className="text-xs text-gray-500 mt-1 flex items-center">
+                      <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center">
                         <span>{subtitle}</span>
                       </div>
                     )}
@@ -60,15 +60,15 @@ export default function ResourceList<T>({
                     {status && (
                       <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium 
                         ${status.isPositive 
-                          ? 'bg-green-100 text-green-800' 
-                          : 'bg-yellow-100 text-yellow-800'}`}
+                          ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300' 
+                          : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-300'}`}
                       >
                         {status.label}
                       </span>
                     )}
                     <Link 
                       href={link}
-                      className="ml-3 text-sm text-blue-600 hover:text-blue-800"
+                      className="ml-3 text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                     >
                       Details
                     </Link>
@@ -79,20 +79,26 @@ export default function ResourceList<T>({
           })}
         </div>
       ) : (
-        <div className="px-6 py-8 text-center">
-          <p className="text-gray-500">{emptyState.message}</p>
+        <div className="py-8 px-6 text-center">
+          <p className="text-gray-500 dark:text-gray-400 mb-4">{emptyState.message}</p>
           {emptyState.action && (
-            <Link href={emptyState.action.link} className="mt-2 inline-block text-blue-600 hover:text-blue-800">
+            <Link 
+              href={emptyState.action.link}
+              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            >
               {emptyState.action.label}
             </Link>
           )}
         </div>
       )}
-      
+
       {viewAllLink && items.length > 0 && (
-        <div className="px-6 py-3 bg-gray-50 border-t border-gray-200 text-center">
-          <Link href={viewAllLink} className="text-blue-600 hover:text-blue-800 text-sm font-medium">
-            View all {items.length} {title.toLowerCase()}
+        <div className="px-6 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-right">
+          <Link 
+            href={viewAllLink}
+            className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+          >
+            View all
           </Link>
         </div>
       )}

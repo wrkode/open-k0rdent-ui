@@ -23,14 +23,8 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/**
- * GET handler for fetching a cluster template by name
- * 
- * @param name The name of the cluster template
- * @param namespace The namespace of the cluster template
- * @returns A JSON response with the cluster template
- */
-export async function getTemplateByName(name: string, namespace = 'kcm-system') {
+// Helper function (not exported as a route handler)
+async function fetchTemplateByName(name: string, namespace = 'kcm-system') {
   try {
     const template = await getClusterTemplate(name, namespace);
     return template;

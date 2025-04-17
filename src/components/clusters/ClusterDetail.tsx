@@ -172,27 +172,27 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow overflow-hidden mb-8">
-        <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-          <h2 className="text-lg font-medium">Cluster Information</h2>
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden mb-8">
+        <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+          <h2 className="text-lg font-medium dark:text-gray-100">Cluster Information</h2>
         </div>
         <div className="px-6 py-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-500">Name</h3>
-                <p className="mt-1">{cluster.metadata.name}</p>
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Name</h3>
+                <p className="mt-1 dark:text-gray-300">{cluster.metadata.name}</p>
               </div>
               <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-500">Namespace</h3>
-                <p className="mt-1">{cluster.metadata.namespace}</p>
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Namespace</h3>
+                <p className="mt-1 dark:text-gray-300">{cluster.metadata.namespace}</p>
               </div>
               <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-500">Created</h3>
-                <p className="mt-1">{new Date(cluster.metadata.creationTimestamp).toLocaleString()}</p>
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Created</h3>
+                <p className="mt-1 dark:text-gray-300">{new Date(cluster.metadata.creationTimestamp).toLocaleString()}</p>
               </div>
               <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-500">Template</h3>
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Template</h3>
                 <p className="mt-1">
                   <Button 
                     href={`/templates/${cluster.spec.template}`}
@@ -206,8 +206,8 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
             </div>
             <div>
               <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-500">Kubernetes Version</h3>
-                <p className="mt-1">{cluster.status?.k8sVersion || 'Unknown'}</p>
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Kubernetes Version</h3>
+                <p className="mt-1 dark:text-gray-300">{cluster.status?.k8sVersion || 'Unknown'}</p>
                 {cluster.status?.availableUpgrades && cluster.status.availableUpgrades.length > 0 && (
                   <div className="text-sm text-green-600 mt-1">
                     {cluster.status.availableUpgrades.length} upgrade{cluster.status.availableUpgrades.length > 1 ? 's' : ''} available
@@ -215,19 +215,19 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
                 )}
               </div>
               <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-500">Region</h3>
-                <p className="mt-1">{cluster.spec.config.region}</p>
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Region</h3>
+                <p className="mt-1 dark:text-gray-300">{cluster.spec.config.region}</p>
               </div>
               <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-500">Control Plane</h3>
-                <p className="mt-1">
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Control Plane</h3>
+                <p className="mt-1 dark:text-gray-300">
                   {cluster.spec.config.controlPlaneNumber} node{cluster.spec.config.controlPlaneNumber !== 1 ? 's' : ''}
                   {cluster.spec.config.controlPlane?.instanceType ? ` (${cluster.spec.config.controlPlane.instanceType})` : ''}
                 </p>
               </div>
               <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-500">Workers</h3>
-                <p className="mt-1">
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Workers</h3>
+                <p className="mt-1 dark:text-gray-300">
                   {cluster.spec.config.workersNumber} node{cluster.spec.config.workersNumber !== 1 ? 's' : ''}
                   {cluster.spec.config.worker?.instanceType ? ` (${cluster.spec.config.worker.instanceType})` : ''}
                 </p>
@@ -238,25 +238,25 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
       </div>
 
       {/* Cluster Labels */}
-      <div className="bg-white rounded-lg shadow overflow-hidden mb-8">
-        <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-          <h2 className="text-lg font-medium">Cluster Labels</h2>
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden mb-8">
+        <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+          <h2 className="text-lg font-medium dark:text-gray-100">Cluster Labels</h2>
         </div>
         <div className="px-6 py-4">
-          <p className="text-sm text-gray-600 mb-4">
+          <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
             Labels determine which Multi-Cluster Services will be deployed to this cluster.
           </p>
           
           {cluster.spec.config.clusterLabels && Object.entries(cluster.spec.config.clusterLabels).length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {Object.entries(cluster.spec.config.clusterLabels).map(([key, value], index) => (
-                <span key={index} className="px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full text-sm border border-blue-100">
+                <span key={index} className="px-3 py-1.5 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-full text-sm border border-blue-100 dark:border-blue-800">
                   <span className="font-medium">{key}</span>:<span>{value}</span>
                 </span>
               ))}
             </div>
           ) : (
-            <div className="text-sm text-gray-500 italic">
+            <div className="text-sm text-gray-500 dark:text-gray-400 italic">
               This cluster has no labels. Without labels, Multi-Cluster Services cannot be deployed to this cluster.
             </div>
           )}
@@ -264,70 +264,70 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
       </div>
 
       {/* Status Conditions */}
-      <div className="bg-white rounded-lg shadow overflow-hidden mb-8">
-        <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-          <h2 className="text-lg font-medium">Status Conditions</h2>
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden mb-8">
+        <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+          <h2 className="text-lg font-medium dark:text-gray-100">Status Conditions</h2>
         </div>
         <div className="px-6 py-4">
           {cluster.status?.conditions && cluster.status.conditions.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                <thead className="bg-gray-50 dark:bg-gray-900">
                   <tr>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Transition</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Message</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Type</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Last Transition</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Message</th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                   {cluster.status.conditions.map((condition, index) => (
-                    <tr key={index}>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{condition.type}</td>
+                    <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-200">{condition.type}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         {condition.status === 'True' ? (
-                          <span className="text-green-600">True</span>
+                          <span className="text-green-600 dark:text-green-400">True</span>
                         ) : (
-                          <span className="text-red-600">False</span>
+                          <span className="text-red-600 dark:text-red-400">False</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                         {new Date(condition.lastTransitionTime).toLocaleString()}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-500">{condition.message}</td>
+                      <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">{condition.message}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <p className="text-gray-500">No conditions available</p>
+            <p className="text-gray-500 dark:text-gray-400">No conditions available</p>
           )}
         </div>
       </div>
 
       {/* Services Section */}
       {cluster.spec.serviceSpec?.services && cluster.spec.serviceSpec.services.length > 0 && (
-        <div className="bg-white rounded-lg shadow overflow-hidden mb-8">
-          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-            <h2 className="text-lg font-medium">Services</h2>
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden mb-8">
+          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+            <h2 className="text-lg font-medium dark:text-gray-100">Services</h2>
           </div>
           <div className="px-6 py-4">
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                <thead className="bg-gray-50 dark:bg-gray-900">
                   <tr>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Namespace</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Template</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Name</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Namespace</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Template</th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                   {cluster.spec.serviceSpec.services.map((service, index) => (
-                    <tr key={index}>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{service.name}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{service.namespace}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{service.template}</td>
+                    <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-200">{service.name}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{service.namespace}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{service.template}</td>
                     </tr>
                   ))}
                 </tbody>

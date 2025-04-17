@@ -193,12 +193,32 @@
   color: #e5e7eb !important; /* dark:text-gray-200 */
 }
 
+.dark .text-gray-600 {
+  color: #d1d5db !important; /* dark:text-gray-300 */
+}
+
+.dark .text-gray-500 {
+  color: #9ca3af !important; /* dark:text-gray-400 */
+}
+
+.dark .text-gray-400 {
+  color: #6b7280 !important; /* dark:text-gray-500 */
+}
+
 .dark .divide-gray-200 > * {
+  border-color: #374151 !important; /* dark:divide-gray-700 */
+}
+
+.dark .divide-gray-100 > * {
   border-color: #374151 !important; /* dark:divide-gray-700 */
 }
 
 .dark .border-gray-200 {
   border-color: #374151 !important; /* dark:border-gray-700 */
+}
+
+.dark .border-gray-300 {
+  border-color: #4b5563 !important; /* dark:border-gray-600 */
 }
 
 .dark tbody.bg-white {
@@ -209,6 +229,105 @@
   background-color: #111827 !important; /* dark:bg-gray-900 */
 }
 
+/* Badge colors in dark mode */
+.dark .bg-green-100 {
+  background-color: rgba(6, 78, 59, 0.5) !important; /* dark green */
+}
+
+.dark .text-green-800 {
+  color: #34d399 !important; /* light green text */
+}
+
+.dark .bg-yellow-100 {
+  background-color: rgba(120, 53, 15, 0.5) !important; /* dark yellow */
+}
+
+.dark .text-yellow-800 {
+  color: #fbbf24 !important; /* light yellow text */
+}
+
+.dark .bg-red-100 {
+  background-color: rgba(127, 29, 29, 0.5) !important; /* dark red */
+}
+
+.dark .text-red-800 {
+  color: #f87171 !important; /* light red text */
+}
+
+.dark .bg-blue-100 {
+  background-color: rgba(30, 58, 138, 0.5) !important; /* dark blue */
+}
+
+.dark .text-blue-800 {
+  color: #60a5fa !important; /* light blue text */
+}
+
+/* Fix gradients in dark mode */
+.dark .from-blue-50,
+.dark .to-blue-100 {
+  background-color: rgba(30, 58, 138, 0.2) !important;
+  background-image: none !important;
+}
+
+.dark .from-indigo-50,
+.dark .to-indigo-100 {
+  background-color: rgba(55, 48, 163, 0.2) !important;
+  background-image: none !important;
+}
+
+.dark .from-green-50,
+.dark .to-green-100 {
+  background-color: rgba(6, 78, 59, 0.2) !important;
+  background-image: none !important;
+}
+
+.dark .from-red-50,
+.dark .to-red-100 {
+  background-color: rgba(127, 29, 29, 0.2) !important;
+  background-image: none !important;
+}
+
+.dark .from-yellow-50,
+.dark .to-yellow-100 {
+  background-color: rgba(120, 53, 15, 0.2) !important;
+  background-image: none !important;
+}
+
+/* Action card colors */
+.dark .border-blue-200 {
+  border-color: rgba(37, 99, 235, 0.5) !important;
+}
+
+.dark .border-indigo-200 {
+  border-color: rgba(79, 70, 229, 0.5) !important;
+}
+
+.dark .border-green-200 {
+  border-color: rgba(5, 150, 105, 0.5) !important;
+}
+
+.dark .border-red-200 {
+  border-color: rgba(220, 38, 38, 0.5) !important;
+}
+
+.dark .border-yellow-200 {
+  border-color: rgba(217, 119, 6, 0.5) !important;
+}
+
+/* Progress bars in dark mode */
+.dark .bg-gray-200 {
+  background-color: #374151 !important; /* dark:bg-gray-700 */
+}
+
+/* Modals and dialogs in dark mode */
+.dark .bg-red-50 {
+  background-color: rgba(127, 29, 29, 0.2) !important;
+}
+
+.dark .border-red-200 {
+  border-color: rgba(185, 28, 28, 0.5) !important;
+}
+
 /* Override slider thumb to be visible in dark mode */
 .dark .transform.translate-x-4 {
   background-color: white !important;
@@ -217,4 +336,56 @@
 /* Fix hover states in dark mode */
 .dark .hover\:bg-gray-50:hover {
   background-color: #374151 !important; /* dark:hover:bg-gray-700 */
+}
+
+.dark .hover\:bg-gray-100:hover {
+  background-color: #374151 !important; /* dark:hover:bg-gray-700 */
+}
+
+.dark .hover\:bg-gray-200:hover {
+  background-color: #4b5563 !important; /* dark:hover:bg-gray-600 */
+}
+
+/* Button overrides for dark mode */
+.dark button.bg-white,
+.dark a.bg-white {
+  background-color: #1f2937 !important; /* dark:bg-gray-800 */
+  color: #f3f4f6 !important; /* dark:text-gray-100 */
+}
+
+.dark button.text-gray-700,
+.dark a.text-gray-700 {
+  color: #e5e7eb !important; /* dark:text-gray-200 */
+}
+
+.dark button.border-gray-300,
+.dark a.border-gray-300 {
+  border-color: #4b5563 !important; /* dark:border-gray-600 */
+}
+
+.dark button.hover\:bg-gray-50:hover,
+.dark a.hover\:bg-gray-50:hover {
+  background-color: #374151 !important; /* dark:hover:bg-gray-700 */
+}
+
+/* Input elements in dark mode */
+.dark input.border-gray-300 {
+  border-color: #4b5563 !important; /* dark:border-gray-600 */
+  background-color: #1f2937 !important; /* dark:bg-gray-800 */
+  color: #f3f4f6 !important; /* dark:text-gray-100 */
+}
+
+.dark input.focus\:ring-blue-500:focus,
+.dark input.focus\:border-blue-500:focus {
+  --tw-ring-color: rgba(59, 130, 246, 0.5) !important;
+  border-color: #3b82f6 !important;
+}
+
+/* Tooltip styling for dark mode */
+.dark div.bg-gray-800 {
+  background-color: #111827 !important; /* darker in dark mode */
+}
+
+.dark div.border-t-gray-800 {
+  border-top-color: #111827 !important;
 }

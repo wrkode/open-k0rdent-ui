@@ -156,13 +156,13 @@ export default function CreateClusterTemplatePage() {
 
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* Basic Information */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-            <h2 className="text-lg font-medium">Basic Information</h2>
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+            <h2 className="text-lg font-medium dark:text-gray-100">Basic Information</h2>
           </div>
           <div className="p-6 space-y-6">
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Template Name*
               </label>
               <input
@@ -307,9 +307,9 @@ export default function CreateClusterTemplatePage() {
               </p>
             </div>
 
-            <div className="bg-blue-50 p-4 rounded-md">
-              <h3 className="text-sm font-medium text-blue-800">Template Information</h3>
-              <div className="mt-2 text-sm text-blue-700">
+            <div className="bg-blue-50 dark:bg-blue-900/30 p-4 rounded-md">
+              <h3 className="text-sm font-medium text-blue-800 dark:text-blue-300">Template Information</h3>
+              <div className="mt-2 text-sm text-blue-700 dark:text-blue-200">
                 <p>
                   The template will be created with the specified Helm chart. Once created, you can use it to deploy 
                   Kubernetes clusters using the selected provider.

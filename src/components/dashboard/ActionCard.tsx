@@ -23,14 +23,16 @@ export default function ActionCard({
   textColor
 }: ActionCardProps) {
   return (
-    <Link 
-      href={href} 
-      className={`bg-gradient-to-br from-${gradientFrom} to-${gradientTo} border border-${borderColor} ${textColor} rounded-lg p-4 flex flex-col items-center justify-center hover:shadow-md transition text-center`}
+    <Link
+      href={href}
+      className={`block p-4 rounded-lg border bg-gradient-to-br from-${gradientFrom} to-${gradientTo} border-${borderColor} hover:shadow-md transition-shadow dark:bg-gray-700 dark:border-gray-600 dark:from-transparent dark:to-transparent`}
     >
-      <div className="h-8 w-8 mb-2">
-        {icon}
+      <div className="flex flex-col items-center text-center">
+        <div className={`${textColor} dark:text-gray-100 mb-2`}>
+          {icon}
+        </div>
+        <h3 className={`text-sm font-medium ${textColor} dark:text-gray-100`}>{title}</h3>
       </div>
-      <span className="font-medium">{title}</span>
     </Link>
   );
 } 

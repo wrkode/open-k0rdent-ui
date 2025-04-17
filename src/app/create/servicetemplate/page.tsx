@@ -140,13 +140,13 @@ export default function CreateServiceTemplatePage() {
 
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* Basic Information */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-            <h2 className="text-lg font-medium">Basic Information</h2>
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+            <h2 className="text-lg font-medium dark:text-gray-100">Basic Information</h2>
           </div>
           <div className="p-6 space-y-6">
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Template Name*
               </label>
               <input
@@ -165,7 +165,7 @@ export default function CreateServiceTemplatePage() {
             </div>
 
             <div>
-              <label htmlFor="namespace" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="namespace" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Namespace
               </label>
               <input
@@ -183,7 +183,7 @@ export default function CreateServiceTemplatePage() {
             </div>
 
             <div>
-              <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Description
               </label>
               <textarea
@@ -203,13 +203,13 @@ export default function CreateServiceTemplatePage() {
         </div>
 
         {/* Helm Chart Configuration */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-            <h2 className="text-lg font-medium">Helm Chart Configuration</h2>
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+            <h2 className="text-lg font-medium dark:text-gray-100">Helm Chart Configuration</h2>
           </div>
           <div className="p-6 space-y-6">
             <div>
-              <label htmlFor="chart" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="chart" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Helm Chart*
               </label>
               <select
@@ -233,7 +233,7 @@ export default function CreateServiceTemplatePage() {
             </div>
 
             <div>
-              <label htmlFor="chartVersion" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="chartVersion" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Chart Version*
               </label>
               <input
@@ -243,16 +243,16 @@ export default function CreateServiceTemplatePage() {
                 required
                 value={formData.chartVersion}
                 onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
                 placeholder="e.g., 1.2.3"
               />
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                 The specific version of the Helm chart to use
               </p>
             </div>
 
             <div>
-              <label htmlFor="helmRepo" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="helmRepo" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Helm Repository*
               </label>
               <input
@@ -262,15 +262,15 @@ export default function CreateServiceTemplatePage() {
                 required
                 value={formData.helmRepo}
                 onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
               />
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                 The Helm repository where the chart is stored
               </p>
             </div>
 
             <div>
-              <label htmlFor="k8sConstraint" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="k8sConstraint" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Kubernetes Version Constraint
               </label>
               <input
@@ -279,17 +279,17 @@ export default function CreateServiceTemplatePage() {
                 name="k8sConstraint"
                 value={formData.k8sConstraint}
                 onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
                 placeholder="e.g., >= 1.25.0"
               />
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                 SemVer format specifying which Kubernetes versions are compatible with this service
               </p>
             </div>
 
-            <div className="bg-blue-50 p-4 rounded-md">
-              <h3 className="text-sm font-medium text-blue-800">Template Information</h3>
-              <div className="mt-2 text-sm text-blue-700">
+            <div className="bg-blue-50 dark:bg-blue-900/30 p-4 rounded-md">
+              <h3 className="text-sm font-medium text-blue-800 dark:text-blue-300">Template Information</h3>
+              <div className="mt-2 text-sm text-blue-700 dark:text-blue-200">
                 <p>
                   This template will create a service that can be deployed to multiple clusters via a MultiClusterService.
                 </p>
@@ -301,19 +301,18 @@ export default function CreateServiceTemplatePage() {
           </div>
         </div>
 
-        <div className="flex justify-end space-x-4">
+        <div className="mt-8 flex justify-end space-x-4">
           <Link
             href="/servicetemplates"
-            className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
           >
             Cancel
           </Link>
           <button
             type="submit"
-            disabled={isSubmitting}
-            className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-300"
+            className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
           >
-            {isSubmitting ? 'Creating...' : 'Create Service Template'}
+            Create Service Template
           </button>
         </div>
       </form>

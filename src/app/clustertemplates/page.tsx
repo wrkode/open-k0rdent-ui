@@ -42,7 +42,7 @@ export default function ClusterTemplatesPage() {
       cell: (template) => (
         <Link 
           href={`/clustertemplates/${template.metadata.name}`}
-          className="text-blue-600 hover:text-blue-800 font-medium"
+          className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium"
         >
           {template.metadata.name}
         </Link>
@@ -52,7 +52,7 @@ export default function ClusterTemplatesPage() {
       header: 'Provider',
       key: 'provider',
       cell: (template) => (
-        <span className="text-sm text-gray-700">
+        <span className="text-sm text-gray-700 dark:text-gray-300">
           {template.status?.providers?.join(', ') || 'N/A'}
         </span>
       )
@@ -61,7 +61,7 @@ export default function ClusterTemplatesPage() {
       header: 'Chart',
       key: 'chart',
       cell: (template) => (
-        <span className="text-sm text-gray-700">
+        <span className="text-sm text-gray-700 dark:text-gray-300">
           {template.spec?.helm?.chartSpec?.chart || 'N/A'}
         </span>
       )
@@ -70,7 +70,7 @@ export default function ClusterTemplatesPage() {
       header: 'Version',
       key: 'version',
       cell: (template) => (
-        <span className="text-sm text-gray-700">
+        <span className="text-sm text-gray-700 dark:text-gray-300">
           {template.spec?.helm?.chartSpec?.version || 'N/A'}
         </span>
       )
@@ -81,8 +81,8 @@ export default function ClusterTemplatesPage() {
       cell: (template) => (
         <span className={`px-2 py-1 text-xs rounded-full ${
           template.status?.valid 
-            ? 'bg-green-100 text-green-800' 
-            : 'bg-red-100 text-red-800'
+            ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300' 
+            : 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300'
         }`}>
           {template.status?.valid ? 'Valid' : 'Invalid'}
         </span>
@@ -92,7 +92,7 @@ export default function ClusterTemplatesPage() {
       header: 'Created',
       key: 'created',
       cell: (template) => (
-        <span className="text-sm text-gray-500">
+        <span className="text-sm text-gray-500 dark:text-gray-400">
           {new Date(template.metadata.creationTimestamp).toLocaleDateString()}
         </span>
       )

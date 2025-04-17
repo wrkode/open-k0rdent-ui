@@ -19,7 +19,7 @@ export default function StatusCard({
   children 
 }: StatusCardProps) {
   return (
-    <div className={`bg-white rounded-lg shadow p-6 border-t-4 ${borderColor}`}>
+    <div className={`bg-white dark:bg-gray-800 rounded-lg shadow p-6 border-t-4 ${borderColor}`}>
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-lg font-semibold">{title}</h2>
         <Link href={viewAllLink} className={`${viewAllColor} hover:opacity-80 text-sm`}>
@@ -31,20 +31,20 @@ export default function StatusCard({
   );
 }
 
-// Helper component for the stats display in a status card
+// Helper component for statistics display in a status card
 export function StatDisplay({ 
   value, 
-  label, 
-  color = 'text-blue-600' 
+  label,
+  color
 }: { 
   value: number; 
-  label: string; 
-  color?: string;
+  label: string;
+  color: string;
 }) {
   return (
-    <div className="text-center px-4">
-      <div className={`text-3xl font-bold ${color}`}>{value}</div>
-      <div className="text-xs text-gray-500 uppercase tracking-wide">{label}</div>
+    <div className="text-center">
+      <div className={`text-2xl font-bold ${color}`}>{value}</div>
+      <div className="text-sm text-gray-500 dark:text-gray-400">{label}</div>
     </div>
   );
 }
@@ -63,7 +63,7 @@ export function ItemList<T>({
 }) {
   if (items.length === 0) {
     return (
-      <div className="text-center py-2 text-sm text-gray-500">
+      <div className="text-center py-2 text-sm text-gray-500 dark:text-gray-400">
         {emptyMessage}
       </div>
     );
@@ -74,7 +74,7 @@ export function ItemList<T>({
       {items.slice(0, 2).map((item) => {
         const { name, link } = renderItem(item);
         return (
-          <div key={name} className="bg-gray-50 rounded p-2 flex justify-between items-center">
+          <div key={name} className="bg-gray-50 dark:bg-gray-700 rounded p-2 flex justify-between items-center">
             <div className="text-sm truncate max-w-[180px]">
               {name}
             </div>
@@ -104,7 +104,7 @@ export function ActionButton({
     <div className="mt-4">
       <Link 
         href={link} 
-        className={`block w-full text-center py-2 ${bgColor} ${textColor} rounded hover:opacity-90 text-sm font-medium transition`}
+        className={`block w-full text-center py-2 ${bgColor} ${textColor} rounded hover:opacity-90 text-sm font-medium transition dark:bg-gray-700 dark:text-gray-100`}
       >
         {label}
       </Link>
