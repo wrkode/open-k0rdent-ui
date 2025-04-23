@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
 import Select from '@/components/ui/Select';
 import { EyeIcon, EditIcon, TrashIcon, RefreshIcon, PlusIcon } from '@/components/ui/icons';
+import ProviderIcon from '@/components/clusters/ProviderIcon';
 
 export default function ClusterDashboard() {
   const [clusters, setClusters] = useState<ClusterDeployment[]>([]);
@@ -118,6 +119,15 @@ export default function ClusterDashboard() {
           <div className="font-medium text-gray-900">{cluster.metadata.name}</div>
           <div className="text-sm text-gray-500">{cluster.metadata.namespace}</div>
         </Link>
+      )
+    },
+    {
+      header: 'Provider',
+      key: 'provider',
+      cell: (cluster) => (
+        <div className="flex items-center justify-left">
+          <ProviderIcon templateName={cluster.spec.template} showName={false} size={40} />
+        </div>
       )
     },
     {

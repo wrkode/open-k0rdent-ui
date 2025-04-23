@@ -9,9 +9,10 @@ import ActionCard from '@/components/dashboard/ActionCard';
 import ResourceList from '@/components/dashboard/ResourceList';
 import StatTile, { ResourceLinks } from '@/components/dashboard/StatTile';
 import ClusterMap from '@/components/dashboard/ClusterMap';
+import ProviderIcon from '@/components/clusters/ProviderIcon';
 
 // Default refresh interval in milliseconds (30 seconds)
-const DEFAULT_REFRESH_INTERVAL = 30000;
+const REFRESH_INTERVAL = 30000;
 
 export default function Dashboard() {
   const [clusters, setClusters] = useState<ClusterDeployment[]>([]);
@@ -107,7 +108,7 @@ export default function Dashboard() {
     fetchData();
 
     // Set up polling to refresh data based on the configured interval
-    const intervalId = setInterval(fetchData, DEFAULT_REFRESH_INTERVAL);
+    const intervalId = setInterval(fetchData, REFRESH_INTERVAL);
     return () => clearInterval(intervalId);
   }, []);
 
@@ -352,7 +353,7 @@ export default function Dashboard() {
           />
           <ActionCard
             title="Services"
-            href="/services"
+            href="/services/create"
             gradientFrom="purple-50"
             gradientTo="purple-100"
             borderColor="purple-200"
@@ -365,7 +366,7 @@ export default function Dashboard() {
           />
           <ActionCard
             title="Service Templates"
-            href="/servicetemplates"
+            href="/create/servicetemplate"
             gradientFrom="pink-50"
             gradientTo="pink-100"
             borderColor="pink-200"
@@ -404,6 +405,7 @@ export default function Dashboard() {
             id: cluster.metadata.name,
             title: cluster.metadata.name,
             subtitle: `Created ${new Date(cluster.metadata.creationTimestamp).toLocaleDateString()}`,
+            icon: <ProviderIcon templateName={cluster.spec.template} size={32} />,
             status: {
               label: cluster.status?.conditions?.some(c => c.type === 'Ready' && c.status === 'True') 
                 ? 'Ready' 
@@ -439,8 +441,8 @@ export default function Dashboard() {
                   systemHealth.status === 'warning' ? 'Warning' : 'Alert'
                 }
                 valueColor={
-                  systemHealth.status === 'healthy' ? 'text-green-600' : 
-                  systemHealth.status === 'warning' ? 'text-yellow-600' : 'text-red-600'
+                  systemHealth.status === 'healthy' ? 'text-green-600 dark:text-green-400' : 
+                  systemHealth.status === 'warning' ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400'
                 }
               />
             </div>

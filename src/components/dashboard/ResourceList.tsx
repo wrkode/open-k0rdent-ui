@@ -10,6 +10,7 @@ export type ResourceListProps<T> = {
     id: string;
     title: string;
     subtitle?: string;
+    icon?: React.ReactNode;
     status?: {
       label: string;
       isPositive: boolean;
@@ -44,17 +45,20 @@ export default function ResourceList<T>({
       {items.length > 0 ? (
         <div className="divide-y divide-gray-100 dark:divide-gray-700">
           {items.slice(0, maxItems).map((item) => {
-            const { id, title, subtitle, status, link } = renderItem(item);
+            const { id, title, subtitle, status, link, icon } = renderItem(item);
             return (
               <div key={id} className="px-6 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
                 <div className="flex justify-between items-center">
-                  <div>
-                    <div className="font-medium">{title}</div>
-                    {subtitle && (
-                      <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center">
-                        <span>{subtitle}</span>
-                      </div>
-                    )}
+                  <div className="flex items-center">
+                    {icon && <div className="mr-3">{icon}</div>}
+                    <div>
+                      <div className="font-medium">{title}</div>
+                      {subtitle && (
+                        <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center">
+                          <span>{subtitle}</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <div className="flex items-center">
                     {status && (

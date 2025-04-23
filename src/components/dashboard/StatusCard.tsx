@@ -19,14 +19,16 @@ export default function StatusCard({
   children 
 }: StatusCardProps) {
   return (
-    <div className={`bg-white dark:bg-gray-800 rounded-lg shadow p-6 border-t-4 ${borderColor}`}>
+    <div className={`bg-white dark:bg-gray-800 rounded-lg shadow p-6 border-t-4 ${borderColor} flex flex-col h-full`}>
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-lg font-semibold">{title}</h2>
         <Link href={viewAllLink} className={`${viewAllColor} hover:opacity-80 text-sm`}>
           View All →
         </Link>
       </div>
-      {children}
+      <div className="flex-grow flex flex-col">
+        {children}
+      </div>
     </div>
   );
 }
@@ -101,7 +103,7 @@ export function ActionButton({
   textColor: string;
 }) {
   return (
-    <div className="mt-4">
+    <div className="mt-auto pt-4">
       <Link 
         href={link} 
         className={`block w-full text-center py-2 ${bgColor} ${textColor} rounded hover:opacity-90 text-sm font-medium transition dark:bg-gray-700 dark:text-gray-100`}
