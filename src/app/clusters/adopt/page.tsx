@@ -191,6 +191,15 @@ export default function AdoptClusterPage() {
         }
       });
 
+      // Find the selected credential to get its provider
+      const selectedCredentialObj = credentials.find(cred => 
+        cred.metadata.name === selectedCredential && 
+        (cred.metadata.namespace === credentialNamespace || !cred.metadata.namespace)
+      );
+      
+      // Use the credential's provider or default to 'external' if not found
+      const provider = selectedCredentialObj?.spec?.provider || 'external';
+      
       // Create cluster deployment resource
       const clusterDeployment = {
         apiVersion: 'k0rdent.mirantis.com/v1alpha1',
@@ -208,7 +217,7 @@ export default function AdoptClusterPage() {
             kubeconfig: btoa(kubeconfigContent),
             controlPlaneNumber: 1,
             workersNumber: 0,
-            provider: 'external',
+            provider: provider,
             publicIP: false,
             region: 'external',
             clusterLabels

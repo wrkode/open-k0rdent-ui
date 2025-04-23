@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { ClusterDeployment } from '@/lib/k8s-client';
 import Button from '@/components/ui/Button';
 import BackLink from '@/components/ui/BackLink';
+import Modal from '@/components/ui/Modal';
+import CodeBlock from '@/components/ui/CodeBlock';
+import { objectToYaml } from '@/lib/utils';
+import { FileTextIcon } from '@/components/ui/icons';
 
 interface ClusterDetailProps {
   name: string;
@@ -16,6 +20,12 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
   const [error, setError] = useState<string | null>(null);
   const [isDownloadingKubeconfig, setIsDownloadingKubeconfig] = useState(false);
   const [kubeconfigError, setKubeconfigError] = useState<string | null>(null);
+  const [yamlModalOpen, setYamlModalOpen] = useState(false);
+  const [yamlContent, setYamlContent] = useState<string>('');
+  const [isLoadingYaml, setIsLoadingYaml] = useState(false);
+  const [yamlError, setYamlError] = useState<string | null>(null);
+  const [showDetailedFields, setShowDetailedFields] = useState(false);
+  const [fullClusterData, setFullClusterData] = useState<any>(null);
 
   useEffect(() => {
     const fetchClusterDetails = async () => {
@@ -89,6 +99,96 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
     }
   };
 
+  // Function to fetch and display YAML
+  const viewClusterYaml = async () => {
+    if (cluster) {
+      setIsLoadingYaml(true);
+      setYamlError(null);
+      
+      try {
+        // First try to get from the API
+        const response = await fetch(`/api/clusters/${name}/yaml`);
+        if (!response.ok) {
+          throw new Error(`Failed to fetch YAML (HTTP ${response.status})`);
+        }
+        
+        // Get the complete data with all fields
+        const data = await response.json();
+        
+        // Store the full data without any mutations for toggling detailed view
+        setFullClusterData(JSON.parse(JSON.stringify(data)));
+        console.log('Stored full cluster data for detailed view', data);
+        
+        // Filter out managedFields and status for initial clean YAML display
+        const filteredData = JSON.parse(JSON.stringify(data));
+        if (filteredData.metadata) {
+          delete filteredData.metadata.managedFields;
+        }
+        delete filteredData.status;
+        
+        // Convert the filtered response to YAML format
+        const yamlStr = objectToYaml(filteredData);
+        setYamlContent(yamlStr);
+        setYamlModalOpen(true);
+      } catch (err) {
+        console.error('Error fetching YAML:', err);
+        
+        // Fallback to converting the existing cluster object to YAML
+        try {
+          // Store the full data without any mutations for toggling detailed view
+          setFullClusterData(JSON.parse(JSON.stringify(cluster)));
+          console.log('Stored fallback cluster data for detailed view', cluster);
+          
+          // Filter out managedFields and status for initial clean YAML display
+          const filteredCluster = JSON.parse(JSON.stringify(cluster));
+          if (filteredCluster.metadata) {
+            delete filteredCluster.metadata.managedFields;
+          }
+          delete filteredCluster.status;
+          
+          const yamlStr = objectToYaml(filteredCluster);
+          setYamlContent(yamlStr);
+          setYamlModalOpen(true);
+        } catch (yamlErr) {
+          setYamlError('Failed to generate YAML for cluster');
+          console.error('Error generating YAML:', yamlErr);
+        }
+      } finally {
+        setIsLoadingYaml(false);
+      }
+    }
+  };
+
+  // Function to toggle between detailed and simplified YAML view
+  const toggleDetailedView = () => {
+    if (!fullClusterData) return;
+    
+    // Toggle the state
+    const newShowDetailedFields = !showDetailedFields;
+    setShowDetailedFields(newShowDetailedFields);
+    
+    if (newShowDetailedFields) {
+      // Show everything - ensure we're using the full data object
+      const yamlStr = objectToYaml(fullClusterData);
+      setYamlContent(yamlStr);
+      console.log('Showing full YAML with detailed fields');
+    } else {
+      // Hide detailed fields - create a deep copy to avoid mutating the original
+      const filteredData = JSON.parse(JSON.stringify(fullClusterData));
+      
+      // Ensure we're explicitly removing both fields
+      if (filteredData.metadata) {
+        delete filteredData.metadata.managedFields;
+      }
+      
+      delete filteredData.status;
+      
+      const yamlStr = objectToYaml(filteredData);
+      setYamlContent(yamlStr);
+      console.log('Showing simplified YAML without detailed fields');
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     if (status === 'True') {
       return (
@@ -140,30 +240,52 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
   const readyCondition = cluster.status?.conditions?.find(c => c.type === 'Ready');
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center space-x-4">
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row justify-between md:items-center space-y-4 md:space-y-0">
+        <div>
           <BackLink href="/clusters">Back to Clusters</BackLink>
-          <h1 className="text-2xl font-bold">{cluster.metadata.name}</h1>
-          {readyCondition && getStatusBadge(readyCondition.status)}
+          <h1 className="text-2xl font-bold mt-2">{cluster.metadata.name}</h1>
+          
+          {readyCondition && (
+            <div className="mt-2">
+              {getStatusBadge(readyCondition.status)}
+            </div>
+          )}
         </div>
-        <div className="flex space-x-2">
+        
+        <div className="flex space-x-3">
           <Button
-            variant="primary"
+            variant="secondary"
+            leftIcon={<FileTextIcon className="h-5 w-5 mr-1" />}
+            onClick={viewClusterYaml}
+            disabled={isLoadingYaml}
+          >
+            {isLoadingYaml ? 'Loading YAML...' : 'View YAML'}
+          </Button>
+          
+          <Button
             onClick={downloadKubeconfig}
-            disabled={isDownloadingKubeconfig}
             isLoading={isDownloadingKubeconfig}
-            leftIcon={!isDownloadingKubeconfig && (
-              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 7V17M12 17L16 13M12 17L8 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M20 21H4C3.44772 21 3 20.5523 3 20V4C3 3.44772 3.44772 3 4 3H20C20.5523 3 21 3.44772 21 4V20C21 20.5523 20.5523 21 20 21Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-              </svg>
-            )}
+            disabled={isDownloadingKubeconfig}
           >
             {isDownloadingKubeconfig ? 'Downloading...' : 'Download Kubeconfig'}
           </Button>
+          
+          <Button
+            href={`/clusters/${name}/edit`}
+            variant="outline"
+          >
+            Edit Cluster
+          </Button>
         </div>
       </div>
+
+      {yamlError && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+          <h2 className="text-red-800 font-semibold">Error Viewing YAML</h2>
+          <p className="text-red-600">{yamlError}</p>
+        </div>
+      )}
 
       {kubeconfigError && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
@@ -336,6 +458,53 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
           </div>
         </div>
       )}
+
+      {/* YAML Modal */}
+      <Modal
+        isOpen={yamlModalOpen}
+        onClose={() => setYamlModalOpen(false)}
+        title={`YAML for ${cluster?.metadata.name}`}
+        size="full"
+      >
+        <div className="flex flex-col h-full">
+          <div className="mb-4 flex justify-between items-center">
+            <div className="flex items-center">
+              <label className="flex items-center text-sm text-gray-600 dark:text-gray-400">
+                <input
+                  type="checkbox"
+                  checked={showDetailedFields}
+                  onChange={toggleDetailedView}
+                  className="mr-2 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                />
+                {showDetailedFields ? 'Hide system fields (managedFields, status)' : 'Show system fields (managedFields, status)'}
+              </label>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                // Create a download link for the YAML
+                const blob = new Blob([yamlContent], { type: 'text/yaml' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${cluster?.metadata.name}-deployment.yaml`;
+                document.body.appendChild(a);
+                a.click();
+                
+                // Cleanup
+                setTimeout(() => {
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                }, 100);
+              }}
+            >
+              Download YAML
+            </Button>
+          </div>
+          <CodeBlock content={yamlContent} language="yaml" className="flex-1" />
+        </div>
+      </Modal>
     </div>
   );
 } 

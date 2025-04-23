@@ -397,7 +397,8 @@ export async function createClusterDeployment(namespace: string = 'default', dep
   
   // Special handling for adopted clusters
   const isAdoptedCluster = deployment.spec?.template === 'adopted-cluster' ||
-                          deployment.spec?.kubeconfigRef != null;
+                          deployment.spec?.kubeconfigRef != null ||
+                          deployment.spec?.template.includes('adopted-');
   
   // If this is an adopted cluster, we might need to create the template first
   if (isAdoptedCluster) {
@@ -416,6 +417,13 @@ export async function createClusterDeployment(namespace: string = 'default', dep
       deployment.spec.config.region = 'external';
     }
     
+    // Make sure provider is set - important for the ClusterIdentity validation
+    if (!deployment.spec.config.provider) {
+      // Default to external, but ideally this should match the credential's provider
+      console.warn('Warning: No provider specified for adopted cluster - defaulting to "external"');
+      deployment.spec.config.provider = 'external';
+    }
+    
     try {
       // Check if the adopted template exists
       await getClusterTemplate(deployment.spec.template, namespace);
@@ -423,12 +431,15 @@ export async function createClusterDeployment(namespace: string = 'default', dep
     } catch (error: any) {
       console.log(`Template '${deployment.spec.template}' not found, will create it`);
       
+      // Get the provider from the deployment config
+      const provider = deployment.spec.config.provider || 'external';
+      
       // Template doesn't exist, create a minimal template for adopted clusters
       const template = {
         apiVersion: `${K0RDENT_GROUP}/${K0RDENT_VERSION}`,
         kind: 'ClusterTemplate',
         metadata: {
-          name: 'adopted-cluster',
+          name: deployment.spec.template,
           namespace: namespace,
           labels: {
             'k0rdent.mirantis.com/type': 'adopted'
@@ -455,7 +466,7 @@ export async function createClusterDeployment(namespace: string = 'default', dep
             // Add minimal config required
             controlPlaneNumber: 1,
             workersNumber: 0,
-            provider: 'external',
+            provider: provider, // Use the same provider as the deployment
             publicIP: false,
             region: 'external'
           }
@@ -722,4 +733,23 @@ export async function updateMultiClusterService(
   token?: string
 ): Promise<MultiClusterService> {
   return k8sRequest('PUT', `/apis/${K0RDENT_GROUP}/${K0RDENT_VERSION}/${MULTI_CLUSTER_SERVICE_PLURAL}/${name}`, resource, token) as Promise<MultiClusterService>;
+}
+
+/**
+ * Get Kubernetes events for a specific resource
+ * @param name Resource name
+ * @param namespace Resource namespace
+ * @param kind Resource kind (e.g., 'ClusterDeployment')
+ * @param token Optional auth token
+ * @returns Promise with Kubernetes events
+ */
+export async function getKubernetesEvents(name: string, namespace: string = 'default', kind?: string, token?: string): Promise<any> {
+  // Build field selector for filtering events
+  let fieldSelector = `involvedObject.name=${name},involvedObject.namespace=${namespace}`;
+  if (kind) {
+    fieldSelector += `,involvedObject.kind=${kind}`;
+  }
+  
+  // Get events from the Kubernetes API
+  return k8sRequest('get', `/api/v1/events?fieldSelector=${encodeURIComponent(fieldSelector)}`, undefined, token);
 } 
