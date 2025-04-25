@@ -8,10 +8,11 @@ A web-based user interface for managing Kubernetes clusters using k0rdent. This 
 
 ## Features
 
-- **Dashboard**: Overview of your k0rdent resources and managed clusters
-- **Cluster Management**: Create, view, and manage Kubernetes clusters
+- **Dashboard**: Overview of your k0rdent resources and clusters
+- **Cluster Management**: Create, adopt, view, and manage Kubernetes clusters
 - **Service Management**: Deploy and manage services across your clusters
 - **Template Management**: Create and manage cluster & service templates
+- **Credential Management**: View credentials
 - **Terminal Access**: Built-in terminal for executing kubectl commands
 
 ## Architecture
