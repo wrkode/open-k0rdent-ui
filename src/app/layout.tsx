@@ -191,7 +191,7 @@ export default function RootLayout({
               </div>
               <div className="pb-4 text-center text-xs text-gray-500 dark:text-gray-400">
                 <p>
-                  Version {packageInfo.version}
+                  open-k0rdent-ui v{packageInfo.version}
                 </p>
               </div>
             </aside>

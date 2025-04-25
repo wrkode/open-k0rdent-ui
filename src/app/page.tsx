@@ -23,6 +23,7 @@ export default function Dashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
+  const [k0rdentVersion, setK0rdentVersion] = useState<string>('Unknown');
   const [systemHealth, setSystemHealth] = useState<{status: SystemHealthStatus, message: string}>({
     status: 'checking',
     message: 'Checking system health...'
@@ -41,7 +42,8 @@ export default function Dashboard() {
           fetch('/api/clustertemplates'),
           fetch('/api/services'),
           fetch('/api/servicetemplates'),
-        ]).then(async ([clustersResponse, templatesResponse, servicesResponse, serviceTemplatesResponse]) => {
+          fetch('/api/management'),
+        ]).then(async ([clustersResponse, templatesResponse, servicesResponse, serviceTemplatesResponse, managementResponse]) => {
           // Check if all responses are ok
           if (!clustersResponse.ok || !templatesResponse.ok || !servicesResponse.ok || !serviceTemplatesResponse.ok) {
             return null;
@@ -52,11 +54,19 @@ export default function Dashboard() {
           const services = await servicesResponse.json();
           const serviceTemplates = await serviceTemplatesResponse.json();
           
+          // Get k0rdent version if available
+          let k0rdentVersion = 'Unknown';
+          if (managementResponse.ok) {
+            const managementData = await managementResponse.json();
+            k0rdentVersion = managementData.version || 'Unknown';
+          }
+          
           return {
             clusters: clusters.items || [],
             templates: templates.items || [],
             services: services.items || [],
             serviceTemplates: serviceTemplates.items || [],
+            k0rdentVersion
           };
         }).catch(() => null);
         
@@ -68,6 +78,7 @@ export default function Dashboard() {
         setTemplates(data.templates);
         setServices(data.services);
         setServiceTemplates(data.serviceTemplates);
+        setK0rdentVersion(data.k0rdentVersion);
         setLastRefreshed(new Date());
 
         // Set system health status
@@ -444,6 +455,11 @@ export default function Dashboard() {
                   systemHealth.status === 'healthy' ? 'text-green-600 dark:text-green-400' : 
                   systemHealth.status === 'warning' ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400'
                 }
+              />
+              <StatTile 
+                title="k0rdent Version" 
+                value={k0rdentVersion}
+                valueColor="text-blue-600 dark:text-blue-400" 
               />
             </div>
             
