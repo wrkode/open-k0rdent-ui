@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { K0RDENT_GROUP, K0RDENT_VERSION, K0RDENT_PLURAL } from '@/lib/k8s-client';
 import axios from 'axios';
+import fs from 'fs';
+import https from 'https';
 
 /**
  * Transforms a version string like "kcm-0-2-0" into a cleaner format like "v0.2.0"
@@ -42,21 +44,104 @@ export async function GET(request: NextRequest) {
     // The management CRD name is typically 'kcm'
     const managementName = 'kcm';
     
-    // Direct API request using the URL pattern we observed from kubectl
+    // API endpoint path
     const apiURL = '/apis/k0rdent.mirantis.com/v1alpha1/managements/kcm';
     
-    // Make the request through the kubectl proxy
-    const response = await axios.get(`http://localhost:8001${apiURL}`, {
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    });
+    // Check for in-cluster environment first
+    const isInCluster = typeof window === 'undefined' && 
+      process.env.KUBERNETES_SERVICE_HOST && 
+      process.env.KUBERNETES_SERVICE_PORT;
     
-    if (!response || !response.data) {
-      throw new Error('No data returned from Kubernetes API');
+    let managementData;
+    
+    if (isInCluster) {
+      // For in-cluster configuration, read the service account token
+      const tokenPath = '/var/run/secrets/kubernetes.io/serviceaccount/token';
+      const caPath = '/var/run/secrets/kubernetes.io/serviceaccount/ca.crt';
+      
+      if (fs.existsSync(tokenPath) && fs.existsSync(caPath)) {
+        const serviceAccountToken = fs.readFileSync(tokenPath, 'utf8');
+        const ca = fs.readFileSync(caPath);
+        const host = process.env.KUBERNETES_SERVICE_HOST;
+        const port = process.env.KUBERNETES_SERVICE_PORT;
+        const baseURL = `https://${host}:${port}`;
+        
+        // Setup HTTPS agent with the cluster's CA
+        const httpsAgent = new https.Agent({
+          ca,
+          rejectUnauthorized: true,
+        });
+        
+        try {
+          // Make the request using in-cluster authentication
+          const response = await axios({
+            method: 'GET',
+            url: apiURL,
+            baseURL,
+            headers: {
+              'Authorization': `Bearer ${serviceAccountToken}`,
+              'Content-Type': 'application/json'
+            },
+            httpsAgent,
+          });
+          
+          managementData = response.data;
+        } catch (inClusterError: any) {
+          console.error('In-cluster API request failed:', inClusterError.message);
+          // Try to fall back to the kubectl proxy if direct request fails
+        }
+      }
     }
     
-    const managementData = response.data;
+    // Extract token from authorization header if present
+    const authHeader = request.headers.get('authorization');
+    const token = authHeader?.startsWith('Bearer ') 
+      ? authHeader.slice(7) 
+      : null;
+    
+    // If managementData is not yet set and a token is provided, try to use it directly with the K8s API
+    if (!managementData && token && process.env.K8S_API_URL) {
+      try {
+        const baseURL = process.env.K8S_API_URL;
+        
+        // Make the request using the provided token
+        const response = await axios({
+          method: 'GET',
+          url: apiURL,
+          baseURL,
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        managementData = response.data;
+      } catch (tokenError: any) {
+        console.error('Token-based API request failed:', tokenError.message);
+        // Fall back to kubectl proxy if token-based request fails
+      }
+    }
+    
+    // If still no data, fall back to kubectl proxy
+    if (!managementData) {
+      try {
+        // Make the request through the kubectl proxy
+        const response = await axios.get(`http://localhost:8001${apiURL}`, {
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        managementData = response.data;
+      } catch (proxyError: any) {
+        console.error('Kubectl proxy request failed:', proxyError.message);
+        throw new Error('Failed to connect to Kubernetes API: ' + proxyError.message);
+      }
+    }
+    
+    if (!managementData) {
+      throw new Error('No data returned from Kubernetes API');
+    }
     
     // Look for the version in both status.release and spec.release
     const rawVersion = managementData.status?.release || managementData.spec?.release || 'Unknown';
@@ -75,7 +160,7 @@ export async function GET(request: NextRequest) {
   } catch (error: any) {
     console.error('Error fetching k0rdent management info:', error);
     return NextResponse.json(
-      { error: 'Failed to fetch k0rdent version' },
+      { error: 'Failed to fetch k0rdent version: ' + error.message },
       { status: 500 }
     );
   }
