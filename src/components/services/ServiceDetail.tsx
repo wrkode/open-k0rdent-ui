@@ -18,6 +18,7 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
   const [error, setError] = useState<string | null>(null);
   const [clusters, setClusters] = useState<ClusterDeployment[]>([]);
   const [matchingClusters, setMatchingClusters] = useState<ClusterDeployment[]>([]);
+  const [expandedClusters, setExpandedClusters] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     const fetchData = async () => {
@@ -82,6 +83,13 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     }
+  };
+
+  const toggleClusterExpanded = (clusterName: string) => {
+    setExpandedClusters(prev => ({
+      ...prev,
+      [clusterName]: !prev[clusterName]
+    }));
   };
 
   if (loading) {
@@ -438,56 +446,85 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
 
       {/* Target Clusters */}
       {service.status?.services && service.status.services.length > 0 && (
-        <div className="bg-white rounded-lg shadow overflow-hidden mb-8">
+        <div className="bg-white rounded-lg shadow mb-8">
           <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
             <h2 className="text-lg font-medium">Target Clusters</h2>
           </div>
-          <div className="px-6 py-4">
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cluster</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Namespace</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {service.status.services.map((cluster, index) => {
-                    const clusterConditions = cluster.conditions || [];
-                    const clusterReady = clusterConditions.some(
-                      condition => condition.type === 'Ready' && condition.status === 'True'
-                    );
-                    
-                    return (
-                      <tr key={index}>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <Link
-                            href={`/clusters/${cluster.clusterName}`}
-                            className="text-blue-600 hover:text-blue-800 font-medium"
-                          >
-                            {cluster.clusterName}
-                          </Link>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+          <div className="p-6">
+            <div className="grid gap-4">
+              {service.status.services.map((cluster, index) => {
+                const clusterConditions = cluster.conditions || [];
+                const allConditionsReady = clusterConditions.every(condition => condition.status === 'True');
+                const isExpanded = expandedClusters[cluster.clusterName] || false;
+                
+                return (
+                  <div key={index} className="bg-gray-50 rounded-lg">
+                    <div className="flex items-center justify-between p-4">
+                      <div className="flex items-center space-x-4">
+                        <Link
+                          href={`/clusters/${cluster.clusterName}`}
+                          className="text-blue-600 hover:text-blue-800 font-medium"
+                        >
+                          {cluster.clusterName}
+                        </Link>
+                        <span className="text-sm text-gray-500">
                           {cluster.clusterNamespace || '-'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          {clusterReady ? (
-                            <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                              Deployed
-                            </span>
-                          ) : (
-                            <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                              In Progress
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                        </span>
+                      </div>
+                      <div className="flex items-center space-x-4">
+                        {allConditionsReady ? (
+                          <span className="px-3 py-1 text-sm rounded-full bg-green-100 text-green-800">
+                            Ready
+                          </span>
+                        ) : (
+                          <span className="px-3 py-1 text-sm rounded-full bg-yellow-100 text-yellow-800">
+                            Not Ready
+                          </span>
+                        )}
+                        <button
+                          onClick={() => toggleClusterExpanded(cluster.clusterName)}
+                          className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
+                        >
+                          <svg
+                            className={`w-5 h-5 transform transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                    {isExpanded && (
+                      <div className="px-4 pb-4 border-t border-gray-200">
+                        <div className="mt-4">
+                          <h3 className="text-sm font-medium text-gray-900 mb-2">Cluster Conditions:</h3>
+                          <div className="space-y-2">
+                            {clusterConditions.map((condition, idx) => (
+                              <div key={idx} className="flex items-center justify-between bg-white p-3 rounded-lg">
+                                <span className="text-sm text-gray-600">{condition.type}</span>
+                                <div className="flex items-center space-x-2">
+                                  <span className={`px-2 py-0.5 text-xs rounded-full ${
+                                    condition.status === 'True' 
+                                      ? 'bg-green-100 text-green-800' 
+                                      : 'bg-red-100 text-red-800'
+                                  }`}>
+                                    {condition.status}
+                                  </span>
+                                  {condition.reason && (
+                                    <span className="text-xs text-gray-500">({condition.reason})</span>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
