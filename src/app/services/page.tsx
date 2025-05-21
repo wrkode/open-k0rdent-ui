@@ -77,20 +77,67 @@ export default function ServicesPage() {
       header: 'Status',
       key: 'status',
       cell: (service) => {
+        // Check service-level conditions
         const statusConditions = service.status?.conditions || [];
         const isReady = statusConditions.some(
           condition => condition.type === 'Ready' && condition.status === 'True'
         );
         
-        return isReady ? (
-          <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-            Ready
-          </span>
-        ) : (
-          <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
-            In Progress
-          </span>
-        );
+        // Get target clusters
+        const targetClusters = service.status?.services || [];
+        
+        // If there are no target clusters, show "No Clusters" status
+        if (targetClusters.length === 0) {
+          return (
+            <span className="inline-block px-2.5 py-1 text-xs font-medium text-center rounded-full bg-gray-100 text-gray-800">
+              idle
+            </span>
+          );
+        }
+        
+        // Calculate per-cluster progress
+        if (targetClusters.length > 0) {
+          // Count total services and ready services across all clusters
+          let totalServices = 0;
+          let readyServices = 0;
+          
+          // For each cluster, check the service conditions
+          targetClusters.forEach(cluster => {
+            const clusterConditions = cluster.conditions || [];
+            totalServices += clusterConditions.length;
+            readyServices += clusterConditions.filter(c => c.status === 'True').length;
+          });
+          
+          const progressPercentage = totalServices > 0 
+            ? Math.round((readyServices / totalServices) * 100) 
+            : 0;
+            
+          if (progressPercentage === 100) {
+            return (
+              <span className="inline-block px-2.5 py-1 text-xs font-medium text-center rounded-full bg-green-100 text-green-800">
+                Ready
+              </span>
+            );
+          } else {
+            return (
+              <span className="inline-block px-2.5 py-1 text-xs font-medium text-center rounded-full bg-yellow-100 text-yellow-800">
+                {progressPercentage}% Complete
+              </span>
+            );
+          }
+        } else if (isReady) {
+          return (
+            <span className="inline-block px-2.5 py-1 text-xs font-medium text-center rounded-full bg-green-100 text-green-800">
+              Ready
+            </span>
+          );
+        } else {
+          return (
+            <span className="inline-block px-2.5 py-1 text-xs font-medium text-center rounded-full bg-yellow-100 text-yellow-800">
+              In Progress
+            </span>
+          );
+        }
       }
     },
     {

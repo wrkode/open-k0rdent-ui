@@ -129,14 +129,35 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
     condition => condition.type === 'Ready' && condition.status === 'True'
   );
   
+  // Check if there are target clusters
+  const hasTargetClusters = service.status?.services && service.status.services.length > 0;
+  
+  // Calculate overall service status progress
+  let totalServices = 0;
+  let readyServices = 0;
+  let progressPercentage = 0;
+  
+  if (hasTargetClusters) {
+    // For each cluster, check the service conditions
+    service.status?.services?.forEach(cluster => {
+      const clusterConditions = cluster.conditions || [];
+      totalServices += clusterConditions.length;
+      readyServices += clusterConditions.filter(c => c.status === 'True').length;
+    });
+    
+    progressPercentage = totalServices > 0 
+      ? Math.round((readyServices / totalServices) * 100) 
+      : 0;
+  }
+  
   // Helper function to get status badge color based on condition status
   const getStatusBadge = (status: string) => {
     if (status === 'True') {
-      return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">True</span>;
+      return <span className="inline-block px-2.5 py-1 text-xs font-medium text-center rounded-full bg-green-100 text-green-800">True</span>;
     } else if (status === 'False') {
-      return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">False</span>;
+      return <span className="inline-block px-2.5 py-1 text-xs font-medium text-center rounded-full bg-red-100 text-red-800">False</span>;
     } else {
-      return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Unknown</span>;
+      return <span className="inline-block px-2.5 py-1 text-xs font-medium text-center rounded-full bg-yellow-100 text-yellow-800">Unknown</span>;
     }
   };
 
@@ -146,13 +167,21 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
         <div className="flex items-center space-x-4">
           <BackLink href="/services">Back to Services</BackLink>
           <h1 className="text-2xl font-bold">{service.metadata.name}</h1>
-          {isReady ? (
-            <span className="px-3 py-1 text-sm rounded-full bg-green-100 text-green-800">
+          {!hasTargetClusters ? (
+            <span className="inline-block px-3 py-1 text-sm font-medium text-center rounded-full bg-gray-100 text-gray-800">
+              No Clusters
+            </span>
+          ) : totalServices === 0 ? (
+            <span className="inline-block px-3 py-1 text-sm font-medium text-center rounded-full bg-gray-100 text-gray-800">
+              No Services
+            </span>
+          ) : progressPercentage === 100 ? (
+            <span className="inline-block px-3 py-1 text-sm font-medium text-center rounded-full bg-green-100 text-green-800">
               Ready
             </span>
           ) : (
-            <span className="px-3 py-1 text-sm rounded-full bg-yellow-100 text-yellow-800">
-              In Progress
+            <span className="inline-block px-3 py-1 text-sm font-medium text-center rounded-full bg-yellow-100 text-yellow-800">
+              {progressPercentage}% Complete
             </span>
           )}
         </div>
@@ -411,9 +440,9 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             {isMatching ? (
-                              <span className="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Yes</span>
+                              <span className="inline-block px-2.5 py-1 text-xs font-medium text-center rounded-full bg-green-100 text-green-800">Yes</span>
                             ) : (
-                              <span className="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">No</span>
+                              <span className="inline-block px-2.5 py-1 text-xs font-medium text-center rounded-full bg-red-100 text-red-800">No</span>
                             )}
                           </td>
                           <td className="px-6 py-4">
@@ -454,7 +483,22 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
             <div className="grid gap-4">
               {service.status.services.map((cluster, index) => {
                 const clusterConditions = cluster.conditions || [];
-                const allConditionsReady = clusterConditions.every(condition => condition.status === 'True');
+                
+                // Count ready conditions and total conditions
+                const totalConditions = clusterConditions.length;
+                const readyConditions = clusterConditions.filter(
+                  condition => condition.status === 'True'
+                ).length;
+                
+                // Calculate progress percentage
+                const progressPercentage = totalConditions > 0 
+                  ? Math.round((readyConditions / totalConditions) * 100) 
+                  : 0;
+                
+                // Check if all conditions are ready
+                const allConditionsReady = totalConditions > 0 && readyConditions === totalConditions;
+                
+                // Track if expanded
                 const isExpanded = expandedClusters[cluster.clusterName] || false;
                 
                 return (
@@ -472,14 +516,20 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
                         </span>
                       </div>
                       <div className="flex items-center space-x-4">
-                        {allConditionsReady ? (
-                          <span className="px-3 py-1 text-sm rounded-full bg-green-100 text-green-800">
+                        {totalConditions === 0 ? (
+                          <span className="inline-block px-3 py-1 text-sm font-medium text-center rounded-full bg-gray-100 text-gray-800">
+                            No Services
+                          </span>
+                        ) : allConditionsReady ? (
+                          <span className="inline-block px-3 py-1 text-sm font-medium text-center rounded-full bg-green-100 text-green-800">
                             Ready
                           </span>
                         ) : (
-                          <span className="px-3 py-1 text-sm rounded-full bg-yellow-100 text-yellow-800">
-                            Not Ready
-                          </span>
+                          <div className="flex items-center space-x-2">
+                            <span className="inline-block px-3 py-1 text-sm font-medium text-center rounded-full bg-yellow-100 text-yellow-800">
+                              {progressPercentage}% Complete ({readyConditions}/{totalConditions})
+                            </span>
+                          </div>
                         )}
                         <button
                           onClick={() => toggleClusterExpanded(cluster.clusterName)}
@@ -505,7 +555,7 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
                               <div key={idx} className="flex items-center justify-between bg-white p-3 rounded-lg">
                                 <span className="text-sm text-gray-600">{condition.type}</span>
                                 <div className="flex items-center space-x-2">
-                                  <span className={`px-2 py-0.5 text-xs rounded-full ${
+                                  <span className={`inline-block px-2.5 py-0.5 text-xs font-medium text-center rounded-full ${
                                     condition.status === 'True' 
                                       ? 'bg-green-100 text-green-800' 
                                       : 'bg-red-100 text-red-800'
