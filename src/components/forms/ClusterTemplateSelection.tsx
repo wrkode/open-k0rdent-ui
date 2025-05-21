@@ -16,6 +16,22 @@ const getProviderFromTemplate = (template: ClusterTemplate): string => {
   return 'Other';
 };
 
+// Helper function to extract template version
+const getTemplateVersion = (template: ClusterTemplate): string => {
+  // Try to get version from status.chartVersion
+  if (template.status?.chartVersion) {
+    return template.status.chartVersion;
+  }
+  
+  // Fallback: try to extract version from template name (e.g., aws-hosted-cp-0-2-1)
+  const match = template.metadata.name.match(/(\d+-\d+-\d+)$/);
+  if (match && match[1]) {
+    return match[1].replace(/-/g, '.');
+  }
+  
+  return '';
+};
+
 // Helper function to check if a template should be filtered out
 // Filter out hosted control plane templates for Azure, Docker, GCP, and VMware
 const shouldFilterTemplate = (template: ClusterTemplate): boolean => {
@@ -197,12 +213,13 @@ const ClusterTemplateSelection: React.FC<ClusterTemplateSelectionProps> = ({
         {Object.entries(providersInCategory).flatMap(([provider, providerTemplates]) =>
           providerTemplates.map(template => {
             const isSelected = template.metadata.name === selectedTemplate;
+            const version = getTemplateVersion(template);
             
             return (
               <div
                 key={template.metadata.name}
                 onClick={() => onChange(template.metadata.name)}
-                className={`border border-gray-200 rounded p-4 flex items-center justify-center h-16 cursor-pointer hover:border-gray-300 ${
+                className={`border border-gray-200 rounded p-4 flex flex-col items-center h-24 cursor-pointer hover:border-gray-300 ${
                   isSelected ? 'border-blue-500 ring-1 ring-blue-500' : ''
                 }`}
               >
@@ -216,6 +233,11 @@ const ClusterTemplateSelection: React.FC<ClusterTemplateSelectionProps> = ({
                     style={{ objectPosition: 'center' }}
                   />
                 </div>
+                {version && (
+                  <div className="mt-2 text-xs font-bold text-gray-400">
+                    v{version}
+                  </div>
+                )}
               </div>
             );
           })
