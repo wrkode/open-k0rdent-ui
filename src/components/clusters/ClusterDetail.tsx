@@ -59,7 +59,10 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
         const errorData = await response.json();
         const errorMessage = errorData.error || `Failed to fetch kubeconfig (HTTP ${response.status})`;
         console.error('Kubeconfig fetch error:', errorMessage);
-        throw new Error(errorMessage);
+        
+        // Show a more user-friendly error message, including any helpful command
+        setKubeconfigError(errorMessage);
+        return;
       }
       
       const data = await response.json();
@@ -290,7 +293,7 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
       {kubeconfigError && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
           <h2 className="text-red-800 font-semibold">Error Downloading Kubeconfig</h2>
-          <p className="text-red-600">{kubeconfigError}</p>
+          <p className="text-red-600 whitespace-pre-line">{kubeconfigError}</p>
         </div>
       )}
 

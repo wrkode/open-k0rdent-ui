@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { exec } from 'child_process';
-import { promisify } from 'util';
 import { getClusterDeployment } from '@/lib/k8s-client';
-
-const execPromise = promisify(exec);
+import axios from 'axios';
+import fs from 'fs';
+import https from 'https';
 
 export async function GET(
   request: NextRequest,
@@ -28,48 +27,98 @@ export async function GET(
       
       console.log(`Fetching kubeconfig secret "${secretName}" in namespace "${namespace}"`);
       
-      // First, check if the secret exists
+      // Use the k8s API directly to get the secret
       try {
-        await execPromise(`kubectl get secret ${secretName} -n ${namespace}`);
-      } catch (error) {
-        console.error(`Secret ${secretName} not found in namespace ${namespace}:`, error);
-        return NextResponse.json(
-          { error: `Secret ${secretName} not found in namespace ${namespace}` },
-          { status: 404 }
-        );
-      }
-      
-      // Try to get the secret data
-      try {
-        const { stdout: dataKeys } = await execPromise(
-          `kubectl get secret ${secretName} -n ${namespace} -o jsonpath="{.data}"`
-        );
+        // Configure API access based on environment
+        const getK8sApiConfig = () => {
+          // Check if running in-cluster
+          const isInCluster = typeof window === 'undefined' && 
+            process.env.KUBERNETES_SERVICE_HOST && 
+            process.env.KUBERNETES_SERVICE_PORT;
+          
+          let baseURL = '';
+          let headers: Record<string, string> = {
+            'Content-Type': 'application/json',
+          };
+          let httpsAgent: https.Agent | undefined;
+          
+          if (isInCluster) {
+            // In-cluster configuration
+            const host = process.env.KUBERNETES_SERVICE_HOST;
+            const port = process.env.KUBERNETES_SERVICE_PORT;
+            baseURL = `https://${host}:${port}`;
+            
+            // Service account token
+            const tokenPath = '/var/run/secrets/kubernetes.io/serviceaccount/token';
+            const caPath = '/var/run/secrets/kubernetes.io/serviceaccount/ca.crt';
+            
+            if (fs.existsSync(tokenPath)) {
+              const token = fs.readFileSync(tokenPath, 'utf8');
+              headers['Authorization'] = `Bearer ${token}`;
+            }
+            
+            // CA certificate for TLS
+            if (fs.existsSync(caPath)) {
+              const ca = fs.readFileSync(caPath);
+              httpsAgent = new https.Agent({
+                ca,
+                rejectUnauthorized: true,
+              });
+            }
+          } else if (process.env.K8S_API_URL && process.env.KUBERNETES_TOKEN) {
+            // Direct API access with token
+            baseURL = process.env.K8S_API_URL;
+            headers['Authorization'] = `Bearer ${process.env.KUBERNETES_TOKEN}`;
+          } else {
+            // Fall back to kubectl proxy for development
+            baseURL = 'http://localhost:8001';
+            console.log('Using kubectl proxy on localhost:8001');
+          }
+          
+          return { baseURL, headers, httpsAgent };
+        };
         
-        console.log('Available data keys:', dataKeys);
-
+        // Get API configuration
+        const config = getK8sApiConfig();
+        const secretUrl = `/api/v1/namespaces/${namespace}/secrets/${secretName}`;
+        const fullUrl = `${config.baseURL}${secretUrl}`;
+        
+        console.log(`Requesting secret via API: ${fullUrl}`);
+        
+        // Build axios request config
+        const axiosConfig: any = {
+          method: 'get',
+          url: fullUrl,
+          headers: config.headers
+        };
+        
+        // Add HTTPS agent if needed (for in-cluster TLS)
+        if (config.httpsAgent) {
+          axiosConfig.httpsAgent = config.httpsAgent;
+        }
+        
+        const response = await axios(axiosConfig);
+        
+        if (!response.data) {
+          throw new Error(`Secret ${secretName} not found in namespace ${namespace}`);
+        }
+        
+        // Extract the kubeconfig data from the secret
+        const secretData = response.data.data;
+        if (!secretData) {
+          throw new Error('Secret exists but contains no data');
+        }
+        
         let kubeconfigData = '';
-        
-        // Try with different key names
-        if (dataKeys.includes('"value"')) {
-          const { stdout } = await execPromise(
-            `kubectl get secret ${secretName} -n ${namespace} -o jsonpath="{.data.value}"`
-          );
-          kubeconfigData = stdout.trim();
-        } else if (dataKeys.includes('"kubeconfig"')) {
-          const { stdout } = await execPromise(
-            `kubectl get secret ${secretName} -n ${namespace} -o jsonpath="{.data.kubeconfig}"`
-          );
-          kubeconfigData = stdout.trim();
+        if (secretData.kubeconfig) {
+          kubeconfigData = secretData.kubeconfig;
+        } else if (secretData.value) {
+          kubeconfigData = secretData.value;
         } else {
-          // If we can't find a recognized key, dump all the data
-          console.log('No recognized key found, trying to get first available key');
-          const keys = JSON.parse(dataKeys);
-          const firstKey = Object.keys(keys)[0];
+          // If we can't find a recognized key, try to get first available key
+          const firstKey = Object.keys(secretData)[0];
           if (firstKey) {
-            const { stdout } = await execPromise(
-              `kubectl get secret ${secretName} -n ${namespace} -o jsonpath="{.data['${firstKey}']}"`
-            );
-            kubeconfigData = stdout.trim();
+            kubeconfigData = secretData[firstKey];
           }
         }
         
@@ -80,16 +129,31 @@ export async function GET(
           );
         }
         
+        // Return the kubeconfig data
         return NextResponse.json({ 
           kubeconfig: kubeconfigData, 
           filename: `${clusterName}-kubeconfig.yaml` 
         });
         
-      } catch (secretError) {
+      } catch (secretError: any) {
         console.error('Error fetching secret data:', secretError);
+        
+        // Determine the specific error
+        const statusCode = secretError.response?.status || 500;
+        let errorMessage = secretError.message;
+        
+        // Provide more specific error messages based on status code
+        if (statusCode === 404) {
+          errorMessage = `Secret ${secretName} not found in namespace ${namespace}`;
+        } else if (statusCode === 403) {
+          errorMessage = `Permission denied accessing secret ${secretName} in namespace ${namespace}`;
+        } else if (secretError.code === 'ECONNREFUSED') {
+          errorMessage = 'Unable to connect to Kubernetes API. Check your kubectl proxy or API server access.';
+        }
+        
         return NextResponse.json(
-          { error: `Error fetching secret data: ${secretError instanceof Error ? secretError.message : String(secretError)}` },
-          { status: 500 }
+          { error: errorMessage },
+          { status: statusCode }
         );
       }
       
