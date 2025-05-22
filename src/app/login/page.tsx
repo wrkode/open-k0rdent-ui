@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import Image from 'next/image';
+import logo from "../../../public/images/logo.svg"
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
@@ -47,21 +48,17 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
-      <div className="bg-white dark:bg-gray-800 shadow-md rounded-lg p-8 max-w-md w-full">
+    <div className="min-h-screen flex flex-col items-center justify-start pt-[10vh] sm:pt-[15vh] bg-gray-100 dark:bg-gray-900">
+      <div className="flex flex-col items-center mb-8 sm:mb-12">
+        <div className="mb-2">
+          <Image src={logo} alt="open-k0rdent-ui logo" width={150} height={150} />
+        </div>
+      </div>
+      <div className="bg-white dark:bg-gray-800 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07),0_10px_20px_-2px_rgba(0,0,0,0.04)] rounded-lg p-8 sm:p-12 w-[90%] max-w-md mx-4">
         <div className="flex flex-col items-center mb-6">
-          <Image 
-            src="/open-k0rdent-ui_transparent.png" 
-            alt="open-k0rdent-ui logo" 
-            width={100} 
-            height={100} 
-          />
           <h1 className="text-2xl font-bold mt-4 text-gray-900 dark:text-white">
-            Login to open-k0rdent-ui
+            Sign in
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 text-sm mt-2">
-            Kubernetes Management Dashboard
-          </p>
         </div>
         
         {error && (
@@ -72,36 +69,38 @@ export default function LoginPage() {
         
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
-            <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" htmlFor="username">
+            <label className="block text-gray-400 dark:text-gray-300 text-sm mb-2" htmlFor="username">
               Username
             </label>
             <input
               id="username"
               type="text"
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 dark:text-white dark:bg-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="w-full border-b border-gray-300 dark:border-gray-600 bg-transparent py-2 px-0 text-gray-900 dark:text-white focus:outline-none focus:border-blue-500 transition-colors"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Enter your username"
               disabled={isLoading}
+              autoComplete="username"
             />
           </div>
           
-          <div className="mb-6">
-            <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" htmlFor="password">
+          <div className="mb-12">
+            <label className="block text-gray-400 dark:text-gray-300 text-sm mb-2" htmlFor="password">
               Password
             </label>
             <input
               id="password"
               type="password"
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 dark:text-white dark:bg-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="w-full border-b border-gray-300 dark:border-gray-600 bg-transparent py-2 px-0 text-gray-900 dark:text-white focus:outline-none focus:border-blue-500 transition-colors"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
               disabled={isLoading}
+              autoComplete="current-password"
             />
           </div>
           
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center mb-6">
             <button
               type="submit"
               className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-full"
