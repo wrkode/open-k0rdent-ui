@@ -146,7 +146,7 @@ export default function ClusterDashboard() {
         <div className="flex flex-wrap gap-1">
           {cluster.spec.config.clusterLabels && Object.entries(cluster.spec.config.clusterLabels).length > 0 ? (
             Object.entries(cluster.spec.config.clusterLabels).map(([key, value], index) => (
-              <span key={index} className="px-2 py-0.5 text-xs rounded-full bg-blue-50 text-blue-700 border border-blue-100">
+              <span key={index} className="px-2 py-0.5 text-xs rounded-full bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-100 border border-blue-100 dark:border-blue-900">
                 {key}={value}
               </span>
             ))
