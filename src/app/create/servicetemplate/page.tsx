@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
 interface FormData {
@@ -12,32 +12,32 @@ interface FormData {
   helmRepo: string;
   description: string;
   k8sConstraint: string;
+  isCatalogAddon: boolean;
 }
 
 export default function CreateServiceTemplatePage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  
+  // Check if this is a catalog addon
+  const catalogUrl = searchParams.get('catalogUrl') || '';
+  const isCatalogAddon = Boolean(catalogUrl);
+  const chartName = isCatalogAddon ? catalogUrl.split('/apps/')[1]?.split('/')[0] || '' : '';
+  
   const [formData, setFormData] = useState<FormData>({
-    name: '',
+    name: searchParams.get('name') || '',
     namespace: 'kcm-system',
-    chart: '',
-    chartVersion: '1.0.0',
-    helmRepo: 'catalog-core',
-    description: '',
-    k8sConstraint: '>= 1.25.0'
+    chart: chartName,
+    chartVersion: searchParams.get('chartVersion') || '',
+    helmRepo: isCatalogAddon ? 'k0rdent-catalog' : searchParams.get('helmRepo') || '',
+    description: searchParams.get('description') || '',
+    k8sConstraint: '>= 1.25.0',
+    isCatalogAddon
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-
-  const chartOptions = [
-    { value: 'cert-manager', label: 'Certificate Manager' },
-    { value: 'ingress-nginx', label: 'Ingress NGINX' },
-    { value: 'velero', label: 'Velero Backup' },
-    { value: 'external-secrets', label: 'External Secrets' },
-    { value: 'kyverno', label: 'Kyverno' },
-    { value: 'dex', label: 'Dex Identity Provider' }
-  ];
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -55,8 +55,8 @@ export default function CreateServiceTemplatePage() {
 
     try {
       // Validate required fields
-      if (!formData.name || !formData.chart) {
-        throw new Error('Template name and chart are required');
+      if (!formData.name || !formData.chart || !formData.chartVersion) {
+        throw new Error('Template name, chart, and version are required');
       }
 
       // Create the service template resource
@@ -87,8 +87,6 @@ export default function CreateServiceTemplatePage() {
         }
       };
 
-      console.log('Creating service template with:', JSON.stringify(resource, null, 2));
-
       // Submit the request to create the service template
       const response = await fetch('/api/servicetemplates', {
         method: 'POST',
@@ -115,12 +113,24 @@ export default function CreateServiceTemplatePage() {
     }
   };
 
+  const handleCancel = () => {
+    // If we came from the addons page (isCatalogAddon is true), go back there
+    if (isCatalogAddon) {
+      router.push('/addons');
+    } else {
+      router.push('/servicetemplates');
+    }
+  };
+
   return (
     <div className="max-w-4xl mx-auto p-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Create Service Template</h1>
-        <Link href="/servicetemplates" className="text-blue-600 hover:underline">
-          &larr; Back to Service Templates
+        <Link 
+          href={isCatalogAddon ? "/addons" : "/servicetemplates"} 
+          className="text-blue-600 hover:underline"
+        >
+          &larr; Back to {isCatalogAddon ? "Addons" : "Service Templates"}
         </Link>
       </div>
 
@@ -157,28 +167,10 @@ export default function CreateServiceTemplatePage() {
                 value={formData.name}
                 onChange={handleInputChange}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder="e.g., cert-manager-1-12-0"
+                placeholder="e.g., prometheus-27-5-1"
               />
               <p className="mt-1 text-xs text-gray-500">
-                A unique name for your service template, preferably including the service name and version
-              </p>
-            </div>
-
-            <div>
-              <label htmlFor="namespace" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Namespace
-              </label>
-              <input
-                type="text"
-                id="namespace"
-                name="namespace"
-                required
-                value={formData.namespace}
-                onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-              />
-              <p className="mt-1 text-xs text-gray-500">
-                The namespace where the service template will be created (typically kcm-system)
+                A unique name for your service template, including the service name and version
               </p>
             </div>
 
@@ -195,9 +187,6 @@ export default function CreateServiceTemplatePage() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 placeholder="A brief description of this service template"
               ></textarea>
-              <p className="mt-1 text-xs text-gray-500">
-                A description helps users understand what this service template provides
-              </p>
             </div>
           </div>
         </div>
@@ -208,29 +197,68 @@ export default function CreateServiceTemplatePage() {
             <h2 className="text-lg font-medium dark:text-gray-100">Helm Chart Configuration</h2>
           </div>
           <div className="p-6 space-y-6">
-            <div>
-              <label htmlFor="chart" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Helm Chart*
-              </label>
-              <select
-                id="chart"
-                name="chart"
-                required
-                value={formData.chart}
-                onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="">Select a chart</option>
-                {chartOptions.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <p className="mt-1 text-xs text-gray-500">
-                The Helm chart that defines this service
-              </p>
-            </div>
+            {formData.isCatalogAddon ? (
+              // Catalog addon configuration
+              <div>
+                <label htmlFor="chart" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Chart Name*
+                </label>
+                <input
+                  type="text"
+                  id="chart"
+                  name="chart"
+                  required
+                  value={formData.chart}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm bg-gray-50 cursor-not-allowed"
+                  readOnly
+                  disabled
+                />
+                <p className="mt-1 text-xs text-gray-500">
+                  The Helm chart name from the k0rdent catalog
+                </p>
+              </div>
+            ) : (
+              // Custom Helm chart configuration
+              <>
+                <div>
+                  <label htmlFor="chart" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Chart Name*
+                  </label>
+                  <input
+                    type="text"
+                    id="chart"
+                    name="chart"
+                    required
+                    value={formData.chart}
+                    onChange={handleInputChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="e.g., prometheus"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">
+                    The name of the Helm chart to install
+                  </p>
+                </div>
+
+                <div>
+                  <label htmlFor="helmRepo" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Helm Repository*
+                  </label>
+                  <input
+                    type="text"
+                    id="helmRepo"
+                    name="helmRepo"
+                    required
+                    value={formData.helmRepo}
+                    onChange={handleInputChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="e.g., prometheus-community"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">
+                    The name of the Helm repository where the chart is stored
+                  </p>
+                </div>
+              </>
+            )}
 
             <div>
               <label htmlFor="chartVersion" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -243,47 +271,11 @@ export default function CreateServiceTemplatePage() {
                 required
                 value={formData.chartVersion}
                 onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
-                placeholder="e.g., 1.2.3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                placeholder={formData.isCatalogAddon ? "e.g., 27.5.1" : "e.g., 1.2.3"}
               />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                The specific version of the Helm chart to use
-              </p>
-            </div>
-
-            <div>
-              <label htmlFor="helmRepo" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Helm Repository*
-              </label>
-              <input
-                type="text"
-                id="helmRepo"
-                name="helmRepo"
-                required
-                value={formData.helmRepo}
-                onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
-              />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                The Helm repository where the chart is stored
-              </p>
-            </div>
-
-            <div>
-              <label htmlFor="k8sConstraint" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Kubernetes Version Constraint
-              </label>
-              <input
-                type="text"
-                id="k8sConstraint"
-                name="k8sConstraint"
-                value={formData.k8sConstraint}
-                onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
-                placeholder="e.g., >= 1.25.0"
-              />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                SemVer format specifying which Kubernetes versions are compatible with this service
+              <p className="mt-1 text-xs text-gray-500">
+                The version of the Helm chart to use
               </p>
             </div>
 
@@ -291,28 +283,33 @@ export default function CreateServiceTemplatePage() {
               <h3 className="text-sm font-medium text-blue-800 dark:text-blue-300">Template Information</h3>
               <div className="mt-2 text-sm text-blue-700 dark:text-blue-200">
                 <p>
-                  This template will create a service that can be deployed to multiple clusters via a MultiClusterService.
+                  This template will create a service that can be deployed to your clusters.
                 </p>
                 <p className="mt-2">
-                  After the template is created, you can include it in a MultiClusterService to install it on matching clusters.
+                  After creating the template, you can verify it with:
                 </p>
+                <pre className="mt-2 p-2 bg-gray-100 dark:bg-gray-800 rounded text-sm">
+                  kubectl get servicetemplates -A
+                </pre>
               </div>
             </div>
           </div>
         </div>
 
         <div className="mt-8 flex justify-end space-x-4">
-          <Link
-            href="/servicetemplates"
+          <button
+            type="button"
+            onClick={handleCancel}
             className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
           >
             Cancel
-          </Link>
+          </button>
           <button
             type="submit"
-            className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            disabled={isSubmitting}
+            className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
           >
-            Create Service Template
+            {isSubmitting ? 'Creating...' : 'Create Service Template'}
           </button>
         </div>
       </form>

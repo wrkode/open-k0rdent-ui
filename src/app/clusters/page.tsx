@@ -8,7 +8,7 @@ import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
 import Select from '@/components/ui/Select';
-import { EyeIcon, EditIcon, TrashIcon, RefreshIcon, PlusIcon } from '@/components/ui/icons';
+import { Eye, Edit, Trash2, RefreshCw, Plus } from 'lucide-react';
 import ProviderIcon from '@/components/clusters/ProviderIcon';
 
 export default function ClusterDashboard() {
@@ -200,27 +200,37 @@ export default function ClusterDashboard() {
       cell: (cluster) => (
         <div className="flex justify-end space-x-2">
           <IconButton
-            icon={<EyeIcon />}
-            label="View Details"
+            icon={<Eye className="h-4 w-4" />}
+            label="View Cluster Details"
             tooltip="View Details"
             variant="primary"
             href={`/clusters/${cluster.metadata.name}`}
           />
           <IconButton
-            icon={<EditIcon />}
+            icon={<Edit className="h-4 w-4" />}
             label="Edit Cluster"
-            tooltip="Edit Cluster"
-            variant="info"
+            tooltip="Edit"
+            variant="secondary"
             href={`/clusters/${cluster.metadata.name}/edit`}
           />
           <IconButton
-            icon={<TrashIcon />}
+            icon={<Trash2 className="h-4 w-4" />}
             label="Delete Cluster"
-            tooltip="Delete Cluster"
+            tooltip="Delete"
             variant="danger"
             onClick={(e) => {
               e.preventDefault();
               handleDeleteCluster(cluster.metadata.name);
+            }}
+          />
+          <IconButton
+            icon={<RefreshCw className="h-4 w-4" />}
+            label="Refresh Clusters"
+            tooltip="Refresh"
+            variant="info"
+            onClick={(e) => {
+              e.preventDefault();
+              handleRefresh();
             }}
           />
         </div>
@@ -330,7 +340,7 @@ export default function ClusterDashboard() {
             onClick={handleRefresh}
             disabled={isRefreshing}
             isLoading={isRefreshing}
-            leftIcon={<RefreshIcon />}
+            leftIcon={<RefreshCw className="h-4 w-4" />}
             aria-label="Refresh clusters"
           >
             {isRefreshing ? 'Refreshing...' : 'Refresh'}
@@ -344,7 +354,7 @@ export default function ClusterDashboard() {
           <Button
             variant="primary"
             href="/clusters/create"
-            leftIcon={<PlusIcon />}
+            leftIcon={<Plus className="h-4 w-4" />}
           >
             Create Cluster
           </Button>

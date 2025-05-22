@@ -6,7 +6,7 @@ import { ClusterTemplate } from '@/lib/k8s-client';
 import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
-import { EyeIcon, PlusIcon } from '@/components/ui/icons';
+import { Eye, Plus } from 'lucide-react';
 
 export default function ClusterTemplatesPage() {
   const [templates, setTemplates] = useState<ClusterTemplate[]>([]);
@@ -102,13 +102,15 @@ export default function ClusterTemplatesPage() {
       key: 'actions',
       className: 'text-right',
       cell: (template) => (
-        <IconButton
-          icon={<EyeIcon />}
-          label="View Template Details"
-          tooltip="View Details"
-          variant="primary"
-          href={`/clustertemplates/${template.metadata.name}`}
-        />
+        <div className="flex justify-end space-x-2">
+          <IconButton
+            icon={<Eye className="h-4 w-4" />}
+            label="View Template Details"
+            tooltip="View Details"
+            variant="primary"
+            href={`/clustertemplates/${template.metadata.name}`}
+          />
+        </div>
       )
     }
   ];
@@ -137,7 +139,7 @@ export default function ClusterTemplatesPage() {
         <Button
           variant="primary"
           href="/create/clustertemplate"
-          leftIcon={<PlusIcon />}
+          leftIcon={<Plus className="h-4 w-4" />}
         >
           Create Template
         </Button>

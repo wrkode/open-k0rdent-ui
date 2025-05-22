@@ -21,6 +21,7 @@ import {
   Globe,
   PanelRightClose,
   PanelRightOpen,
+  Package,
 } from 'lucide-react';
 
 const inter = Inter({ subsets: ["latin"] });
@@ -232,6 +233,12 @@ function AppContent({ children }: { children: React.ReactNode }) {
                 <Link href="/credentials" className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors">
                   <KeyRound className="w-5 h-5 flex-shrink-0" /> 
                   {!sidebarCollapsed && <span>Credentials</span>}
+                </Link>
+              </li>
+              <li>
+                <Link href="/addons" className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors">
+                  <Package className="w-5 h-5 flex-shrink-0" /> 
+                  {!sidebarCollapsed && <span>Addons</span>}
                 </Link>
               </li>
             </ul>

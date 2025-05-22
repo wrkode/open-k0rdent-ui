@@ -6,31 +6,42 @@ import { ServiceTemplate } from '@/lib/k8s-client';
 import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
-import { EyeIcon, PlusIcon } from '@/components/ui/icons';
+import { Eye, Plus, RefreshCw } from 'lucide-react';
 
 export default function ServiceTemplatesPage() {
   const [serviceTemplates, setServiceTemplates] = useState<ServiceTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchServiceTemplates = async () => {
+    try {
+      const response = await fetch('/api/servicetemplates');
+      if (!response.ok) {
+        throw new Error('Failed to fetch ServiceTemplates. Please make sure k0rdent and all related CRDs are installed.');
+      }
+      const data = await response.json();
+      setServiceTemplates(data.items || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchServiceTemplates = async () => {
-      try {
-        const response = await fetch('/api/servicetemplates');
-        if (!response.ok) {
-          throw new Error('Failed to fetch ServiceTemplates. Please make sure k0rdent and all related CRDs are installed.');
-        }
-        const data = await response.json();
-        setServiceTemplates(data.items || []);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchServiceTemplates();
+
+    // Set up polling to refresh templates every 5 seconds
+    const intervalId = setInterval(fetchServiceTemplates, 5000);
+    return () => clearInterval(intervalId);
   }, []);
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    fetchServiceTemplates();
+  };
 
   // Define columns for the DataTable
   const columns: Column<ServiceTemplate>[] = [
@@ -49,8 +60,20 @@ export default function ServiceTemplatesPage() {
     {
       header: 'Status',
       key: 'status',
-      cell: (template) => (
-        template.status?.valid ? (
+      cell: (template) => {
+        const isCreating = template.metadata.creationTimestamp && 
+          (new Date().getTime() - new Date(template.metadata.creationTimestamp).getTime()) < 30000 && // 30 seconds
+          !template.status?.valid; // Only show creating if not yet valid
+
+        if (isCreating) {
+          return (
+            <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-300">
+              Creating
+            </span>
+          );
+        }
+        
+        return template.status?.valid ? (
           <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300">
             Valid
           </span>
@@ -58,8 +81,8 @@ export default function ServiceTemplatesPage() {
           <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300">
             Invalid
           </span>
-        )
-      )
+        );
+      }
     },
     {
       header: 'Chart',
@@ -90,7 +113,7 @@ export default function ServiceTemplatesPage() {
       cell: (template) => (
         <div className="flex justify-end space-x-2">
           <IconButton
-            icon={<EyeIcon />}
+            icon={<Eye className="h-4 w-4" />}
             label="View Template Details"
             tooltip="View Details"
             variant="primary"
@@ -121,14 +144,35 @@ export default function ServiceTemplatesPage() {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Service Templates</h1>
-        <Button
-          variant="primary"
-          href="/create/servicetemplate"
-          leftIcon={<PlusIcon />}
-        >
-          Create Template
-        </Button>
+        <div className="flex items-center gap-4">
+          <h1 className="text-2xl font-bold">Service Templates</h1>
+          <Button
+            variant="outline"
+            href="/addons"
+            className="text-sm"
+          >
+            Browse Catalog
+          </Button>
+        </div>
+        <div className="flex gap-3">
+          <Button
+            variant="secondary"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            isLoading={refreshing}
+            leftIcon={<RefreshCw className="h-4 w-4" />}
+            aria-label="Refresh service templates"
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
+          <Button
+            variant="primary"
+            href="/create/servicetemplate"
+            leftIcon={<Plus className="h-4 w-4" />}
+          >
+            Create Template
+          </Button>
+        </div>
       </div>
 
       <DataTable

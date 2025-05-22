@@ -2,7 +2,7 @@
 
 import React, { ReactNode } from 'react';
 import Button from './Button';
-import { PlusIcon } from './icons';
+import { Plus } from 'lucide-react';
 
 export type Column<T> = {
   header: string;
@@ -41,7 +41,7 @@ export default function DataTable<T>({
         <Button
           variant="primary"
           href={emptyState.actionLink}
-          leftIcon={<PlusIcon />}
+          leftIcon={<Plus className="h-4 w-4" />}
         >
           {emptyState.actionText}
         </Button>

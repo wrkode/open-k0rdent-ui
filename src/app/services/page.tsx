@@ -6,7 +6,7 @@ import { MultiClusterService } from '@/lib/k8s-client';
 import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
-import { EyeIcon, PlusIcon } from '@/components/ui/icons';
+import { Eye, Plus } from 'lucide-react';
 
 export default function ServicesPage() {
   const [services, setServices] = useState<MultiClusterService[]>([]);
@@ -155,7 +155,7 @@ export default function ServicesPage() {
       cell: (service) => (
         <div className="flex justify-end space-x-2">
           <IconButton
-            icon={<EyeIcon />}
+            icon={<Eye className="h-4 w-4" />}
             label="View Service Details"
             tooltip="View Details"
             variant="primary"
@@ -190,9 +190,9 @@ export default function ServicesPage() {
         <Button
           variant="primary"
           href="/create/service"
-          leftIcon={<PlusIcon />}
+          leftIcon={<Plus className="h-4 w-4" />}
         >
-          Create Service
+          Deploy Service
         </Button>
       </div>
 
