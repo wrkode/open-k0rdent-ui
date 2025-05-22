@@ -14,6 +14,7 @@ A web-based user interface for managing Kubernetes clusters using k0rdent. This 
 - **Template Management**: Create and manage cluster & service templates
 - **Credential Management**: View credentials
 - **Terminal Access**: Built-in terminal for executing kubectl commands
+- **Authentication**: Basic authentication to protect access to the UI
 
 ## Architecture
 
@@ -44,6 +45,10 @@ kubectl port-forward svc/open-k0rdent-ui 3000:3000 -n k0rdent-ui
 ```
 
 3. Open your browser and navigate to [http://localhost:3000](http://localhost:3000)
+
+4. Log in using the default credentials (unless you've configured custom credentials):
+   - Username: `admin`
+   - Password: `password`
 
 ## Development
 
@@ -84,14 +89,49 @@ The UI can be configured using environment variables:
 - `KUBERNETES_SERVICE_HOST`: Kubernetes API server host (default: kubernetes.default.svc)
 - `KUBERNETES_SERVICE_PORT`: Kubernetes API server port (default: 443)
 - `NODE_ENV`: Environment (development/production)
+- `AUTH_USERNAME`: Custom username for UI authentication (default: admin)
+- `AUTH_PASSWORD`: Custom password for UI authentication (default: password)
+
+### Authentication
+
+The UI includes a basic authentication system to prevent unauthorized access:
+
+- **Default Credentials**: 
+  - Username: `admin`
+  - Password: `password`
+
+- **Custom Credentials**:
+  You can set custom credentials using environment variables:
+  ```yaml
+  env:
+    - name: AUTH_USERNAME
+      value: "your_custom_username"
+    - name: AUTH_PASSWORD
+      value: "your_custom_password"
+  ```
+
+- **Authentication Flow**:
+  1. Users are redirected to the login page if not authenticated
+  2. Credentials are verified against configured values
+  3. After successful login, a token is stored in browser cookies
+  4. Protected routes check for this token before granting access
+
+- **Security Considerations**:
+  - The basic implementation uses Base64 encoding for simplicity
+  - For production environments, consider enhancing security with:
+    - Stronger password hashing
+    - HTTPS/TLS configuration
+    - Session timeouts
+    - Integration with external auth providers if needed
 
 ### Security
 
-The UI uses Kubernetes RBAC for authentication and authorization. Make sure to:
+The UI uses both basic authentication and Kubernetes RBAC for security. Make sure to:
 
-1. Create appropriate ServiceAccount
-2. Configure RBAC rules
-3. Use HTTPS in production
+1. Configure strong credentials for the UI login
+2. Create appropriate ServiceAccount
+3. Configure RBAC rules
+4. Use HTTPS in production
 
 ## Contributing
 
