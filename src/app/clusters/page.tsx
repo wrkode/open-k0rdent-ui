@@ -321,7 +321,7 @@ export default function ClusterDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6">
+    <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Clusters</h1>
         <div className="space-x-3 flex items-center">

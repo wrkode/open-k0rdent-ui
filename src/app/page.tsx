@@ -162,13 +162,12 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="p-6">
       {/* Header with system status */}
-      <div className="bg-white rounded-lg shadow p-6">
+      <div className="bg-white mb-8">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-2xl font-bold">k0rdent Dashboard</h1>
-            <p className="text-gray-500 mt-1">Multi-cluster Kubernetes Management</p>
+            <h1 className="text-2xl font-bold">Dashboard</h1>
           </div>
           <div className="flex items-center gap-4">
             {refreshing && (
@@ -223,7 +222,7 @@ export default function Dashboard() {
       )} */}
       
       {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
         {/* Clusters summary */}
         <StatusCard 
           title="Clusters" 
@@ -333,7 +332,7 @@ export default function Dashboard() {
       </div>
       
       {/* Quick Actions */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <ActionCard

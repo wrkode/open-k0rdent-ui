@@ -49,12 +49,9 @@ export default function TerminalPage() {
   };
 
   return (
-    <div className="space-y-6">    
-      <div className="flex justify-between items-center">
+    <div className="p-6">    
+      <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Kubernetes Terminal</h1>
-        <p className="text-gray-500 text-sm">
-          Interactive kubectl terminal connected to your current cluster
-        </p>
       </div>
       
       {/* Full-width Terminal */}
