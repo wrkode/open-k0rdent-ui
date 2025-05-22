@@ -334,7 +334,7 @@ export default function Dashboard() {
       {/* Quick Actions */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <ActionCard
             title="Create Cluster"
             href="/clusters/create"
@@ -387,19 +387,6 @@ export default function Dashboard() {
               </svg>
             }
           />
-          <ActionCard
-            title="Terminal"
-            href="/terminal"
-            gradientFrom="gray-50"
-            gradientTo="gray-100"
-            borderColor="gray-200"
-            textColor="text-gray-700"
-            icon={
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-            }
-          />
         </div>
       </div>
       
@@ -410,7 +397,6 @@ export default function Dashboard() {
           title="Recent Clusters"
           items={clusters}
           maxItems={4}
-          viewAllLink="/clusters"
           renderItem={(cluster) => ({
             id: cluster.metadata.name,
             title: cluster.metadata.name,

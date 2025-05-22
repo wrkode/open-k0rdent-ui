@@ -13,7 +13,6 @@ import logo from "../../public/images/logo.svg"
 import { 
   LayoutDashboard,
   Boxes,
-  Terminal,
   Network,
   KeyRound,
   CornerDownRight,
@@ -235,12 +234,6 @@ function AppContent({ children }: { children: React.ReactNode }) {
                   {!sidebarCollapsed && <span>Credentials</span>}
                 </Link>
               </li>
-              <li>
-                <Link href="/terminal" className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors">
-                  <Terminal className="w-5 h-5 flex-shrink-0" /> 
-                  {!sidebarCollapsed && <span>Terminal</span>}
-                </Link>
-              </li>
             </ul>
           </nav>
           {!sidebarCollapsed && (
@@ -289,7 +282,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
         </aside>
 
         {/* Main Content */}
-        <main className={`flex-grow px-4 py-8 ${sidebarCollapsed ? 'ml-16' : 'ml-64'} overflow-y-auto transition-all duration-300 dark:bg-gray-900`}>
+        <main className={`flex-grow px-4 py-8 ${sidebarCollapsed ? 'ml-16' : 'ml-64'} transition-all duration-300 dark:bg-gray-900`}>
           {children}
         </main>
       </div>

@@ -20,12 +20,6 @@ FROM node:18-alpine AS runner
 
 WORKDIR /app
 
-# Install kubectl
-RUN apk add --no-cache curl && \
-    curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" && \
-    chmod +x kubectl && \
-    mv kubectl /usr/local/bin/
-
 # Set to production
 ENV NODE_ENV=production
 # Explicitly tell Next.js to bind to all interfaces
