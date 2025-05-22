@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
@@ -15,7 +15,7 @@ interface FormData {
   isCatalogAddon: boolean;
 }
 
-export default function CreateServiceTemplatePage() {
+function ServiceTemplateForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   
@@ -314,5 +314,17 @@ export default function CreateServiceTemplatePage() {
         </div>
       </form>
     </div>
+  );
+}
+
+export default function CreateServiceTemplatePage() {
+  return (
+    <Suspense fallback={
+      <div className="flex justify-center items-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    }>
+      <ServiceTemplateForm />
+    </Suspense>
   );
 } 

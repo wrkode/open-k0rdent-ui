@@ -8,7 +8,7 @@ import BackLink from '@/components/ui/BackLink';
 import Modal from '@/components/ui/Modal';
 import CodeBlock from '@/components/ui/CodeBlock';
 import { objectToYaml } from '@/lib/utils';
-import { FileTextIcon } from '@/components/ui/icons';
+import { FileText } from 'lucide-react';
 
 interface ClusterDetailProps {
   name: string;
@@ -259,7 +259,7 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
         <div className="flex space-x-3">
           <Button
             variant="secondary"
-            leftIcon={<FileTextIcon className="h-5 w-5 mr-1" />}
+            leftIcon={<FileText className="h-5 w-5 mr-1" />}
             onClick={viewClusterYaml}
             disabled={isLoadingYaml}
           >
