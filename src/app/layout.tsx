@@ -1,5 +1,6 @@
 'use client';
 
+import React from 'react';
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
@@ -26,16 +27,67 @@ import {
 
 const inter = Inter({ subsets: ["latin"] });
 
+// Error boundary component
+interface LayoutErrorBoundaryState {
+  hasError: boolean;
+}
+
+interface LayoutErrorBoundaryProps {
+  children: React.ReactNode;
+}
+
+class LayoutErrorBoundary extends React.Component<LayoutErrorBoundaryProps, LayoutErrorBoundaryState> {
+  constructor(props: LayoutErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(error: Error): LayoutErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error('Layout error:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-gray-50">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold mb-4">Something went wrong</h1>
+            <p className="text-gray-600 mb-4">Please refresh the page to try again.</p>
+            <button 
+              onClick={() => window.location.reload()} 
+              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+            >
+              Refresh Page
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
 // Create a separate component for the app content so we can use the useAuth hook
 function AppContent({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, logout, isLoading } = useAuth();
   const pathname = usePathname();
   const [darkMode, setDarkMode] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
   // Don't render the layout for the login page
   const isLoginPage = pathname === '/login';
+
+  // Track client-side mounting to prevent hydration issues
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   // Effect to initialize dark mode from localStorage and set body class
   useEffect(() => {
@@ -60,6 +112,18 @@ function AppContent({ children }: { children: React.ReactNode }) {
       setSidebarCollapsed(savedState);
     }
   }, []);
+
+  // Show loading spinner during auth check
+  if (isLoading || !isClient) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-400">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Function to toggle dark mode
   const toggleDarkMode = () => {
@@ -310,7 +374,9 @@ export default function RootLayout({
       </head>
       <body className={`${inter.className} transition-colors duration-200 dark:bg-gray-900 dark:text-white`}>
         <AuthProvider>
-          <AppContent>{children}</AppContent>
+          <LayoutErrorBoundary>
+            <AppContent>{children}</AppContent>
+          </LayoutErrorBoundary>
         </AuthProvider>
       </body>
     </html>
