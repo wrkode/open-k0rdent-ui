@@ -5,7 +5,7 @@ import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
 import Select from '@/components/ui/Select';
-import { Eye, Download, BookOpen } from 'lucide-react';
+import { Eye, Download, BookOpen, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 interface Addon {
@@ -24,6 +24,7 @@ export default function AddonsPage() {
   const router = useRouter();
   const [addons, setAddons] = useState<Addon[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -34,37 +35,45 @@ export default function AddonsPage() {
   const [addonVersions, setAddonVersions] = useState<Record<string, string>>({});
   const [loadingVersions, setLoadingVersions] = useState<Record<string, boolean>>({});
 
-  useEffect(() => {
-    const fetchAddons = async () => {
-      try {
-        const response = await fetch('https://catalog.k0rdent.io/latest/fetched_metadata.json');
-        if (!response.ok) {
-          throw new Error('Failed to fetch addons from catalog');
-        }
-        const data = await response.json();
-        
-        // Filter out infrastructure items and only keep addons
-        const addonsData = data.filter((item: Addon) => !item.type);
-        setAddons(addonsData);
-
-        // Extract unique tags and support types
-        const tags = new Set<string>();
-        const supportTypes = new Set<string>();
-        addonsData.forEach((addon: Addon) => {
-          addon.tags.forEach(tag => tags.add(tag));
-          supportTypes.add(addon.support_type);
-        });
-        setAvailableTags(Array.from(tags).sort());
-        setAvailableSupportTypes(Array.from(supportTypes).sort());
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
-      } finally {
-        setLoading(false);
+  const fetchAddons = async () => {
+    try {
+      setError(null);
+      const response = await fetch('https://catalog.k0rdent.io/latest/fetched_metadata.json');
+      if (!response.ok) {
+        throw new Error('Failed to fetch addons from catalog');
       }
-    };
+      const data = await response.json();
+      
+      // Filter out infrastructure items and only keep addons
+      const addonsData = data.filter((item: Addon) => !item.type);
+      setAddons(addonsData);
 
+      // Extract unique tags and support types
+      const tags = new Set<string>();
+      const supportTypes = new Set<string>();
+      addonsData.forEach((addon: Addon) => {
+        addon.tags.forEach(tag => tags.add(tag));
+        supportTypes.add(addon.support_type);
+      });
+      setAvailableTags(Array.from(tags).sort());
+      setAvailableSupportTypes(Array.from(supportTypes).sort());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
     fetchAddons();
   }, []);
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    setError(null);
+    fetchAddons();
+  };
 
   const filteredAddons = addons
     .filter(addon => {
@@ -311,9 +320,23 @@ export default function AddonsPage() {
 
   return (
     <div className="p-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold mb-2">k0rdent Addons Catalog</h1>
-
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <h1 className="text-2xl font-bold">k0rdent Addons Catalog</h1>
+          <p className="text-gray-600 dark:text-gray-400">Browse and install addons from the k0rdent catalog</p>
+        </div>
+        <div className="flex gap-3">
+          <Button
+            variant="secondary"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            isLoading={refreshing}
+            leftIcon={<RefreshCw className="h-4 w-4" />}
+            aria-label="Refresh addons"
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
+        </div>
       </div>
 
       <div className="bg-white rounded-lg shadow overflow-hidden mb-6">

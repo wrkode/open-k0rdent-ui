@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
+import { useDarkMode } from '@/lib/dark-mode-context';
 import Image from 'next/image';
+import { Moon, Sun } from 'lucide-react';
 import logo from "../../../public/images/logo.svg"
 
 export default function LoginPage() {
@@ -10,6 +12,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const { login, isLoading } = useAuth();
+  const { darkMode, toggleDarkMode } = useDarkMode();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +51,20 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-start pt-[10vh] sm:pt-[15vh] bg-gray-100 dark:bg-gray-900">
+    <div className="min-h-screen flex flex-col items-center justify-start pt-[10vh] sm:pt-[15vh] bg-gray-100 dark:bg-gray-900 relative">
+      {/* Dark Mode Toggle */}
+      <button
+        onClick={toggleDarkMode}
+        className="fixed top-4 right-4 p-3 rounded-full bg-white dark:bg-gray-800 shadow-lg hover:shadow-xl transition-all duration-200 border border-gray-200 dark:border-gray-700"
+        aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+      >
+        {darkMode ? (
+          <Sun className="h-5 w-5 text-yellow-500" />
+        ) : (
+          <Moon className="h-5 w-5 text-gray-600" />
+        )}
+      </button>
+
       <div className="flex flex-col items-center mb-8 sm:mb-12">
         <div className="mb-2">
           <Image src={logo} alt="open-k0rdent-ui logo" width={150} height={150} />
@@ -62,7 +78,7 @@ export default function LoginPage() {
         </div>
         
         {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4" role="alert">
+          <div className="bg-red-100 dark:bg-red-900/30 border border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 px-4 py-3 rounded mb-4" role="alert">
             <span className="block sm:inline">{error}</span>
           </div>
         )}
@@ -103,7 +119,7 @@ export default function LoginPage() {
           <div className="flex items-center justify-center mb-6">
             <button
               type="submit"
-              className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-full"
+              className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-full transition-colors"
               disabled={isLoading}
             >
               {isLoading ? 'Signing in...' : 'Sign in'}

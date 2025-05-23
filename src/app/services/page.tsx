@@ -6,31 +6,40 @@ import { MultiClusterService } from '@/lib/k8s-client';
 import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
-import { Eye, Plus } from 'lucide-react';
+import { Eye, Plus, RefreshCw } from 'lucide-react';
 
 export default function ServicesPage() {
   const [services, setServices] = useState<MultiClusterService[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchServices = async () => {
-      try {
-        const response = await fetch('/api/services');
-        if (!response.ok) {
-          throw new Error('Failed to fetch MultiClusterServices. Please make sure k0rdent and all related CRDs are installed.');
-        }
-        const data = await response.json();
-        setServices(data.items || []);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
-      } finally {
-        setLoading(false);
+  const fetchServices = async () => {
+    try {
+      setError(null);
+      const response = await fetch('/api/services');
+      if (!response.ok) {
+        throw new Error('Failed to fetch MultiClusterServices. Please make sure k0rdent and all related CRDs are installed.');
       }
-    };
+      const data = await response.json();
+      setServices(data.items || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
 
+  useEffect(() => {
     fetchServices();
   }, []);
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    setError(null);
+    fetchServices();
+  };
 
   // Define columns for the DataTable
   const columns: Column<MultiClusterService>[] = [
@@ -187,13 +196,25 @@ export default function ServicesPage() {
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Multi-Cluster Services</h1>
-        <Button
-          variant="primary"
-          href="/create/service"
-          leftIcon={<Plus className="h-4 w-4" />}
-        >
-          Deploy Service
-        </Button>
+        <div className="flex gap-3">
+          <Button
+            variant="secondary"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            isLoading={refreshing}
+            leftIcon={<RefreshCw className="h-4 w-4" />}
+            aria-label="Refresh services"
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
+          <Button
+            variant="primary"
+            href="/create/service"
+            leftIcon={<Plus className="h-4 w-4" />}
+          >
+            Deploy Service
+          </Button>
+        </div>
       </div>
 
       <DataTable

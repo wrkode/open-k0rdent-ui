@@ -6,33 +6,42 @@ import { ClusterTemplate } from '@/lib/k8s-client';
 import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
-import { Eye, Plus } from 'lucide-react';
+import { Eye, Plus, RefreshCw } from 'lucide-react';
 
 export default function ClusterTemplatesPage() {
   const [templates, setTemplates] = useState<ClusterTemplate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const response = await fetch('/api/clustertemplates');
-        
-        if (!response.ok) {
-          throw new Error('Failed to fetch ClusterTemplates. Please make sure k0rdent and all related CRDs are installed.');
-        }
-        
-        const data = await response.json();
-        setTemplates(data.items || []);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
-      } finally {
-        setLoading(false);
+  const fetchTemplates = async () => {
+    try {
+      setError(null);
+      const response = await fetch('/api/clustertemplates');
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch ClusterTemplates. Please make sure k0rdent and all related CRDs are installed.');
       }
-    };
+      
+      const data = await response.json();
+      setTemplates(data.items || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
 
-    fetchData();
+  useEffect(() => {
+    fetchTemplates();
   }, []);
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    setError(null);
+    fetchTemplates();
+  };
 
   // Define columns for the DataTable
   const columns: Column<ClusterTemplate>[] = [
@@ -136,13 +145,25 @@ export default function ClusterTemplatesPage() {
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Cluster Templates</h1>
-        <Button
-          variant="primary"
-          href="/create/clustertemplate"
-          leftIcon={<Plus className="h-4 w-4" />}
-        >
-          Create Template
-        </Button>
+        <div className="flex gap-3">
+          <Button
+            variant="secondary"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            isLoading={refreshing}
+            leftIcon={<RefreshCw className="h-4 w-4" />}
+            aria-label="Refresh templates"
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
+          <Button
+            variant="primary"
+            href="/create/clustertemplate"
+            leftIcon={<Plus className="h-4 w-4" />}
+          >
+            Create Template
+          </Button>
+        </div>
       </div>
 
       <DataTable

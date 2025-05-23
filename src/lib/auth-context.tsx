@@ -6,6 +6,7 @@ import Cookies from 'js-cookie';
 
 interface AuthContextType {
   token: string | null;
+  username: string | null;
   isAuthenticated: boolean;
   login: (token: string) => void;
   logout: () => void;
@@ -13,6 +14,19 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+// Helper function to extract username from token
+const extractUsernameFromToken = (token: string): string | null => {
+  try {
+    // The token is base64 encoded "username:password"
+    const decoded = atob(token);
+    const username = decoded.split(':')[0];
+    return username;
+  } catch (error) {
+    console.error('Error extracting username from token:', error);
+    return null;
+  }
+};
 
 // Helper function to set token in both localStorage and cookies
 const setTokenStorage = (token: string | null) => {
@@ -28,6 +42,7 @@ const setTokenStorage = (token: string | null) => {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
+  const [username, setUsername] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
   
@@ -36,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const storedToken = localStorage.getItem('k0rdent-token');
     if (storedToken) {
       setToken(storedToken);
+      setUsername(extractUsernameFromToken(storedToken));
       // Ensure cookie is set as well
       Cookies.set('k0rdent-token', storedToken, { expires: 30, sameSite: 'strict' });
     }
@@ -45,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Login function
   const login = (newToken: string) => {
     setToken(newToken);
+    setUsername(extractUsernameFromToken(newToken));
     setTokenStorage(newToken);
     router.push('/');
   };
@@ -52,12 +69,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Logout function
   const logout = () => {
     setToken(null);
+    setUsername(null);
     setTokenStorage(null);
     router.push('/login');
   };
 
   const value = {
     token,
+    username,
     isAuthenticated: !!token,
     login,
     logout,

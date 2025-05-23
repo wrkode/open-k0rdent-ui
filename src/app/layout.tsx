@@ -9,6 +9,7 @@ import KubeContextBadge from "@/components/KubeContextBadge";
 import { useState, useEffect } from 'react';
 import packageInfo from '../../package.json';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
+import { DarkModeProvider, useDarkMode } from '@/lib/dark-mode-context';
 import { usePathname } from 'next/navigation';
 import logo from "../../public/images/logo.svg"
 import { 
@@ -23,6 +24,10 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Package,
+  Moon,
+  Sun,
+  User,
+  Users,
 } from 'lucide-react';
 
 const inter = Inter({ subsets: ["latin"] });
@@ -74,9 +79,9 @@ class LayoutErrorBoundary extends React.Component<LayoutErrorBoundaryProps, Layo
 
 // Create a separate component for the app content so we can use the useAuth hook
 function AppContent({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, logout, isLoading } = useAuth();
+  const { isAuthenticated, logout, isLoading, username } = useAuth();
+  const { darkMode, toggleDarkMode } = useDarkMode();
   const pathname = usePathname();
-  const [darkMode, setDarkMode] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isClient, setIsClient] = useState(false);
@@ -87,22 +92,6 @@ function AppContent({ children }: { children: React.ReactNode }) {
   // Track client-side mounting to prevent hydration issues
   useEffect(() => {
     setIsClient(true);
-  }, []);
-
-  // Effect to initialize dark mode from localStorage and set body class
-  useEffect(() => {
-    // Check if localStorage is available
-    if (typeof window !== 'undefined') {
-      const savedMode = localStorage.getItem('darkMode') === 'true';
-      setDarkMode(savedMode);
-      
-      // Apply dark mode class to document
-      if (savedMode) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-    }
   }, []);
 
   // Effect to initialize sidebar state from localStorage
@@ -124,22 +113,6 @@ function AppContent({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-
-  // Function to toggle dark mode
-  const toggleDarkMode = () => {
-    const newMode = !darkMode;
-    setDarkMode(newMode);
-    
-    // Update localStorage
-    localStorage.setItem('darkMode', String(newMode));
-    
-    // Update document class
-    if (newMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  };
 
   // Function to toggle the dropdown
   const toggleDropdown = () => {
@@ -194,58 +167,62 @@ function AppContent({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           
-          {/* Settings dropdown */}
-          <div className="relative pr-2">
-            <button 
-              onClick={toggleDropdown}
+          {/* Profile dropdown */}
+          <div className="relative pr-2 flex items-center gap-2">
+            {/* Dark Mode Toggle */}
+            <button
+              onClick={toggleDarkMode}
               className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-              aria-label="Settings"
+              aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
-                <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z"/>
-                <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115l.094-.319z"/>
-              </svg>
+              {darkMode ? (
+                <Sun className="h-5 w-5 text-yellow-500" />
+              ) : (
+                <Moon className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+              )}
             </button>
-            
-            {dropdownOpen && (
-              <>
-                {/* Invisible overlay to capture clicks outside the dropdown */}
-                <div 
-                  className="fixed inset-0 z-10" 
-                  onClick={closeDropdown}
-                ></div>
-                
-                {/* Dropdown menu */}
-                <div className="absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-white dark:bg-gray-800 ring-1 ring-black ring-opacity-5 z-20">
-                  <div className="py-1">
-                    <div className="px-4 py-2 text-sm text-gray-700 dark:text-gray-200 border-b border-gray-200 dark:border-gray-700">
-                      <span className="font-medium">Settings</span>
-                    </div>
-                    <div className="px-4 py-2">
-                      <label className="flex items-center justify-between cursor-pointer">
-                        <span className="text-sm text-gray-700 dark:text-gray-200">Dark Mode</span>
-                        <div className="relative">
-                          <input 
-                            type="checkbox" 
-                            className="sr-only" 
-                            checked={darkMode}
-                            onChange={toggleDarkMode}
-                          />
-                          <div className={`block w-10 h-6 rounded-full ${darkMode ? 'bg-blue-600' : 'bg-gray-300'} transition-colors duration-200`}></div>
-                          <div className={`absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-200 ${darkMode ? 'transform translate-x-4' : ''}`}></div>
+
+            {/* User Profile Menu */}
+            <div className="relative">
+              <button 
+                onClick={toggleDropdown}
+                className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                aria-label="User Profile"
+              >
+                <User className="w-5 h-5" />
+              </button>
+              
+              {dropdownOpen && (
+                <>
+                  {/* Invisible overlay to capture clicks outside the dropdown */}
+                  <div 
+                    className="fixed inset-0 z-10" 
+                    onClick={closeDropdown}
+                  ></div>
+                  
+                  {/* Dropdown menu */}
+                  <div className="absolute right-0 top-full mt-2 w-48 rounded-md shadow-lg bg-white dark:bg-gray-800 ring-1 ring-black ring-opacity-5 z-20">
+                    <div className="py-1">
+                      <div className="px-4 py-2 text-sm text-gray-700 dark:text-gray-200 border-b border-gray-200 dark:border-gray-700">
+                        <span className="font-medium">User Profile</span>
+                      </div>
+                      {username && (
+                        <div className="px-4 py-2 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                          <span>Logged in as:</span>
+                          <div className="font-medium text-gray-700 dark:text-gray-300">{username}</div>
                         </div>
-                      </label>
+                      )}
+                      <button
+                        onClick={logout}
+                        className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700"
+                      >
+                        Logout
+                      </button>
                     </div>
-                    <button
-                      onClick={logout}
-                      className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700 border-t border-gray-200 dark:border-gray-700"
-                    >
-                      Logout
-                    </button>
                   </div>
-                </div>
-              </>
-            )}
+                </>
+              )}
+            </div>
           </div>
         </div>
       </header>
@@ -303,6 +280,12 @@ function AppContent({ children }: { children: React.ReactNode }) {
                 <Link href="/addons" className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors">
                   <Package className="w-5 h-5 flex-shrink-0" /> 
                   {!sidebarCollapsed && <span>Addons</span>}
+                </Link>
+              </li>
+              <li>
+                <Link href="/users" className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors">
+                  <Users className="w-5 h-5 flex-shrink-0" /> 
+                  {!sidebarCollapsed && <span>Users</span>}
                 </Link>
               </li>
             </ul>
@@ -373,11 +356,13 @@ export default function RootLayout({
         <meta name="description" content="A UI tool for platform engineers to manage Kubernetes clusters, cluster templates and services" />
       </head>
       <body className={`${inter.className} transition-colors duration-200 dark:bg-gray-900 dark:text-white`}>
-        <AuthProvider>
-          <LayoutErrorBoundary>
-            <AppContent>{children}</AppContent>
-          </LayoutErrorBoundary>
-        </AuthProvider>
+        <DarkModeProvider>
+          <AuthProvider>
+            <LayoutErrorBoundary>
+              <AppContent>{children}</AppContent>
+            </LayoutErrorBoundary>
+          </AuthProvider>
+        </DarkModeProvider>
       </body>
     </html>
   );

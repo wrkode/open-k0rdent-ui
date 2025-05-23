@@ -3,41 +3,52 @@
 import { useState, useEffect } from 'react';
 import { Credential } from '@/lib/k8s-client';
 import DataTable, { Column } from '@/components/ui/DataTable';
+import Button from '@/components/ui/Button';
 import Select from '@/components/ui/Select';
+import { RefreshCw } from 'lucide-react';
 
 export default function CredentialsPage() {
   const [credentials, setCredentials] = useState<Credential[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filteredCredentials, setFilteredCredentials] = useState<Credential[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [namespaceFilter, setNamespaceFilter] = useState<string>('all');
   const [availableNamespaces, setAvailableNamespaces] = useState<string[]>([]);
 
-  useEffect(() => {
-    const fetchCredentials = async () => {
-      try {
-        const response = await fetch('/api/credentials?all=true');
-        if (!response.ok) {
-          throw new Error('Failed to fetch credentials');
-        }
-        
-        const data = await response.json();
-        const allCredentials = data.items || [];
-        setCredentials(allCredentials);
-        
-        // Extract unique namespaces for filtering with proper type casting
-        const namespaces = [...new Set(allCredentials.map((cred: Credential) => cred.metadata.namespace))] as string[];
-        setAvailableNamespaces(namespaces);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
-      } finally {
-        setLoading(false);
+  const fetchCredentials = async () => {
+    try {
+      setError(null);
+      const response = await fetch('/api/credentials?all=true');
+      if (!response.ok) {
+        throw new Error('Failed to fetch credentials');
       }
-    };
+      
+      const data = await response.json();
+      const allCredentials = data.items || [];
+      setCredentials(allCredentials);
+      
+      // Extract unique namespaces for filtering with proper type casting
+      const namespaces = [...new Set(allCredentials.map((cred: Credential) => cred.metadata.namespace))] as string[];
+      setAvailableNamespaces(namespaces);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
 
+  useEffect(() => {
     fetchCredentials();
   }, []);
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    setError(null);
+    fetchCredentials();
+  };
 
   // Apply filters whenever credentials, search term, or namespace filter changes
   useEffect(() => {
@@ -153,8 +164,20 @@ export default function CredentialsPage() {
 
   return (
     <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Credentials</h1>
+        <div className="flex gap-3">
+          <Button
+            variant="secondary"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            isLoading={refreshing}
+            leftIcon={<RefreshCw className="h-4 w-4" />}
+            aria-label="Refresh credentials"
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
+        </div>
       </div>
 
       {error && (
