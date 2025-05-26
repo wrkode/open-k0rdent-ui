@@ -10,6 +10,7 @@ import ResourceList from '@/components/dashboard/ResourceList';
 import StatTile, { ResourceLinks } from '@/components/dashboard/StatTile';
 import ClusterMap from '@/components/dashboard/ClusterMap';
 import ProviderIcon from '@/components/clusters/ProviderIcon';
+import { Boxes, FileCode2, MapPin, Plus } from 'lucide-react';
 
 // Default refresh interval in milliseconds (30 seconds)
 const REFRESH_INTERVAL = 30000;
@@ -187,7 +188,8 @@ export default function Dashboard() {
       </div>
       
       {/* Cluster Map Section */}
-     {/*  {clusters.length > 0 ? (
+    <div className="mb-6">
+     {clusters.length > 0 ? (
         <ClusterMap clusters={clusters} />
       ) : (
         <div className="bg-white rounded-lg shadow overflow-hidden">
@@ -195,20 +197,7 @@ export default function Dashboard() {
             <h2 className="text-lg font-semibold">Cluster Deployment Map</h2>
           </div>
           <div className="p-6 h-80 bg-gray-50 flex flex-col items-center justify-center text-center">
-            <svg 
-              xmlns="http://www.w3.org/2000/svg" 
-              className="h-16 w-16 text-gray-400 mb-4" 
-              fill="none" 
-              viewBox="0 0 24 24" 
-              stroke="currentColor"
-            >
-              <path 
-                strokeLinecap="round" 
-                strokeLinejoin="round" 
-                strokeWidth={1} 
-                d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" 
-              />
-            </svg>
+            <MapPin className="h-16 w-16 text-gray-400 mb-4" />
             <h3 className="text-xl font-semibold text-gray-700 mb-2">No Clusters Deployed</h3>
             <p className="text-gray-500 mb-4">Create your first cluster to see it on the world map</p>
             <Link 
@@ -219,8 +208,8 @@ export default function Dashboard() {
             </Link>
           </div>
         </div>
-      )} */}
-      
+      )} 
+    </div>            
       {/* Stats Overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
         {/* Clusters summary */}
@@ -342,11 +331,7 @@ export default function Dashboard() {
             gradientTo="blue-100"
             borderColor="blue-200"
             textColor="text-blue-700"
-            icon={
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
-            }
+            icon={<Plus className="h-8 w-8" />}
           />
           <ActionCard
             title="Cluster Templates"
@@ -355,11 +340,7 @@ export default function Dashboard() {
             gradientTo="indigo-100"
             borderColor="indigo-200"
             textColor="text-indigo-700"
-            icon={
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
-              </svg>
-            }
+            icon={<FileCode2 className="h-8 w-8" />}
           />
           <ActionCard
             title="Services"
@@ -368,11 +349,7 @@ export default function Dashboard() {
             gradientTo="purple-100"
             borderColor="purple-200"
             textColor="text-purple-700"
-            icon={
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-              </svg>
-            }
+            icon={<Boxes className="h-8 w-8" />}
           />
           <ActionCard
             title="Service Templates"
@@ -381,11 +358,7 @@ export default function Dashboard() {
             gradientTo="pink-100"
             borderColor="pink-200"
             textColor="text-pink-700"
-            icon={
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-              </svg>
-            }
+            icon={<FileCode2 className="h-8 w-8" />}
           />
         </div>
       </div>

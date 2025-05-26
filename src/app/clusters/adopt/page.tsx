@@ -202,7 +202,6 @@ export default function AdoptClusterPage() {
       
       // Create cluster deployment resource
       const clusterDeployment = {
-        apiVersion: 'k0rdent.mirantis.com/v1alpha1',
         kind: 'ClusterDeployment',
         metadata: {
           name: clusterName,

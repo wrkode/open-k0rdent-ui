@@ -277,7 +277,6 @@ export default function UsersPage() {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold">User Management</h1>
-          <p className="text-gray-600 dark:text-gray-400">Manage user accounts and permissions</p>
         </div>
         <div className="flex gap-3">
           <Button

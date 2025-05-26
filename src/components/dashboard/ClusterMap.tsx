@@ -1,15 +1,26 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { ClusterDeployment } from '@/lib/k8s-client';
-import WorldMap from './WorldMap';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+
+// Dynamically import the map component to avoid SSR issues
+const LeafletMap = dynamic(() => import('./LeafletMap'), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full bg-gray-50 flex items-center justify-center">
+      <div className="text-gray-500">Loading map...</div>
+    </div>
+  )
+});
 
 interface ClusterLocation {
   name: string;
   region: string;
   coords: {
-    x: number;
-    y: number;
+    lat: number;
+    lng: number;
   };
   status: 'Ready' | 'Pending' | 'Error';
   isActive: boolean;
@@ -19,73 +30,104 @@ interface Props {
   clusters: ClusterDeployment[];
 }
 
-// Map coordinates for popular cloud regions
-const regionCoordinates: Record<string, { x: number; y: number }> = {
+// Map coordinates for popular cloud regions (real world coordinates)
+const regionCoordinates: Record<string, { lat: number; lng: number }> = {
   // AWS Regions
-  'us-east-1': { x: 25, y: 40 },      // N. Virginia
-  'us-east-2': { x: 22, y: 38 },      // Ohio
-  'us-west-1': { x: 13, y: 38 },      // N. California
-  'us-west-2': { x: 15, y: 36 },      // Oregon
-  'ca-central-1': { x: 22, y: 32 },   // Canada
-  'eu-west-1': { x: 47, y: 34 },      // Ireland
-  'eu-west-2': { x: 48, y: 32 },      // London
-  'eu-west-3': { x: 49, y: 34 },      // Paris
-  'eu-central-1': { x: 51, y: 33 },   // Frankfurt
-  'eu-north-1': { x: 53, y: 25 },     // Stockholm
-  'ap-northeast-1': { x: 80, y: 37 }, // Tokyo
-  'ap-northeast-2': { x: 78, y: 38 }, // Seoul
-  'ap-northeast-3': { x: 80, y: 38 }, // Osaka
-  'ap-southeast-1': { x: 75, y: 53 }, // Singapore
-  'ap-southeast-2': { x: 85, y: 65 }, // Sydney
-  'ap-south-1': { x: 65, y: 48 },     // Mumbai
-  'sa-east-1': { x: 32, y: 63 },      // São Paulo
+  'us-east-1': { lat: 38.9072, lng: -77.0369 },    // N. Virginia
+  'us-east-2': { lat: 39.9612, lng: -82.9988 },    // Ohio
+  'us-west-1': { lat: 37.7749, lng: -122.4194 },   // N. California
+  'us-west-2': { lat: 45.5152, lng: -122.6784 },   // Oregon
+  'ca-central-1': { lat: 43.6532, lng: -79.3832 }, // Canada Central
+  'eu-west-1': { lat: 53.4084, lng: -8.2439 },     // Ireland
+  'eu-west-2': { lat: 51.5074, lng: -0.1278 },     // London
+  'eu-west-3': { lat: 48.8566, lng: 2.3522 },      // Paris
+  'eu-central-1': { lat: 50.1109, lng: 8.6821 },   // Frankfurt
+  'eu-north-1': { lat: 59.3293, lng: 18.0686 },    // Stockholm
+  'ap-northeast-1': { lat: 35.6762, lng: 139.6503 }, // Tokyo
+  'ap-northeast-2': { lat: 37.5665, lng: 126.9780 }, // Seoul
+  'ap-northeast-3': { lat: 34.6937, lng: 135.5023 }, // Osaka
+  'ap-southeast-1': { lat: 1.3521, lng: 103.8198 },  // Singapore
+  'ap-southeast-2': { lat: -33.8688, lng: 151.2093 }, // Sydney
+  'ap-south-1': { lat: 19.0760, lng: 72.8777 },      // Mumbai
+  'sa-east-1': { lat: -23.5505, lng: -46.6333 },     // São Paulo
   
   // Azure regions
-  'eastus': { x: 25, y: 40 },
-  'eastus2': { x: 26, y: 39 },
-  'centralus': { x: 20, y: 38 },
-  'northcentralus': { x: 22, y: 36 },
-  'southcentralus': { x: 20, y: 42 },
-  'westus': { x: 13, y: 38 },
-  'westus2': { x: 14, y: 37 },
-  'westcentralus': { x: 16, y: 38 },
-  'canadacentral': { x: 22, y: 32 },
-  'canadaeast': { x: 24, y: 32 },
-  'northeurope': { x: 47, y: 32 },
-  'westeurope': { x: 50, y: 34 },
-  'uksouth': { x: 48, y: 32 },
-  'ukwest': { x: 47, y: 31 },
-  'francecentral': { x: 49, y: 34 },
-  'germanywestcentral': { x: 51, y: 33 },
-  'norwayeast': { x: 52, y: 28 },
+  'eastus': { lat: 37.3719, lng: -79.8164 },        // East US
+  'eastus2': { lat: 36.6681, lng: -78.3889 },       // East US 2
+  'centralus': { lat: 41.5868, lng: -93.6250 },     // Central US
+  'northcentralus': { lat: 41.8781, lng: -87.6298 }, // North Central US
+  'southcentralus': { lat: 29.4167, lng: -98.5000 }, // South Central US
+  'westus': { lat: 37.783, lng: -122.417 },         // West US
+  'westus2': { lat: 47.233, lng: -119.852 },        // West US 2
+  'westcentralus': { lat: 40.890, lng: -110.234 },  // West Central US
+  'canadacentral': { lat: 43.653, lng: -79.383 },   // Canada Central
+  'canadaeast': { lat: 46.817, lng: -71.217 },      // Canada East
+  'northeurope': { lat: 53.3478, lng: -6.2597 },    // North Europe (Ireland)
+  'westeurope': { lat: 52.3667, lng: 4.9000 },      // West Europe (Netherlands)
+  'uksouth': { lat: 50.941, lng: -0.799 },          // UK South
+  'ukwest': { lat: 53.427, lng: -3.084 },           // UK West
+  'francecentral': { lat: 46.3772, lng: 2.3730 },   // France Central
+  'germanywestcentral': { lat: 50.110, lng: 8.682 }, // Germany West Central
+  'norwayeast': { lat: 59.913, lng: 10.752 },       // Norway East
   
   // Google Cloud regions
-  'us-central1': { x: 22, y: 38 },    // Iowa
-  'us-east1': { x: 25, y: 40 },       // South Carolina
-  'us-east4': { x: 24, y: 39 },       // N. Virginia
-  'us-west1': { x: 13, y: 37 },       // Oregon
-  'us-west2': { x: 14, y: 39 },       // Los Angeles
-  'northamerica-northeast1': { x: 24, y: 32 }, // Montreal
-  'europe-west1': { x: 49, y: 35 },   // Belgium
-  'europe-west2': { x: 48, y: 32 },   // London
-  'europe-west3': { x: 51, y: 33 },   // Frankfurt
-  'europe-west4': { x: 51, y: 30 },   // Netherlands
-  'europe-north1': { x: 53, y: 25 },  // Finland
-  'asia-east1': { x: 78, y: 45 },     // Taiwan
-  'asia-east2': { x: 75, y: 45 },     // Hong Kong
-  'asia-northeast1': { x: 80, y: 37 }, // Tokyo
-  'asia-northeast2': { x: 78, y: 38 }, // Osaka
-  'asia-south1': { x: 65, y: 48 },     // Mumbai
-  'asia-southeast1': { x: 75, y: 53 }, // Singapore
-  'australia-southeast1': { x: 85, y: 65 }, // Sydney
+  'us-central1': { lat: 41.2619, lng: -95.8608 },   // Iowa
+  'us-east1': { lat: 33.196, lng: -80.013 },        // South Carolina
+  'us-east4': { lat: 37.478, lng: -76.453 },        // N. Virginia
+  'us-west1': { lat: 45.5152, lng: -122.6784 },     // Oregon
+  'us-west2': { lat: 34.0522, lng: -118.2437 },     // Los Angeles
+  'us-west3': { lat: 40.7589, lng: -111.8883 },     // Salt Lake City
+  'us-west4': { lat: 36.175, lng: -115.137 },       // Las Vegas
+  'northamerica-northeast1': { lat: 45.5017, lng: -73.5673 }, // Montreal
+  'northamerica-northeast2': { lat: 43.70011, lng: -79.4163 }, // Toronto
+  'europe-west1': { lat: 50.8503, lng: 4.3517 },    // Belgium
+  'europe-west2': { lat: 51.5074, lng: -0.1278 },   // London
+  'europe-west3': { lat: 50.1109, lng: 8.6821 },    // Frankfurt
+  'europe-west4': { lat: 52.3676, lng: 4.9041 },    // Netherlands
+  'europe-west6': { lat: 47.3769, lng: 8.5417 },    // Zurich
+  'europe-north1': { lat: 60.5693, lng: 27.1878 },  // Finland
+  'europe-central2': { lat: 52.2297, lng: 21.0122 }, // Warsaw
+  'asia-east1': { lat: 24.0518, lng: 120.5161 },     // Taiwan
+  'asia-east2': { lat: 22.3193, lng: 114.1694 },     // Hong Kong
+  'asia-northeast1': { lat: 35.6762, lng: 139.6503 }, // Tokyo
+  'asia-northeast2': { lat: 34.6937, lng: 135.5023 }, // Osaka
+  'asia-northeast3': { lat: 37.5665, lng: 126.9780 }, // Seoul
+  'asia-south1': { lat: 19.0760, lng: 72.8777 },      // Mumbai
+  'asia-south2': { lat: 28.7041, lng: 77.1025 },      // Delhi
+  'asia-southeast1': { lat: 1.3521, lng: 103.8198 },  // Singapore
+  'asia-southeast2': { lat: -6.2088, lng: 106.8456 }, // Jakarta
+  'australia-southeast1': { lat: -33.8688, lng: 151.2093 }, // Sydney
+  'australia-southeast2': { lat: -37.8136, lng: 144.9631 }, // Melbourne
   
-  // Default for unknown regions
-  'default': { x: 50, y: 50 }
+  // Additional major cloud regions
+  'ap-east-1': { lat: 22.3193, lng: 114.1694 },      // Hong Kong (AWS)
+  'me-south-1': { lat: 26.0667, lng: 50.5577 },      // Bahrain (AWS)
+  'af-south-1': { lat: -33.9249, lng: 18.4241 },     // Cape Town (AWS)
+  'eu-south-1': { lat: 45.4642, lng: 9.1900 },       // Milan (AWS)
+  'me-central-1': { lat: 25.2048, lng: 55.2708 },    // UAE (AWS)
+  
+  // Default for unknown regions (center of map)
+  'default': { lat: 40.7128, lng: -74.0060 }
 };
 
 export default function ClusterMap({ clusters }: Props) {
-  const [selectedCluster, setSelectedCluster] = useState<string | null>(null);
   const [clusterLocations, setClusterLocations] = useState<ClusterLocation[]>([]);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  
+  // Load collapsed state from localStorage on mount
+  useEffect(() => {
+    const savedState = localStorage.getItem('clusterMapCollapsed');
+    if (savedState !== null) {
+      setIsCollapsed(JSON.parse(savedState));
+    }
+  }, []);
+  
+  // Save collapsed state to localStorage whenever it changes
+  const toggleCollapsed = () => {
+    const newState = !isCollapsed;
+    setIsCollapsed(newState);
+    localStorage.setItem('clusterMapCollapsed', JSON.stringify(newState));
+  };
   
   useEffect(() => {
     // Transform clusters data into map locations
@@ -107,17 +149,6 @@ export default function ClusterMap({ clusters }: Props) {
     setClusterLocations(locations);
   }, [clusters]);
   
-  const handleClusterHover = (clusterName: string | null) => {
-    setSelectedCluster(clusterName);
-    
-    setClusterLocations(prev => 
-      prev.map(location => ({
-        ...location,
-        isActive: clusterName ? location.name === clusterName : false
-      }))
-    );
-  };
-  
   const handleClusterClick = (clusterName: string) => {
     // Navigate to cluster details
     window.location.href = `/clusters/${clusterName}`;
@@ -125,114 +156,28 @@ export default function ClusterMap({ clusters }: Props) {
   
   return (
     <div className="bg-white rounded-lg shadow overflow-hidden">
-      <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+      <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
         <h2 className="text-lg font-semibold">Cluster Map</h2>
+        <button
+          onClick={toggleCollapsed}
+          className="p-1 hover:bg-gray-200 rounded-md transition-colors"
+          aria-label={isCollapsed ? 'Expand cluster map' : 'Collapse cluster map'}
+        >
+          {isCollapsed ? (
+            <ChevronDown className="h-5 w-5 text-gray-500" />
+          ) : (
+            <ChevronUp className="h-5 w-5 text-gray-500" />
+          )}
+        </button>
       </div>
-      <div className="p-2 relative h-80 bg-gray-50">
-        {/* World Map background */}
-        <div className="w-full h-full relative">
-          <div className="absolute inset-0">
-            <WorldMap />
-          </div>
-          
-          {/* Define glow filter for markers */}
-          <svg width="0" height="0">
-            <defs>
-              <filter id="glow-green" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
-                <feMerge>
-                  <feMergeNode in="coloredBlur"/>
-                  <feMergeNode in="SourceGraphic"/>
-                </feMerge>
-              </filter>
-              <filter id="glow-yellow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
-                <feMerge>
-                  <feMergeNode in="coloredBlur"/>
-                  <feMergeNode in="SourceGraphic"/>
-                </feMerge>
-              </filter>
-              <radialGradient id="ready-marker" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
-                <stop offset="10%" stopColor="#10B981" stopOpacity="1" />
-                <stop offset="100%" stopColor="#059669" stopOpacity="1" />
-              </radialGradient>
-              <radialGradient id="pending-marker" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
-                <stop offset="10%" stopColor="#F59E0B" stopOpacity="1" />
-                <stop offset="100%" stopColor="#D97706" stopOpacity="1" />
-              </radialGradient>
-            </defs>
-          </svg>
-          
-          {/* Cluster Markers */}
-          <div className="absolute inset-0">
-            {clusterLocations.map((location, index) => (
-              <div 
-                key={index}
-                className={`absolute transition-all duration-300 ease-in-out transform cursor-pointer ${
-                  location.isActive ? 'scale-150 z-10' : 'scale-100 z-0'
-                }`}
-                style={{
-                  left: `${location.coords.x}%`,
-                  top: `${location.coords.y}%`,
-                  transform: 'translate(-50%, -50%)'
-                }}
-                onMouseEnter={() => handleClusterHover(location.name)}
-                onMouseLeave={() => handleClusterHover(null)}
-                onClick={() => handleClusterClick(location.name)}
-              >
-                {/* Outer glow effect */}
-                <div 
-                  className={`absolute rounded-full ${
-                    location.status === 'Ready' ? 'bg-green-500' : 'bg-yellow-500'
-                  } opacity-30 animate-ping`} 
-                  style={{ 
-                    width: '12px', 
-                    height: '12px', 
-                    top: '-3px', 
-                    left: '-3px', 
-                    animationDuration: '3s'
-                  }}
-                />
-                
-                {/* Marker */}
-                <svg 
-                  width="7" 
-                  height="7" 
-                  viewBox="0 0 7 7"
-                  style={{
-                    filter: location.status === 'Ready' 
-                      ? 'url(#glow-green)' 
-                      : 'url(#glow-yellow)'
-                  }}
-                >
-                  <circle 
-                    cx="3.5" 
-                    cy="3.5" 
-                    r="3.5" 
-                    fill={location.status === 'Ready' ? 'url(#ready-marker)' : 'url(#pending-marker)'} 
-                  />
-                </svg>
-                
-                {/* Tooltip */}
-                {location.isActive && (
-                  <div className="absolute top-5 left-1/2 transform -translate-x-1/2 whitespace-nowrap bg-gray-800 text-white text-xs py-1.5 px-3 rounded shadow-lg z-20 border border-gray-700">
-                    <div className="font-medium">{location.name}</div>
-                    <div className="text-[10px] text-gray-300 mb-1">{location.region}</div>
-                    <div className={`text-[10px] flex items-center gap-1.5 ${
-                      location.status === 'Ready' ? 'text-green-400' : 'text-yellow-400'
-                    }`}>
-                      <span className={`inline-block w-2 h-2 rounded-full ${
-                        location.status === 'Ready' ? 'bg-green-500' : 'bg-yellow-500'
-                      }`}></span>
-                      {location.status}
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+      {!isCollapsed && (
+        <div className="relative h-80">
+          <LeafletMap 
+            clusters={clusterLocations} 
+            onClusterClick={handleClusterClick}
+          />
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -60,30 +60,26 @@ function ServiceTemplateForm() {
       }
 
       // Create the service template resource
-      const resource = {
-        apiVersion: 'k0rdent.mirantis.com/v1alpha1',
+      const serviceTemplate = {
         kind: 'ServiceTemplate',
         metadata: {
           name: formData.name,
-          namespace: formData.namespace,
-          annotations: {
-            'k0rdent.mirantis.com/description': formData.description
-          }
+          namespace: formData.namespace
         },
         spec: {
           helm: {
             chartSpec: {
               chart: formData.chart,
-              version: formData.chartVersion,
+              interval: '5m',
+              reconcileStrategy: 'ChartVersion',
               sourceRef: {
                 kind: 'HelmRepository',
                 name: formData.helmRepo
               },
-              interval: '10m0s',
-              reconcileStrategy: 'ChartVersion'
+              version: formData.chartVersion
             }
           },
-          k8sConstraint: formData.k8sConstraint
+          description: formData.description || `Service template for ${formData.name}`
         }
       };
 
@@ -93,7 +89,7 @@ function ServiceTemplateForm() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ resource, namespace: formData.namespace })
+        body: JSON.stringify({ resource: serviceTemplate, namespace: formData.namespace })
       });
 
       if (!response.ok) {

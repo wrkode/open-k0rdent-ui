@@ -468,7 +468,6 @@ export default function CreateClusterPage() {
       
       // Create cluster deployment resource
       const clusterDeployment = {
-        apiVersion: 'k0rdent.mirantis.com/v1alpha1',
         kind: 'ClusterDeployment',
         metadata: {
           name: formData.name,
@@ -798,15 +797,11 @@ export default function CreateClusterPage() {
                         className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                         required
                       >
-                        <option value="">Select a region</option>
-                        <option value="us-east-1">US East (N. Virginia)</option>
-                        <option value="us-east-2">US East (Ohio)</option>
-                        <option value="us-west-1">US West (N. California)</option>
-                        <option value="us-west-2">US West (Oregon)</option>
-                        <option value="eu-west-1">EU (Ireland)</option>
-                        <option value="eu-central-1">EU (Frankfurt)</option>
-                        <option value="ap-northeast-1">Asia Pacific (Tokyo)</option>
-                        <option value="ap-southeast-1">Asia Pacific (Singapore)</option>
+                        {ProviderUtils.getRegionOptions('aws').map((region) => (
+                          <option key={region.value} value={region.value}>
+                            {region.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     

@@ -322,8 +322,7 @@ export default function AddonsPage() {
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold">k0rdent Addons Catalog</h1>
-          <p className="text-gray-600 dark:text-gray-400">Browse and install addons from the k0rdent catalog</p>
+          <h1 className="text-2xl font-bold">Addons Catalog</h1>
         </div>
         <div className="flex gap-3">
           <Button

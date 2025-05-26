@@ -76,34 +76,31 @@ export default function CreateClusterTemplatePage() {
         throw new Error('Template name and chart are required');
       }
 
-      // Create the cluster template resource
-      const resource = {
-        apiVersion: 'k0rdent.mirantis.com/v1alpha1',
+      // Create cluster template resource
+      const clusterTemplate = {
         kind: 'ClusterTemplate',
         metadata: {
           name: formData.name,
-          namespace: formData.namespace,
-          annotations: {
-            'k0rdent.mirantis.com/description': formData.description
-          }
+          namespace: formData.namespace
         },
         spec: {
           helm: {
             chartSpec: {
               chart: formData.chart,
-              version: formData.chartVersion,
+              interval: '5m',
+              reconcileStrategy: 'ChartVersion',
               sourceRef: {
                 kind: 'HelmRepository',
                 name: formData.helmRepo
               },
-              interval: '10m0s',
-              reconcileStrategy: 'ChartVersion'
+              version: formData.chartVersion
             }
-          }
+          },
+          description: formData.description || `Template for ${formData.provider} clusters`
         }
       };
 
-      console.log('Creating cluster template with:', JSON.stringify(resource, null, 2));
+      console.log('Creating cluster template with:', JSON.stringify(clusterTemplate, null, 2));
 
       // Submit the request to create the template
       const response = await fetch('/api/clustertemplates', {
@@ -111,7 +108,7 @@ export default function CreateClusterTemplatePage() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ resource, namespace: formData.namespace })
+        body: JSON.stringify({ resource: clusterTemplate, namespace: formData.namespace })
       });
 
       if (!response.ok) {

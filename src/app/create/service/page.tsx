@@ -234,9 +234,8 @@ function ServiceForm() {
         }
       }
       
-      // Create the multi-cluster service resource
+      // Create the resource
       const resource = {
-        apiVersion: 'k0rdent.mirantis.com/v1alpha1',
         kind: 'MultiClusterService',
         metadata: {
           name: formData.name
@@ -252,7 +251,7 @@ function ServiceForm() {
               template: svc.template,
               ...(svc.values ? { values: svc.values } : {})
             })),
-            priority: formData.priority,
+            priority: Number(formData.priority),
             syncMode: formData.syncMode,
             stopOnConflict: formData.stopOnConflict
           }

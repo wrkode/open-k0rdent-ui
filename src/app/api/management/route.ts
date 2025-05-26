@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { K0RDENT_GROUP, K0RDENT_VERSION, K0RDENT_PLURAL } from '@/lib/k8s-client';
+import { K0RDENT_GROUP, K0RDENT_VERSION, K0RDENT_PLURAL, detectK0rdentApiVersion } from '@/lib/k8s-client';
 import axios from 'axios';
 import fs from 'fs';
 import https from 'https';
@@ -44,8 +44,17 @@ export async function GET(request: NextRequest) {
     // The management CRD name is typically 'kcm'
     const managementName = 'kcm';
     
-    // API endpoint path
-    const apiURL = '/apis/k0rdent.mirantis.com/v1alpha1/managements/kcm';
+    // Extract token from authorization header if present
+    const authHeader = request.headers.get('authorization');
+    const token = authHeader?.startsWith('Bearer ') 
+      ? authHeader.slice(7) 
+      : null;
+    
+    // Detect the correct API version
+    const apiVersion = await detectK0rdentApiVersion(token || undefined);
+    
+    // API endpoint path with dynamic version
+    const apiURL = `/apis/${K0RDENT_GROUP}/${apiVersion}/managements/kcm`;
     
     // Check for in-cluster environment first
     const isInCluster = typeof window === 'undefined' && 
@@ -92,12 +101,6 @@ export async function GET(request: NextRequest) {
         }
       }
     }
-    
-    // Extract token from authorization header if present
-    const authHeader = request.headers.get('authorization');
-    const token = authHeader?.startsWith('Bearer ') 
-      ? authHeader.slice(7) 
-      : null;
     
     // If managementData is not yet set and a token is provided, try to use it directly with the K8s API
     if (!managementData && token && process.env.K8S_API_URL) {

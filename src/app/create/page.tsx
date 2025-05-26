@@ -42,14 +42,12 @@ export default function CreateResource() {
 
       // Create the resource object
       const resource = {
-        apiVersion: 'k0rdent.mirantis.com/v1alpha1',
-        kind: 'Cluster',
+        kind: 'ClusterDeployment',
         metadata: {
           name: data.name,
           namespace: data.namespace,
-          creationTimestamp: new Date().toISOString(),
         },
-        spec,
+        spec: JSON.parse(data.spec),
       };
 
       // Send the request to create the resource

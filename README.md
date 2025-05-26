@@ -10,11 +10,21 @@ A web-based user interface for managing Kubernetes clusters using k0rdent. This 
 
 - **Dashboard**: Overview of your k0rdent resources and clusters
 - **Cluster Management**: Create, adopt, view, and manage Kubernetes clusters
+- **Cluster Map**: Interactive world map showing global cluster locations with real-time status indicators
 - **Service Management**: Deploy and manage services across your clusters
 - **Template Management**: Create and manage cluster & service templates
 - **Credential Management**: View credentials
 - **Terminal Access**: Built-in terminal for executing kubectl commands
 - **Authentication**: Basic authentication to protect access to the UI
+
+## Experimental Features
+
+⚠️ **Note**: The following features are currently experimental and under active development:
+
+- **User Management**: User management functionality is currently experimental and operates on mock data only. This feature is not yet connected to real Kubernetes user management systems.
+- **Addon Catalog**: The addon catalog feature is experimental. While functional, it may undergo significant changes in future releases.
+
+These experimental features are included to demonstrate planned functionality and gather feedback. They should not be relied upon for production use cases.
 
 ## Architecture
 
