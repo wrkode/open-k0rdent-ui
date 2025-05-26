@@ -7,20 +7,9 @@ import { useAuth } from '@/lib/auth-context';
 import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
-import { 
-  Plus, 
-  Edit, 
-  Trash2, 
-  UserCheck, 
-  UserX, 
-  RefreshCw,
-  Crown,
-  User as UserIcon,
-  Mail,
-  Calendar,
-  Clock
-} from 'lucide-react';
-import { UserCreateModal, UserEditModal, DeleteConfirmModal } from '../../components/users';
+import DeleteModal from '@/components/ui/DeleteModal';
+import { UserCreateModal, UserEditModal } from '@/components/users';
+import { Edit, Trash2, RefreshCw, Plus, User as UserIcon, Mail, Shield, CheckCircle, XCircle } from 'lucide-react';
 
 export default function UsersPage() {
   const { username: currentUsername } = useAuth();
@@ -162,7 +151,7 @@ export default function UsersPage() {
         <div className="flex items-center gap-1">
           {user.role === 'admin' ? (
             <>
-              <Crown className="w-4 h-4 text-yellow-500" />
+              <Shield className="w-4 h-4 text-yellow-500" />
               <span className="text-sm font-medium text-yellow-600 dark:text-yellow-400">Admin</span>
             </>
           ) : (
@@ -192,7 +181,7 @@ export default function UsersPage() {
       key: 'created',
       cell: (user) => (
         <div className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
-          <Calendar className="w-3 h-3" />
+          <Shield className="w-3 h-3" />
           {formatDate(user.createdAt)}
         </div>
       )
@@ -204,7 +193,7 @@ export default function UsersPage() {
         <div className="text-sm text-gray-500 dark:text-gray-400">
           {user.lastLogin ? (
             <div className="flex items-center gap-1">
-              <Clock className="w-3 h-3" />
+              <Shield className="w-3 h-3" />
               {formatDateTime(user.lastLogin)}
             </div>
           ) : (
@@ -220,7 +209,7 @@ export default function UsersPage() {
       cell: (user) => (
         <div className="flex justify-end space-x-2">
           <IconButton
-            icon={user.status === 'active' ? <UserX className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
+            icon={user.status === 'active' ? <XCircle className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
             label={user.status === 'active' ? 'Deactivate user' : 'Activate user'}
             tooltip={user.status === 'active' ? 'Deactivate' : 'Activate'}
             variant={user.status === 'active' ? 'secondary' : 'success'}
@@ -329,11 +318,17 @@ export default function UsersPage() {
       )}
 
       {deletingUser && (
-        <DeleteConfirmModal
-          user={deletingUser}
+        <DeleteModal
+          isOpen={true}
           onClose={() => setDeletingUser(null)}
           onConfirm={handleDeleteUser}
           isProcessing={processingUserId === deletingUser.id}
+          title="Delete User"
+          resourceName={deletingUser.username}
+          resourceType="User"
+          description={`Are you sure you want to delete the user <strong>${deletingUser.username}</strong>?<br><br>This action cannot be undone. The user will lose access to the system immediately.`}
+          warning={deletingUser.role === 'admin' ? 'This user has admin privileges. Make sure there are other admin users available.' : undefined}
+          warningType="warning"
         />
       )}
     </div>

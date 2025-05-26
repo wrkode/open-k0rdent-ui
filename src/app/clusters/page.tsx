@@ -8,9 +8,9 @@ import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
 import Select from '@/components/ui/Select';
+import DeleteModal from '@/components/ui/DeleteModal';
 import { Eye, Edit, Trash2, RefreshCw, Plus, ExternalLink, Calendar, MapPin, Server, AlertCircle, CheckCircle, Clock, Activity } from 'lucide-react';
 import ProviderIcon from '@/components/clusters/ProviderIcon';
-import { DeleteClusterModal } from '@/components/clusters';
 
 export default function ClusterDashboard() {
   const [clusters, setClusters] = useState<ClusterDeployment[]>([]);
@@ -399,11 +399,15 @@ export default function ClusterDashboard() {
 
       {/* Delete Confirmation Modal */}
       {deleteModalOpen && (
-        <DeleteClusterModal
-          clusterName={clusterToDelete || ''}
+        <DeleteModal
+          isOpen={deleteModalOpen}
           onClose={cancelDeleteCluster}
           onConfirm={confirmDeleteCluster}
           isProcessing={isDeleting}
+          title="Delete Cluster"
+          resourceName={clusterToDelete || ''}
+          resourceType="Cluster"
+          warning="This will permanently delete all cluster resources and cannot be reversed."
           error={deleteError}
         />
       )}

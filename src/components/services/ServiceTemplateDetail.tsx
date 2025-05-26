@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ServiceTemplate } from '@/lib/k8s-client';
 import BackLink from '@/components/ui/BackLink';
 import Button from '@/components/ui/Button';
+import DeleteModal from '@/components/ui/DeleteModal';
 
 interface ServiceTemplateDetailProps {
   name: string;
@@ -16,6 +17,9 @@ export default function ServiceTemplateDetail({ name }: ServiceTemplateDetailPro
   const [template, setTemplate] = useState<ServiceTemplate | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchTemplateDetails = async () => {
@@ -36,10 +40,14 @@ export default function ServiceTemplateDetail({ name }: ServiceTemplateDetailPro
     fetchTemplateDetails();
   }, [name]);
 
-  const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this service template? This action cannot be undone.')) {
-      return;
-    }
+  const handleDeleteClick = () => {
+    setDeleteModalOpen(true);
+    setDeleteError(null);
+  };
+
+  const handleDeleteConfirm = async () => {
+    setIsDeleting(true);
+    setDeleteError(null);
 
     try {
       const response = await fetch(`/api/servicetemplates/${name}`, {
@@ -50,11 +58,17 @@ export default function ServiceTemplateDetail({ name }: ServiceTemplateDetailPro
         throw new Error('Failed to delete service template');
       }
 
-      alert('Service template deleted successfully');
       router.push('/servicetemplates');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setDeleteError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setIsDeleting(false);
     }
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteModalOpen(false);
+    setDeleteError(null);
   };
 
   if (loading) {
@@ -116,7 +130,7 @@ export default function ServiceTemplateDetail({ name }: ServiceTemplateDetailPro
           </Button>
           <Button
             variant="danger"
-            onClick={handleDelete}
+            onClick={handleDeleteClick}
           >
             Delete Template
           </Button>
@@ -257,6 +271,21 @@ export default function ServiceTemplateDetail({ name }: ServiceTemplateDetailPro
             </div>
           </div>
         </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteModalOpen && (
+        <DeleteModal
+          isOpen={deleteModalOpen}
+          onClose={handleDeleteCancel}
+          onConfirm={handleDeleteConfirm}
+          isProcessing={isDeleting}
+          title="Delete Service Template"
+          resourceName={template?.metadata.name || name}
+          resourceType="Service Template"
+          warning="This action cannot be undone. Any services using this template may be affected."
+          error={deleteError}
+        />
       )}
     </div>
   );

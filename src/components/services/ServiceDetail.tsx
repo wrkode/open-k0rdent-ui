@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { MultiClusterService, ClusterDeployment } from '@/lib/k8s-client';
 import BackLink from '@/components/ui/BackLink';
 import Button from '@/components/ui/Button';
+import DeleteModal from '@/components/ui/DeleteModal';
+import { ChevronDown, ChevronRight, CheckCircle, XCircle, Clock, AlertCircle } from 'lucide-react';
 
 interface ServiceDetailProps {
   name: string;
@@ -19,6 +21,9 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
   const [clusters, setClusters] = useState<ClusterDeployment[]>([]);
   const [matchingClusters, setMatchingClusters] = useState<ClusterDeployment[]>([]);
   const [expandedClusters, setExpandedClusters] = useState<Record<string, boolean>>({});
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -64,10 +69,14 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
     fetchData();
   }, [name]);
 
-  const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this service? This action cannot be undone.')) {
-      return;
-    }
+  const handleDeleteClick = () => {
+    setDeleteModalOpen(true);
+    setDeleteError(null);
+  };
+
+  const handleDeleteConfirm = async () => {
+    setIsDeleting(true);
+    setDeleteError(null);
 
     try {
       const response = await fetch(`/api/services/${name}`, {
@@ -78,11 +87,17 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
         throw new Error('Failed to delete service');
       }
 
-      alert('Service deleted successfully');
       router.push('/services');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setDeleteError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setIsDeleting(false);
     }
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteModalOpen(false);
+    setDeleteError(null);
   };
 
   const toggleClusterExpanded = (clusterName: string) => {
@@ -188,7 +203,7 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
         <div className="flex space-x-3">
           <Button
             variant="danger"
-            onClick={handleDelete}
+            onClick={handleDeleteClick}
           >
             Delete Service
           </Button>
@@ -578,6 +593,21 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteModalOpen && (
+        <DeleteModal
+          isOpen={deleteModalOpen}
+          onClose={handleDeleteCancel}
+          onConfirm={handleDeleteConfirm}
+          isProcessing={isDeleting}
+          title="Delete Service"
+          resourceName={service?.metadata.name || name}
+          resourceType="Multi-Cluster Service"
+          warning="This will remove the service from all target clusters and cannot be undone."
+          error={deleteError}
+        />
       )}
     </div>
   );

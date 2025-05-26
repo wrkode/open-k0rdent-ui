@@ -639,6 +639,12 @@ export async function getClusterTemplate(name: string, namespace = 'default', to
   return k8sRequest('get', url, undefined, token);
 }
 
+export async function deleteClusterTemplate(name: string, namespace = 'default', token?: string): Promise<any> {
+  const apiVersion = await detectK0rdentApiVersion(token);
+  const url = `/apis/${K0RDENT_GROUP}/${apiVersion}/namespaces/${namespace}/${CLUSTER_TEMPLATE_PLURAL}/${name}`;
+  return k8sRequest('DELETE', url, undefined, token);
+}
+
 export async function getCredential(name: string, namespace = 'default', token?: string): Promise<K0rdentResource> {
   const apiVersion = await detectK0rdentApiVersion(token);
   const url = `/apis/${K0RDENT_GROUP}/${apiVersion}/namespaces/${namespace}/${CREDENTIAL_PLURAL}/${name}`;

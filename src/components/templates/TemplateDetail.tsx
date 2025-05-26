@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ClusterTemplate } from '@/lib/k8s-client';
 import BackLink from '@/components/ui/BackLink';
 import Button from '@/components/ui/Button';
+import DeleteModal from '@/components/ui/DeleteModal';
 
 interface TemplateDetailProps {
   name: string;
@@ -16,6 +17,9 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
   const [template, setTemplate] = useState<ClusterTemplate | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchTemplateDetails = async () => {
@@ -35,6 +39,37 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
 
     fetchTemplateDetails();
   }, [name]);
+
+  const handleDeleteClick = () => {
+    setDeleteModalOpen(true);
+    setDeleteError(null);
+  };
+
+  const handleDeleteConfirm = async () => {
+    setIsDeleting(true);
+    setDeleteError(null);
+
+    try {
+      const response = await fetch(`/api/clustertemplates/${name}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete cluster template');
+      }
+
+      router.push('/clustertemplates');
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteModalOpen(false);
+    setDeleteError(null);
+  };
 
   if (loading) {
     return (
@@ -92,6 +127,12 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
             variant="primary"
           >
             Create Cluster
+          </Button>
+          <Button
+            variant="danger"
+            onClick={handleDeleteClick}
+          >
+            Delete Template
           </Button>
         </div>
       </div>
@@ -224,6 +265,21 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteModalOpen && (
+        <DeleteModal
+          isOpen={deleteModalOpen}
+          onClose={handleDeleteCancel}
+          onConfirm={handleDeleteConfirm}
+          isProcessing={isDeleting}
+          title="Delete Cluster Template"
+          resourceName={template.metadata.name}
+          resourceType="Cluster Template"
+          warning="This action cannot be undone. Any clusters using this template may be affected."
+          error={deleteError}
+        />
       )}
     </div>
   );

@@ -6,13 +6,18 @@ import { ClusterTemplate } from '@/lib/k8s-client';
 import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
-import { Eye, Plus, RefreshCw } from 'lucide-react';
+import DeleteModal from '@/components/ui/DeleteModal';
+import { Eye, Plus, RefreshCw, Trash2 } from 'lucide-react';
 
 export default function ClusterTemplatesPage() {
   const [templates, setTemplates] = useState<ClusterTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [templateToDelete, setTemplateToDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const fetchTemplates = async () => {
     try {
@@ -41,6 +46,49 @@ export default function ClusterTemplatesPage() {
     setRefreshing(true);
     setError(null);
     fetchTemplates();
+  };
+
+  const handleDeleteTemplate = (templateName: string) => {
+    setTemplateToDelete(templateName);
+    setDeleteModalOpen(true);
+    setDeleteError(null);
+  };
+
+  const confirmDeleteTemplate = async () => {
+    if (!templateToDelete) return;
+    
+    setIsDeleting(true);
+    setDeleteError(null);
+    
+    try {
+      const response = await fetch(`/api/clustertemplates/${templateToDelete}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to delete cluster template');
+      }
+
+      // Remove the template from the list
+      setTemplates(prevTemplates => 
+        prevTemplates.filter(template => template.metadata.name !== templateToDelete)
+      );
+      
+      // Close the modal
+      setDeleteModalOpen(false);
+      setTemplateToDelete(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const cancelDeleteTemplate = () => {
+    setDeleteModalOpen(false);
+    setTemplateToDelete(null);
+    setDeleteError(null);
   };
 
   // Define columns for the DataTable
@@ -178,6 +226,21 @@ export default function ClusterTemplatesPage() {
         }}
         className="shadow-md"
       />
+
+      {/* Delete Confirmation Modal */}
+      {deleteModalOpen && (
+        <DeleteModal
+          isOpen={deleteModalOpen}
+          onClose={cancelDeleteTemplate}
+          onConfirm={confirmDeleteTemplate}
+          isProcessing={isDeleting}
+          title="Delete Cluster Template"
+          resourceName={templateToDelete || ''}
+          resourceType="Cluster Template"
+          warning="This action cannot be undone. Any clusters using this template may be affected."
+          error={deleteError}
+        />
+      )}
     </div>
   );
 } 
