@@ -149,11 +149,6 @@ export default function ClusterMap({ clusters }: Props) {
     setClusterLocations(locations);
   }, [clusters]);
   
-  const handleClusterClick = (clusterName: string) => {
-    // Navigate to cluster details
-    window.location.href = `/clusters/${clusterName}`;
-  };
-  
   return (
     <div className="bg-white rounded-lg shadow overflow-hidden">
       <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
@@ -173,8 +168,7 @@ export default function ClusterMap({ clusters }: Props) {
       {!isCollapsed && (
         <div className="relative h-80">
           <LeafletMap 
-            clusters={clusterLocations} 
-            onClusterClick={handleClusterClick}
+            clusters={clusterLocations}
           />
         </div>
       )}
