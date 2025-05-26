@@ -326,7 +326,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <ActionCard
             title="Create Cluster"
-            href="/clusters/create"
+            href="/create/cluster"
             gradientFrom="blue-50"
             gradientTo="blue-100"
             borderColor="blue-200"
@@ -344,7 +344,7 @@ export default function Dashboard() {
           />
           <ActionCard
             title="Services"
-            href="/services/create"
+            href="/services"
             gradientFrom="purple-50"
             gradientTo="purple-100"
             borderColor="purple-200"
@@ -353,7 +353,7 @@ export default function Dashboard() {
           />
           <ActionCard
             title="Service Templates"
-            href="/create/servicetemplate"
+            href="/servicetemplates"
             gradientFrom="pink-50"
             gradientTo="pink-100"
             borderColor="pink-200"

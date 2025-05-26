@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ClusterDeployment } from '@/lib/k8s-client';
@@ -8,8 +8,9 @@ import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
 import Select from '@/components/ui/Select';
-import { Eye, Edit, Trash2, RefreshCw, Plus } from 'lucide-react';
+import { Eye, Edit, Trash2, RefreshCw, Plus, ExternalLink, Calendar, MapPin, Server, AlertCircle, CheckCircle, Clock, Activity } from 'lucide-react';
 import ProviderIcon from '@/components/clusters/ProviderIcon';
+import { DeleteClusterModal } from '@/components/clusters';
 
 export default function ClusterDashboard() {
   const [clusters, setClusters] = useState<ClusterDeployment[]>([]);
@@ -353,7 +354,7 @@ export default function ClusterDashboard() {
           </Button>
           <Button
             variant="primary"
-            href="/clusters/create"
+            href="/create/cluster"
             leftIcon={<Plus className="h-4 w-4" />}
           >
             Create Cluster
@@ -390,7 +391,7 @@ export default function ClusterDashboard() {
           emptyState={{
             title: "No managed clusters found",
             description: "Get started by creating your first cluster",
-            actionLink: "/clusters/create",
+            actionLink: "/create/cluster",
             actionText: "Create your first cluster"
           }}
         />
@@ -398,39 +399,13 @@ export default function ClusterDashboard() {
 
       {/* Delete Confirmation Modal */}
       {deleteModalOpen && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 dark:bg-black dark:bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg p-6 shadow-xl max-w-md w-full">
-            <h2 className="text-xl font-bold mb-4">Confirm Deletion</h2>
-            <p className="mb-6">
-              Are you sure you want to delete the cluster <span className="font-semibold">{clusterToDelete}</span>?
-              This action cannot be undone.
-            </p>
-            
-            {deleteError && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
-                <p className="text-red-600 text-sm">{deleteError}</p>
-              </div>
-            )}
-            
-            <div className="flex justify-end space-x-3">
-              <Button
-                variant="secondary"
-                onClick={cancelDeleteCluster}
-                disabled={isDeleting}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                onClick={confirmDeleteCluster}
-                disabled={isDeleting}
-                isLoading={isDeleting}
-              >
-                {isDeleting ? 'Deleting...' : 'Delete Cluster'}
-              </Button>
-            </div>
-          </div>
-        </div>
+        <DeleteClusterModal
+          clusterName={clusterToDelete || ''}
+          onClose={cancelDeleteCluster}
+          onConfirm={confirmDeleteCluster}
+          isProcessing={isDeleting}
+          error={deleteError}
+        />
       )}
     </div>
   );
