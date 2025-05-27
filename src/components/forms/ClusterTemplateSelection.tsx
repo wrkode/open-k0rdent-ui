@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ClusterTemplate } from '@/lib/k8s-client';
 import { isAdoptedTemplate, isHostedControlPlaneTemplate } from '@/lib/provider-utils';
 import Image from 'next/image';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 
 // Helper function to get provider name from template
 const getProviderFromTemplate = (template: ClusterTemplate): string => {
@@ -45,13 +46,34 @@ const shouldFilterTemplate = (template: ClusterTemplate): boolean => {
   );
 };
 
-// Helper function to categorize templates
-const getTemplateCategory = (template: ClusterTemplate): string => {
+// Helper function to get template type and description
+const getTemplateInfo = (template: ClusterTemplate) => {
   const name = template.metadata.name;
-  if (isHostedControlPlaneTemplate(name)) return 'Hosted Control Plane';
-  if (isAdoptedTemplate(name)) return 'Adopt Existing Cluster';
-  if (name.includes('eks-') || name.includes('aks-') || name.includes('gke-')) return 'Managed Service';
-  return 'Standard Control Plane';
+  
+  if (isHostedControlPlaneTemplate(name)) {
+    return {
+      type: 'Hosted Control Plane',
+      description: 'Control plane runs in management cluster',
+      badge: 'HCP',
+      badgeColor: 'bg-purple-100 text-purple-800'
+    };
+  }
+  
+  if (name.includes('eks-') || name.includes('aks-') || name.includes('gke-')) {
+    return {
+      type: 'Managed Service',
+      description: 'Cloud provider managed Kubernetes',
+      badge: 'Managed',
+      badgeColor: 'bg-green-100 text-green-800'
+    };
+  }
+  
+  return {
+    type: 'Standard Control Plane',
+    description: 'Self-managed control plane nodes',
+    badge: 'Standard',
+    badgeColor: 'bg-blue-100 text-blue-800'
+  };
 };
 
 interface ClusterTemplateSelectionProps {
@@ -77,8 +99,8 @@ const ClusterTemplateSelection: React.FC<ClusterTemplateSelectionProps> = ({
   selectedTemplate,
   onChange,
 }) => {
-  const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
+  const [expandedProviders, setExpandedProviders] = useState<Set<string>>(new Set());
 
   // Effect to detect dark mode from document
   React.useEffect(() => {
@@ -105,21 +127,20 @@ const ClusterTemplateSelection: React.FC<ClusterTemplateSelectionProps> = ({
     return isDarkMode ? iconSet.dark : iconSet.light;
   };
 
-  // Debug log the templates
-  React.useEffect(() => {
-    console.log('All templates:', templates);
-    // Log templates by name to check for openstack
-    console.log('Template names:', templates.map(t => t.metadata.name));
-    // Check templates validity status
-    console.log('Templates validity:', templates.map(t => ({ 
-      name: t.metadata.name, 
-      valid: t.status?.valid 
-    })));
-  }, [templates]);
+  // Toggle provider expansion
+  const toggleProvider = (provider: string) => {
+    const newExpanded = new Set(expandedProviders);
+    if (newExpanded.has(provider)) {
+      newExpanded.delete(provider);
+    } else {
+      newExpanded.add(provider);
+    }
+    setExpandedProviders(newExpanded);
+  };
 
-  // Filter out adopted templates and organize remaining by category and provider
-  const categorizedTemplates = useMemo(() => {
-    const categories: Record<string, Record<string, ClusterTemplate[]>> = {};
+  // Organize templates by provider with all their variants
+  const templatesByProvider = useMemo(() => {
+    const providers: Record<string, ClusterTemplate[]> = {};
     
     templates.forEach(template => {
       // Skip adoption templates entirely
@@ -127,124 +148,166 @@ const ClusterTemplateSelection: React.FC<ClusterTemplateSelectionProps> = ({
         return;
       }
       
-      // Skip hosted control plane templates for Docker, GCP, and VMware
+      // Skip filtered hosted control plane templates
       if (shouldFilterTemplate(template)) {
         return;
       }
       
-      const category = getTemplateCategory(template);
       const provider = getProviderFromTemplate(template);
       
-      // Debug for OpenStack specifically
-      if (template.metadata.name.includes('openstack')) {
-        console.log('Found OpenStack template:', {
-          name: template.metadata.name,
-          category,
-          provider,
-          valid: template.status?.valid
-        });
+      if (!providers[provider]) {
+        providers[provider] = [];
       }
       
-      if (!categories[category]) {
-        categories[category] = {};
-      }
-      
-      if (!categories[category][provider]) {
-        categories[category][provider] = [];
-      }
-      
-      categories[category][provider].push(template);
+      providers[provider].push(template);
     });
     
-    // Log the categories and providers after processing
-    console.log('Categories after processing:', Object.keys(categories));
-    Object.entries(categories).forEach(([category, providers]) => {
-      console.log(`Category ${category} has providers:`, Object.keys(providers));
+    // Sort templates within each provider by type and version
+    Object.keys(providers).forEach(provider => {
+      providers[provider].sort((a, b) => {
+        // First sort by type (hosted, managed, standard)
+        const aInfo = getTemplateInfo(a);
+        const bInfo = getTemplateInfo(b);
+        
+        if (aInfo.type !== bInfo.type) {
+          const typeOrder = ['Hosted Control Plane', 'Managed Service', 'Standard Control Plane'];
+          return typeOrder.indexOf(aInfo.type) - typeOrder.indexOf(bInfo.type);
+        }
+        
+        // Then sort by version (newest first)
+        const aVersion = getTemplateVersion(a);
+        const bVersion = getTemplateVersion(b);
+        return bVersion.localeCompare(aVersion);
+      });
     });
     
-    return categories;
+    return providers;
   }, [templates]);
 
-  // Get unique categories
-  const categories = useMemo(() => {
-    return Object.keys(categorizedTemplates).sort();
-  }, [categorizedTemplates]);
-
-  // Initialize selected category if not set
+  // Auto-expand provider if a template from it is selected
   React.useEffect(() => {
-    if (!selectedCategory && categories.length > 0) {
-      setSelectedCategory(categories[0]);
+    if (selectedTemplate) {
+      const selectedProvider = Object.entries(templatesByProvider).find(([_, templates]) =>
+        templates.some(t => t.metadata.name === selectedTemplate)
+      )?.[0];
+      
+      if (selectedProvider && !expandedProviders.has(selectedProvider)) {
+        setExpandedProviders(prev => new Set([...prev, selectedProvider]));
+      }
     }
-  }, [categories, selectedCategory]);
-
-  // Get providers for the selected category
-  const providersInCategory = useMemo(() => {
-    if (!selectedCategory || !categorizedTemplates[selectedCategory]) return {};
-    return categorizedTemplates[selectedCategory];
-  }, [selectedCategory, categorizedTemplates]);
+  }, [selectedTemplate, templatesByProvider, expandedProviders]);
 
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
+      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
         Cluster Template*
       </label>
       
-      {/* Category Selection Tabs */}
-      <div className="flex border-b border-gray-200 mb-6">
-        {categories.map(category => (
-          <button
-            key={category}
-            type="button"
-            className={`px-4 py-2 text-sm font-medium ${
-              selectedCategory === category
-                ? 'text-blue-600 border-b-2 border-blue-600'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
-            onClick={() => setSelectedCategory(category)}
-          >
-            {category}
-          </button>
-        ))}
-      </div>
-      
-      {/* Template Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        {Object.entries(providersInCategory).flatMap(([provider, providerTemplates]) =>
-          providerTemplates.map(template => {
-            const isSelected = template.metadata.name === selectedTemplate;
-            const version = getTemplateVersion(template);
-            
-            return (
-              <div
-                key={template.metadata.name}
-                onClick={() => onChange(template.metadata.name)}
-                className={`border border-gray-200 rounded p-4 flex flex-col items-center h-24 cursor-pointer hover:border-gray-300 ${
-                  isSelected ? 'border-blue-500 ring-1 ring-blue-500' : ''
-                }`}
+      <div className="space-y-3">
+        {Object.entries(templatesByProvider).map(([provider, providerTemplates]) => {
+          const isExpanded = expandedProviders.has(provider);
+          const hasSelectedTemplate = providerTemplates.some(t => t.metadata.name === selectedTemplate);
+          
+          return (
+            <div key={provider} className={`border rounded-lg bg-white dark:bg-gray-800 transition-all ${
+              hasSelectedTemplate ? 'border-blue-300 dark:border-blue-600' : 'border-gray-200 dark:border-gray-700'
+            }`}>
+              {/* Provider Header - Clickable */}
+              <button
+                type="button"
+                onClick={() => toggleProvider(provider)}
+                className="w-full flex items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors rounded-lg"
               >
-                <div className="h-10 w-32 relative flex items-center justify-center">
-                  <Image
-                    src={getIconSrc(provider)}
-                    alt={provider}
-                    fill
-                    sizes="128px"
-                    className="object-contain"
-                    style={{ objectPosition: 'center' }}
-                  />
-                </div>
-                {version && (
-                  <div className="mt-2 text-xs font-bold text-gray-400">
-                    v{version}
+                <div className="flex items-center gap-3">
+                  <div className="h-6 w-12 relative flex items-center justify-center">
+                    <Image
+                      src={getIconSrc(provider)}
+                      alt={provider}
+                      fill
+                      sizes="48px"
+                      className="object-contain"
+                    />
                   </div>
-                )}
-              </div>
-            );
-          })
-        )}
+                  <div className="text-left">
+                    <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">{provider}</h3>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      {providerTemplates.length} template{providerTemplates.length !== 1 ? 's' : ''} available
+                    </p>
+                  </div>
+                  {hasSelectedTemplate && (
+                    <span className="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                      Selected
+                    </span>
+                  )}
+                </div>
+                
+                <div className="flex items-center">
+                  {isExpanded ? (
+                    <ChevronDown className="h-5 w-5 text-gray-400" />
+                  ) : (
+                    <ChevronRight className="h-5 w-5 text-gray-400" />
+                  )}
+                </div>
+              </button>
+              
+              {/* Template Options - Collapsible */}
+              {isExpanded && (
+                <div className="px-4 pb-4">
+                  <div className="border-t border-gray-100 dark:border-gray-700 pt-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {providerTemplates.map(template => {
+                        const isSelected = template.metadata.name === selectedTemplate;
+                        const version = getTemplateVersion(template);
+                        const templateInfo = getTemplateInfo(template);
+                        
+                        return (
+                          <div
+                            key={template.metadata.name}
+                            onClick={() => onChange(template.metadata.name)}
+                            className={`border rounded-lg p-3 cursor-pointer transition-all hover:shadow-md ${
+                              isSelected 
+                                ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 ring-1 ring-blue-500' 
+                                : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between mb-2">
+                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${templateInfo.badgeColor}`}>
+                                {templateInfo.badge}
+                              </span>
+                              {version && (
+                                <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">
+                                  v{version}
+                                </span>
+                              )}
+                            </div>
+                            
+                            <h4 className="font-medium text-gray-900 dark:text-gray-100 mb-1 text-sm">
+                              {templateInfo.type}
+                            </h4>
+                            
+                            <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">
+                              {templateInfo.description}
+                            </p>
+                            
+                            {template.status?.description && (
+                              <p className="text-xs text-gray-500 dark:text-gray-500">
+                                {template.status.description}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
       
       {!selectedTemplate && (
-        <p className="text-sm text-red-600 mt-2">Please select a template</p>
+        <p className="text-sm text-red-600 mt-3">Please select a template</p>
       )}
     </div>
   );
