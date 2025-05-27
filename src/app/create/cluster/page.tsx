@@ -116,12 +116,11 @@ export default function CreateClusterPage() {
         if (isHCP) {
           const templateName = template.metadata.name;
           if (
-            templateName.includes('azure-') || 
             templateName.includes('docker-') || 
             templateName.includes('gcp-') || 
             templateName.includes('vsphere-')
           ) {
-            setError('Hosted control plane is not yet supported for Azure, Docker, GCP, and VMware providers. Please select a different template.');
+            setError('Hosted control plane is not yet supported for Docker, GCP, and VMware providers. Please select a different template.');
             return;
           }
         }
@@ -359,28 +358,41 @@ export default function CreateClusterPage() {
       if (isHostedControlPlane) {
         const templateName = formData.templateName;
         if (
-          templateName.includes('azure-') || 
           templateName.includes('docker-') || 
           templateName.includes('gcp-') || 
           templateName.includes('vsphere-')
         ) {
-          throw new Error('Hosted control plane is not yet supported for Azure, Docker, GCP, and VMware providers.');
+          throw new Error('Hosted control plane is not yet supported for Docker, GCP, and VMware providers.');
         }
         
-        if (!formData.config.vpcID) {
-          throw new Error('VPC ID is required for hosted control plane');
+        // AWS-specific validation
+        if (templateName.includes('aws-')) {
+          if (!formData.config.vpcID) {
+            throw new Error('VPC ID is required for AWS hosted control plane');
+          }
+          
+          if (!formData.config.managementClusterName) {
+            throw new Error('Management cluster name is required for AWS hosted control plane');
+          }
+          
+          if (subnets.length === 0 || !subnets[0].id || !subnets[0].availabilityZone) {
+            throw new Error('At least one subnet with ID and availability zone is required for AWS hosted control plane');
+          }
+          
+          if (!formData.config.securityGroupIDs || formData.config.securityGroupIDs.length === 0) {
+            throw new Error('At least one security group ID is required for AWS hosted control plane');
+          }
         }
         
-        if (!formData.config.managementClusterName) {
-          throw new Error('Management cluster name is required for hosted control plane');
-        }
-        
-        if (subnets.length === 0 || !subnets[0].id || !subnets[0].availabilityZone) {
-          throw new Error('At least one subnet with ID and availability zone is required');
-        }
-        
-        if (!formData.config.securityGroupIDs || formData.config.securityGroupIDs.length === 0) {
-          throw new Error('At least one security group ID is required');
+        // Azure-specific validation
+        if (templateName.includes('azure-')) {
+          if (!formData.config.subscriptionID) {
+            throw new Error('Subscription ID is required for Azure hosted control plane');
+          }
+          
+          if (!formData.config.location) {
+            throw new Error('Azure location is required for Azure hosted control plane');
+          }
         }
       } else {
         // Validate numeric fields for non-HCP clusters
@@ -747,220 +759,200 @@ export default function CreateClusterPage() {
                     will run in the management cluster while the worker nodes will be deployed in the target environment.
                   </p>
                   
+                  {/* Common hosted control plane fields */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <label htmlFor="config.managementClusterName" className="block text-sm font-medium text-gray-700 mb-1">
-                        Management Cluster Name*
-                      </label>
-                      <input
-                        type="text"
-                        id="config.managementClusterName"
-                        name="config.managementClusterName"
-                        value={formData.config.managementClusterName || ''}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                        required
-                      />
-                      <p className="mt-1 text-xs text-gray-500">
-                        Name of the management cluster where the control plane will run
-                      </p>
-                    </div>
-                    
-                    <div>
-                      <label htmlFor="config.vpcID" className="block text-sm font-medium text-gray-700 mb-1">
-                        VPC ID*
-                      </label>
-                      <input
-                        type="text"
-                        id="config.vpcID"
-                        name="config.vpcID"
-                        value={formData.config.vpcID || ''}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                        required
-                        placeholder="vpc-0a000000000000000"
-                      />
-                      <p className="mt-1 text-xs text-gray-500">
-                        ID of the VPC where the worker nodes will be deployed
-                      </p>
-                    </div>
-                    
-                    <div>
-                      <label htmlFor="config.region" className="block text-sm font-medium text-gray-700 mb-1">
-                        AWS Region*
-                      </label>
-                      <select
-                        id="config.region"
-                        name="config.region"
-                        value={formData.config.region}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                        required
-                      >
-                        {ProviderUtils.getRegionOptions('aws').map((region) => (
-                          <option key={region.value} value={region.value}>
-                            {region.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    
-                    <div>
-                      <label htmlFor="config.instanceType" className="block text-sm font-medium text-gray-700 mb-1">
-                        Worker Instance Type
-                      </label>
-                      <select
-                        id="config.instanceType"
-                        name="config.instanceType"
-                        value={formData.config.instanceType || ''}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                      >
-                        <option value="">Default (t3.medium)</option>
-                        <option value="t3.medium">t3.medium</option>
-                        <option value="t3.large">t3.large</option>
-                        <option value="m5.large">m5.large</option>
-                        <option value="m5.xlarge">m5.xlarge</option>
-                      </select>
-                    </div>
-                  </div>
-                  
-                  {/* Security Group IDs */}
-                  <div>
-                    <label htmlFor="config.securityGroupIDs" className="block text-sm font-medium text-gray-700 mb-1">
-                      Security Group IDs*
-                    </label>
-                    <input
-                      type="text"
-                      id="config.securityGroupIDs"
-                      name="config.securityGroupIDs"
-                      value={formData.config.securityGroupIDs || ''}
-                      onChange={(e) => {
-                        // Split by commas and clean up spaces
-                        const securityGroups = e.target.value.split(',').map(sg => sg.trim()).filter(Boolean);
-                        setFormData({
-                          ...formData,
-                          config: {
-                            ...formData.config,
-                            securityGroupIDs: securityGroups
-                          }
-                        });
-                      }}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                      required
-                      placeholder="sg-0e000000000000000"
-                    />
-                    <p className="mt-1 text-xs text-gray-500">
-                      Comma-separated list of security group IDs for the worker nodes
-                    </p>
-                  </div>
-                  
-                  {/* Subnets */}
-                  <div>
-                    <div className="flex justify-between items-center mb-2">
-                      <label className="block text-sm font-medium text-gray-700">Subnets*</label>
-                      <button
-                        type="button"
-                        onClick={addSubnet}
-                        className="text-sm text-blue-600 hover:text-blue-800"
-                      >
-                        + Add Subnet
-                      </button>
-                    </div>
-                    
-                    {subnets.map((subnet, index) => (
-                      <div key={index} className="mb-4 p-4 border border-gray-200 rounded-md bg-gray-50">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2">
-                          <div>
-                            <label htmlFor={`subnet-${index}-id`} className="block text-sm font-medium text-gray-700 mb-1">
-                              Subnet ID*
-                            </label>
-                            <input
-                              type="text"
-                              id={`subnet-${index}-id`}
-                              value={subnet.id}
-                              onChange={(e) => handleSubnetChange(index, 'id', e.target.value)}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                              required
-                              placeholder="subnet-0aaaaaaaaaaaaaaaa"
-                            />
-                          </div>
-                          
-                          <div>
-                            <label htmlFor={`subnet-${index}-az`} className="block text-sm font-medium text-gray-700 mb-1">
-                              Availability Zone*
-                            </label>
-                            <input
-                              type="text"
-                              id={`subnet-${index}-az`}
-                              value={subnet.availabilityZone}
-                              onChange={(e) => handleSubnetChange(index, 'availabilityZone', e.target.value)}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                              required
-                              placeholder="us-west-1b"
-                            />
-                          </div>
-                        </div>
-                        
-                        <div className="flex items-center justify-between mt-2">
-                          <div className="flex items-center">
-                            <input
-                              type="checkbox"
-                              id={`subnet-${index}-public`}
-                              checked={subnet.isPublic}
-                              onChange={(e) => handleSubnetChange(index, 'isPublic', e.target.checked)}
-                              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                            />
-                            <label htmlFor={`subnet-${index}-public`} className="ml-2 block text-sm text-gray-700">
-                              Is Public Subnet
-                            </label>
-                          </div>
-                          
-                          {subnets.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => removeSubnet(index)}
-                              className="text-sm text-red-600 hover:text-red-800"
-                            >
-                              Remove
-                            </button>
-                          )}
-                        </div>
-                        
-                        {subnet.isPublic && (
-                          <div className="mt-2">
-                            <label htmlFor={`subnet-${index}-natgw`} className="block text-sm font-medium text-gray-700 mb-1">
-                              NAT Gateway ID
-                            </label>
-                            <input
-                              type="text"
-                              id={`subnet-${index}-natgw`}
-                              value={subnet.natGatewayID || ''}
-                              onChange={(e) => handleSubnetChange(index, 'natGatewayID', e.target.value)}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                              placeholder="nat-0aaaaaaaaaaaaaaaa"
-                            />
-                          </div>
-                        )}
-                        
-                        <div className="mt-2">
-                          <label htmlFor={`subnet-${index}-rt`} className="block text-sm font-medium text-gray-700 mb-1">
-                            Route Table ID
-                          </label>
-                          <input
-                            type="text"
-                            id={`subnet-${index}-rt`}
-                            value={subnet.routeTableId || ''}
-                            onChange={(e) => handleSubnetChange(index, 'routeTableId', e.target.value)}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                            placeholder="rtb-0aaaaaaaaaaaaaaaa"
-                          />
-                        </div>
+                    {/* Management Cluster Name - only for AWS */}
+                    {formData.templateName.includes('aws-') && (
+                      <div>
+                        <label htmlFor="config.managementClusterName" className="block text-sm font-medium text-gray-700 mb-1">
+                          Management Cluster Name*
+                        </label>
+                        <input
+                          type="text"
+                          id="config.managementClusterName"
+                          name="config.managementClusterName"
+                          value={formData.config.managementClusterName || ''}
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                          required
+                        />
+                        <p className="mt-1 text-xs text-gray-500">
+                          Name of the management cluster where the control plane will run
+                        </p>
                       </div>
-                    ))}
+                    )}
+                    
+                    {/* VPC ID - only for AWS */}
+                    {formData.templateName.includes('aws-') && (
+                      <div>
+                        <label htmlFor="config.vpcID" className="block text-sm font-medium text-gray-700 mb-1">
+                          VPC ID*
+                        </label>
+                        <input
+                          type="text"
+                          id="config.vpcID"
+                          name="config.vpcID"
+                          value={formData.config.vpcID || ''}
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                          required
+                          placeholder="vpc-0a000000000000000"
+                        />
+                        <p className="mt-1 text-xs text-gray-500">
+                          ID of the VPC where the worker nodes will be deployed
+                        </p>
+                      </div>
+                    )}
                   </div>
                   
-                  {/* Public IP checkbox */}
+                  {/* Provider-specific form fields for hosted control plane */}
+                  <ProviderFormSelector 
+                    formData={formData}
+                    handleInputChange={handleInputChange}
+                    templateName={formData.templateName}
+                  />
+                  
+                  {/* AWS-specific fields */}
+                  {formData.templateName.includes('aws-') && (
+                    <>
+                      {/* Security Group IDs */}
+                      <div>
+                        <label htmlFor="config.securityGroupIDs" className="block text-sm font-medium text-gray-700 mb-1">
+                          Security Group IDs*
+                        </label>
+                        <input
+                          type="text"
+                          id="config.securityGroupIDs"
+                          name="config.securityGroupIDs"
+                          value={formData.config.securityGroupIDs || ''}
+                          onChange={(e) => {
+                            // Split by commas and clean up spaces
+                            const securityGroups = e.target.value.split(',').map(sg => sg.trim()).filter(Boolean);
+                            setFormData({
+                              ...formData,
+                              config: {
+                                ...formData.config,
+                                securityGroupIDs: securityGroups
+                              }
+                            });
+                          }}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                          required
+                          placeholder="sg-0e000000000000000"
+                        />
+                        <p className="mt-1 text-xs text-gray-500">
+                          Comma-separated list of security group IDs for the worker nodes
+                        </p>
+                      </div>
+                      
+                      {/* Subnets */}
+                      <div>
+                        <div className="flex justify-between items-center mb-2">
+                          <label className="block text-sm font-medium text-gray-700">Subnets*</label>
+                          <button
+                            type="button"
+                            onClick={addSubnet}
+                            className="text-sm text-blue-600 hover:text-blue-800"
+                          >
+                            + Add Subnet
+                          </button>
+                        </div>
+                        
+                        {subnets.map((subnet, index) => (
+                          <div key={index} className="mb-4 p-4 border border-gray-200 rounded-md bg-gray-50">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2">
+                              <div>
+                                <label htmlFor={`subnet-${index}-id`} className="block text-sm font-medium text-gray-700 mb-1">
+                                  Subnet ID*
+                                </label>
+                                <input
+                                  type="text"
+                                  id={`subnet-${index}-id`}
+                                  value={subnet.id}
+                                  onChange={(e) => handleSubnetChange(index, 'id', e.target.value)}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                  required
+                                  placeholder="subnet-0aaaaaaaaaaaaaaaa"
+                                />
+                              </div>
+                              
+                              <div>
+                                <label htmlFor={`subnet-${index}-az`} className="block text-sm font-medium text-gray-700 mb-1">
+                                  Availability Zone*
+                                </label>
+                                <input
+                                  type="text"
+                                  id={`subnet-${index}-az`}
+                                  value={subnet.availabilityZone}
+                                  onChange={(e) => handleSubnetChange(index, 'availabilityZone', e.target.value)}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                  required
+                                  placeholder="us-west-1b"
+                                />
+                              </div>
+                            </div>
+                            
+                            <div className="flex items-center justify-between mt-2">
+                              <div className="flex items-center">
+                                <input
+                                  type="checkbox"
+                                  id={`subnet-${index}-public`}
+                                  checked={subnet.isPublic}
+                                  onChange={(e) => handleSubnetChange(index, 'isPublic', e.target.checked)}
+                                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                                />
+                                <label htmlFor={`subnet-${index}-public`} className="ml-2 block text-sm text-gray-700">
+                                  Is Public Subnet
+                                </label>
+                              </div>
+                              
+                              {subnets.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeSubnet(index)}
+                                  className="text-sm text-red-600 hover:text-red-800"
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </div>
+                            
+                            {subnet.isPublic && (
+                              <div className="mt-2">
+                                <label htmlFor={`subnet-${index}-natgw`} className="block text-sm font-medium text-gray-700 mb-1">
+                                  NAT Gateway ID
+                                </label>
+                                <input
+                                  type="text"
+                                  id={`subnet-${index}-natgw`}
+                                  value={subnet.natGatewayID || ''}
+                                  onChange={(e) => handleSubnetChange(index, 'natGatewayID', e.target.value)}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                  placeholder="nat-0aaaaaaaaaaaaaaaa"
+                                />
+                              </div>
+                            )}
+                            
+                            <div className="mt-2">
+                              <label htmlFor={`subnet-${index}-rt`} className="block text-sm font-medium text-gray-700 mb-1">
+                                Route Table ID
+                              </label>
+                              <input
+                                type="text"
+                                id={`subnet-${index}-rt`}
+                                value={subnet.routeTableId || ''}
+                                onChange={(e) => handleSubnetChange(index, 'routeTableId', e.target.value)}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="rtb-0aaaaaaaaaaaaaaaa"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  
+                  {/* Public IP checkbox - common for all providers */}
                   <div className="flex items-center mt-2">
                     <input
                       type="checkbox"

@@ -33,13 +33,12 @@ const getTemplateVersion = (template: ClusterTemplate): string => {
 };
 
 // Helper function to check if a template should be filtered out
-// Filter out hosted control plane templates for Azure, Docker, GCP, and VMware
+// Filter out hosted control plane templates for Docker, GCP, and VMware
 const shouldFilterTemplate = (template: ClusterTemplate): boolean => {
   const name = template.metadata.name;
   if (!isHostedControlPlaneTemplate(name)) return false;
   
   return (
-    name.includes('azure-') || 
     name.includes('docker-') || 
     name.includes('gcp-') || 
     name.includes('vsphere-')
@@ -128,7 +127,7 @@ const ClusterTemplateSelection: React.FC<ClusterTemplateSelectionProps> = ({
         return;
       }
       
-      // Skip hosted control plane templates for Azure, Docker, GCP, and VMware
+      // Skip hosted control plane templates for Docker, GCP, and VMware
       if (shouldFilterTemplate(template)) {
         return;
       }

@@ -282,12 +282,14 @@ function AppContent({ children }: { children: React.ReactNode }) {
                   {!sidebarCollapsed && <span>Addons</span>}
                 </Link>
               </li>
+              {/* Temporarily commented out users section
               <li>
                 <Link href="/users" className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors">
                   <Users className="w-5 h-5 flex-shrink-0" /> 
                   {!sidebarCollapsed && <span>Users</span>}
                 </Link>
               </li>
+              */}
             </ul>
           </nav>
           {!sidebarCollapsed && (
