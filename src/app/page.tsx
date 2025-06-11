@@ -316,13 +316,12 @@ export default function Dashboard() {
             />
           </div>
           <ItemList
-            items={templates}
-            emptyMessage="No templates available"
-            viewLinkColor="text-indigo-600"
-            renderItem={(template) => ({
+            items={templates.map((template) => ({
               name: template.metadata.name,
               link: `/clustertemplates/${template.metadata.name}`
-            })}
+            }))}
+            emptyMessage="No templates available"
+            viewLinkColor="text-indigo-600"
           />
           <ActionButton
             label="Create Template"
@@ -347,13 +346,12 @@ export default function Dashboard() {
             />
           </div>
           <ItemList
-            items={services}
-            emptyMessage="No services deployed"
-            viewLinkColor="text-purple-600"
-            renderItem={(service) => ({
+            items={services.map((service) => ({
               name: service.metadata.name,
               link: `/services/${service.metadata.name}`
-            })}
+            }))}
+            emptyMessage="No services deployed"
+            viewLinkColor="text-purple-600"
           />
           <ActionButton
             label="Deploy Service"
@@ -378,13 +376,12 @@ export default function Dashboard() {
             />
           </div>
           <ItemList
-            items={serviceTemplates}
-            emptyMessage="No service templates available"
-            viewLinkColor="text-pink-600"
-            renderItem={(template) => ({
+            items={serviceTemplates.map((template) => ({
               name: template.metadata.name,
               link: `/servicetemplates/${template.metadata.name}`
-            })}
+            }))}
+            emptyMessage="No service templates available"
+            viewLinkColor="text-pink-600"
           />
           <ActionButton
             label="Create Template"
@@ -443,9 +440,7 @@ export default function Dashboard() {
         {/* Latest clusters */}
         <ResourceList
           title="Recent Clusters"
-          items={clusters}
-          maxItems={4}
-          renderItem={(cluster) => ({
+          items={clusters.map((cluster) => ({
             id: cluster.metadata.name,
             title: cluster.metadata.name,
             subtitle: `Created ${new Date(cluster.metadata.creationTimestamp).toLocaleDateString()}`,
@@ -463,7 +458,8 @@ export default function Dashboard() {
               )
             },
             link: `/clusters/${cluster.metadata.name}`
-          })}
+          }))}
+          maxItems={4}
           emptyState={{
             message: 'No clusters deployed yet',
             action: {
