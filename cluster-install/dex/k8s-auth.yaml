@@ -1,0 +1,302 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dex
+---
+# BEGIN OF LDAP
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ldap-definitions
+  namespace: dex
+data:
+  config_ldap.ldif: |
+    dn: ou=People,dc=example,dc=org
+    objectClass: organizationalUnit
+    ou: People
+
+    dn: cn=lead,ou=People,dc=example,dc=org
+    objectClass: person
+    objectClass: inetOrgPerson
+    sn: platform
+    cn: lead
+    mail: lead@example.com
+    userpassword: password
+
+    dn: cn=engineer,ou=People,dc=example,dc=org
+    objectClass: person
+    objectClass: inetOrgPerson
+    sn: platform
+    cn: engineer
+    mail: engineer@example.com
+    userpassword: password
+
+    # Group definitions.
+
+    dn: ou=Groups,dc=example,dc=org
+    objectClass: organizationalUnit
+    ou: Groups
+
+    dn: cn=admins,ou=Groups,dc=example,dc=org
+    objectClass: groupOfNames
+    cn: admins
+    member: cn=lead,ou=People,dc=example,dc=org
+
+    dn: cn=developers,ou=Groups,dc=example,dc=org
+    objectClass: groupOfNames
+    cn: developers
+    member: cn=lead,ou=People,dc=example,dc=org
+    member: cn=engineer,ou=People,dc=example,dc=org
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openldap
+  namespace: dex
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openldap
+  template:
+    metadata:
+      labels:
+        app: openldap
+    spec:
+      containers:
+        - name: openldap
+          image: osixia/openldap:1.5.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - --copy-service
+            - --loglevel=debug
+          ports:
+            - containerPort: 389
+              name: ldap
+            - containerPort: 636
+              name: ldaps
+          env:
+            - name: LDAP_ADMIN_PASSWORD
+              value: 'admin'
+            - name: LDAP_SEED_INTERNAL_LDIF_PATH
+              value: '/etc/config/ldif/custom'
+          volumeMounts:
+            - mountPath: /etc/config/ldif/custom
+              name: config-data
+      volumes:
+        - name: config-data
+          configMap:
+            name: ldap-definitions
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openldap
+  namespace: dex
+spec:
+  ports:
+    - port: 389
+      targetPort: 389
+      name: ldap
+    - port: 636
+      targetPort: 636
+      name: ldaps
+  selector:
+    app: openldap
+  type: ClusterIP
+# END OF LDAP
+---
+# BEGIN TLS
+apiVersion: v1
+kind: Secret
+metadata:
+  name: dex-tls
+  namespace: dex
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURLRENDQWhDZ0F3SUJBZ0lVQ3NmY1FxMWl5eXBtdCtSVE1QZHpRb2xIL0RJd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0VqRVFNQTRHQTFVRUF3d0hhM1ZpWlMxallUQWVGdzB5TlRBMU1UVXhOakExTlRKYUZ3MHlOVEExTWpVeApOakExTlRKYU1CSXhFREFPQmdOVkJBTU1CMnQxWW1VdFkyRXdnZ0VpTUEwR0NTcUdTSWIzRFFFQkFRVUFBNElCCkR3QXdnZ0VLQW9JQkFRQ2JtUGtCK1J1NzNBNFNDZFUydllRWGFyTW0rNTZua1B1MlNVeitZL0dVZ25aRTB4M3UKSVZ1MXN0a2tJa0VveUFPVlJ6WStVYkZsdFJMTkdJK2ZVTWxaaXkrV051aitNU0x5TXNSNE1nb1BnUmducTFGcgpRWEZ3NnM1MUdhNkRweDZ3TGhpdnFsZGlOUlJUUnU5ZVVmYjlxeEgwc1g2cGhQOHZVRDUvc3lHSW1GdWZTRFZsCjd6ZTdMVlJVRmQyQUY5L0dTeXJBMWl1bnEyMGthVnhkVkNQMm5WRHlqVGZjYlpvMTdWb2l1VmFGYlBrRHNWSmsKRW80MTZpK0NrOHRnQmxBOURKMGhFb1JWUkJBZGg2V1NOU1Q5VmlQS2Q2SWxpam1sS2lQV2JGVXlkUlpTcS9HUQpJckt2TXlCWVVKeWlmY1VSenlFMExSMUxuODlrVys2ZWlNZlZBZ01CQUFHamRqQjBNQWtHQTFVZEV3UUNNQUF3CkN3WURWUjBQQkFRREFnWGdNQm9HQTFVZEVRUVRNQkdDRDJSbGVDNWxlR0Z0Y0d4bExtTnZiVEFkQmdOVkhRNEUKRmdRVVZhczN6amZ4MG94Z3dHcFg0ZUpTK0d6S3kyWXdId1lEVlIwakJCZ3dGb0FVczkwQkRSTkhZTkpQbWMxLwpvRFRTUjBYTDR5Y3dEUVlKS29aSWh2Y05BUUVMQlFBRGdnRUJBTTRGbjFUTW1vWWpIQ1lMeGlYaFZwRUc4YTkwCjBma1IxVldUbnRPVXhpaUxWQkg2SEZxMEw5WEpBWWpBakQrdExLeTVoNEhJL0xnaDJ6RGRJUlhUSG50SkRRTEIKYklNbXdqSEFTNGpyRGJhdm5pZDFuRFIrM0V6N1FVTUZqVGpoKzhTRkFNY1drdVlrUHIvSHdmWHRVRXJqN29XbApqK0dsVHdudEdKMXpZWnBsRDRXR2hqYWQzeTczcSt1SFBuOElxQ2d4V0MzNDJPcTFxaUpoTzdCODZ5anNZQUU4CnpwTlhLY0p6T0ptdkRKNW9IMHhNTmxTMUdSWDdIZnFGK2w1LzB5RjhES2pzSUVSNFFlUnFWSlhWc3Y5emxJYVMKUlVnT3hUblQzZllFWndzMGNRTGppSXhxM0NhV2c5TWpOMzFNa2NaU3NCS1N1eFFvVHh4QTZObmx4R1U9Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K
+  tls.key: LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0tCk1JSUV2Z0lCQURBTkJna3Foa2lHOXcwQkFRRUZBQVNDQktnd2dnU2tBZ0VBQW9JQkFRQ2JtUGtCK1J1NzNBNFMKQ2RVMnZZUVhhck1tKzU2bmtQdTJTVXorWS9HVWduWkUweDN1SVZ1MXN0a2tJa0VveUFPVlJ6WStVYkZsdFJMTgpHSStmVU1sWml5K1dOdWorTVNMeU1zUjRNZ29QZ1JnbnExRnJRWEZ3NnM1MUdhNkRweDZ3TGhpdnFsZGlOUlJUClJ1OWVVZmI5cXhIMHNYNnBoUDh2VUQ1L3N5R0ltRnVmU0RWbDd6ZTdMVlJVRmQyQUY5L0dTeXJBMWl1bnEyMGsKYVZ4ZFZDUDJuVkR5alRmY2JabzE3Vm9pdVZhRmJQa0RzVkprRW80MTZpK0NrOHRnQmxBOURKMGhFb1JWUkJBZApoNldTTlNUOVZpUEtkNklsaWptbEtpUFdiRlV5ZFJaU3EvR1FJckt2TXlCWVVKeWlmY1VSenlFMExSMUxuODlrClcrNmVpTWZWQWdNQkFBRUNnZ0VBQnp1a3M2VkhWMFBDK2E2d1ZTT1pMTmQrYlh6NzRwRTRTa0I5RGtSS0dodTQKY0xtWnBoU3g1Uy9qclN6VWQ1ZFlwMHRRcDdQM2VhRmh0dHdCN1NkOXZLWmVOMjdsQk0vMjdtaFN2cjJndnhqQwpyVEZuRHdQVFNLcjVudkxyTEY2TDdDZXdhUllUaXRLcDE3Y3Y4R1FDQmNlNmhYUHN6ZWVMVDBFOUxvVit0UkZCCmU0U24vcjZsMDk0eFZsZDF3aTFEOWtzbC8zS1k2SFYxTnJiZWlvNEcrTTFYWWVna0ZLWEhyRURnMVV2MmRXUU8KR1VkTk1nbVBMeG9WdDgrNU5lVE12dUEyRzJlcldWWnFXTjNTWFJIaUlUc1RPMW8wUEhTQWFkOWtmTWxYV1A5Nwp6a0lCcktUZGxFRWs4MUdZZFhac2VDZzZqcnF0a0EvV0YyUCs3TTVOd1FLQmdRRFBPc0Q2emNmSFdpUFo1WWdMCitJZ00yeTE0UUltVkJaR0FxUTlNaURoc0NpY0xoNFdhVkpIbkRHM3BiUjkwQTUxNDdjRWJvSzRmNDFmZnpnY3oKN3ZadHZkd2pwNnJxVmdrVUxhT3RXYVZWbTFGVmxuYmNFU2J2QkZLTS93YlFyQ0VCaStXS09HNndxY2ZFeEZ4TAplRzNndTlzNTFMdEJPNzNVMW9iSnVybmdkUUtCZ1FEQU4zbmQ2cWtNN1YzcGVjb0VwcHYwWmxhRkNFdU0xc0lEClV1Skw0UDR0NnRiT25wOXJDOEdmbElHK2JGZm1MTHBvMHJqVyswc2Vlc3k2V1dGd25Bci96eEIxenlLTWdtd2cKYkw4RXl1dzZMVEFySmJraFNDR0JveFhUYVovb2FLNEN1MGRRRGFzcWVORWsxYjhrNnN2MWJlS0lqQ3ZoSURGMQpnNTJTdkNCZDRRS0JnRFNjRis0VVhBbXlTclBBMy84YUE0QXdES1VnelV6MTh2Q1UrdnRWQWUzN3pkblJlQXVzCk9MWk5vNEhGWUZ6VnBoN1RUVmswTzhDQXVRaHFoODJaZHhwNVB2QVdXdi9QQTlNSm15b2hQaVl6bmp4NlRJYW0KSEJwR0lLY0cvN1h1WFJyRloycmwxTVFvOWp4d0ZYWmJocG10VjRTaEMwRU9aNjBuSVdVSmNMTVpBb0dCQUlqaQpPT0FuYjNIc1RCZXJpb2tiV1M2SC9vOUlZLzBOSnljVXpHRDYvaWdXK0JnMmNCTGNVV3ZpWnk4RG11a282eXNnCi9VN2pzQkFwcFVnRHhOZGIySjFwaVRCTWJTOGc1ZjJGVTljRzU0bGFpdFgvVEVKK1NwWTJYS0dzczVyZmlTUWEKMkdNVENOVDdLdjJQVmtybEJwQm1TNCt3T3NOY21MdzJHVzNZbVRnaEFvR0JBSU41eXhrWEhKeFJRNTEzTUpzeQp1YkVucmNNdkUwenBDUnE4RWZqTzdDa1dWT1ZLYmwvWkhCSkVLZ1MyV2FTRW1zMTJBZC9HZ2NrUkpFeE9CVExzCkVkTWx5RlVFZjBNQU9QSmg2VGEwNTV2MnAyZ2ZieHhvYTAyRWlxRzkwR0hVanlNNDZsSmhJWnU2YWRnYmJiSHQKUld6Z1Y1RDRQVXdsY1pPbnNGUnVqazVGCi0tLS0tRU5EIFBSSVZBVEUgS0VZLS0tLS0K
+# END TLS
+---
+# BEGIN DEX
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dex
+  namespace: dex
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dex
+  template:
+    metadata:
+      labels:
+        app: dex
+    spec:
+      containers:
+        - name: dex
+          image: ghcr.io/dexidp/dex:v2.42.1
+          imagePullPolicy: IfNotPresent
+          args:
+            - dex
+            - serve
+            - /etc/dex/config.yaml
+          ports:
+            - containerPort: 5556
+          volumeMounts:
+            - name: config
+              mountPath: /etc/dex
+            - name: certs
+              mountPath: /etc/dex/tls
+      volumes:
+        - name: config
+          configMap:
+            name: dex-config
+        - name: certs
+          secret:
+            secretName: dex-tls
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dex
+  namespace: dex
+spec:
+  type: NodePort
+  ports:
+    - name: dex
+      port: 5556
+      protocol: TCP
+      targetPort: 5556
+      nodePort: 32000
+  selector:
+    app: dex
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dex-config
+  namespace: dex
+data:
+  config.yaml: |
+    issuer: https://dex.example.com:32000
+    storage:
+      type: memory
+    web:
+      https: 0.0.0.0:5556
+      tlsCert: /etc/dex/tls/tls.crt
+      tlsKey: /etc/dex/tls/tls.key
+    auth2:
+      skipApprovalScreen: true
+    staticClients:
+    - id: example-app
+      redirectURIs:
+      - 'http://127.0.0.1:32555/callback'
+      name: 'Example App'
+      secret: ZXhhbXBsZS1hcHAtc2VjcmV0
+    connectors:
+    - type: ldap
+      name: OpenLDAP
+      id: ldap
+      config:
+        host: openldap.dex.svc.cluster.local:389
+        insecureNoSSL: true
+        bindDN: cn=admin,dc=example,dc=org
+        bindPW: admin
+        usernamePrompt: Email Address
+        userSearch:
+          baseDN: ou=People,dc=example,dc=org
+          filter: "(objectClass=person)"
+          username: mail
+          idAttr: DN
+          emailAttr: mail
+          nameAttr: cn
+        groupSearch:
+          baseDN: ou=Groups,dc=example,dc=org
+          filter: "(objectClass=groupOfNames)"
+          nameAttr: cn
+          userMatchers:
+          - userAttr: DN
+            groupAttr: member
+
+
+# END DEX
+---
+# BEGIN RBAC
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: dex-admin
+subjects:
+  - kind: Group
+    name: admins
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: admin
+# END RBAC
+---
+# BEGIN EXAMPLE-APP
+kind: Service
+apiVersion: v1
+metadata:
+  name: example-app
+  namespace: dex
+spec:
+  type: NodePort
+  selector:
+    app: example-app
+  ports:
+    - port: 32555
+      targetPort: 32555
+      nodePort: 32555
+      name: http-example
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: example-app
+  namespace: dex
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: example-app
+  template:
+    metadata:
+      labels:
+        app: example-app
+    spec:
+      containers:
+        - name: example-app
+          image: ghcr.io/dexidp/example-app:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - example-app
+          args:
+            - --issuer=https://dex.example.com:32000
+            - --redirect-uri=http://127.0.0.1:32555/callback
+            - --listen=http://0.0.0.0:32555
+            - --issuer-root-ca=/etc/dex/tls/ca.crt
+            - --tls-cert=/etc/ssl/certs/tls.crt
+            - --tls-key=/etc/ssl/certs/tls.key
+          ports:
+            - containerPort: 32555
+              name: http-example
+          volumeMounts:
+            - name: certs
+              mountPath: /etc/ssl/certs
+            - name: ca-cert
+              mountPath: /etc/dex/tls
+      volumes:
+        - name: ca-cert
+          configMap:
+            name: example-root-ca.crt
+        - name: certs
+          secret:
+            secretName: dex-tls
+# END EXAMPLE-APP
+---
+
