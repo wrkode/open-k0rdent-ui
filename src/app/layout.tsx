@@ -1,36 +1,34 @@
 'use client';
 
-import React from 'react';
-import { Inter } from "next/font/google";
-import "./globals.css";
-import Link from "next/link";
-import Image from "next/image";
-import KubeContextBadge from "@/components/KubeContextBadge";
-import { useState, useEffect } from 'react';
-import packageInfo from '../../package.json';
+import KubeContextBadge from '@/components/KubeContextBadge';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
 import { DarkModeProvider, useDarkMode } from '@/lib/dark-mode-context';
-import { usePathname } from 'next/navigation';
-import logo from "../../public/images/logo.svg"
-import { 
-  LayoutDashboard,
-  Boxes,
-  Network,
-  KeyRound,
-  CornerDownRight,
+import {
   BookOpen,
+  Boxes,
+  CornerDownRight,
   Github,
   Globe,
+  KeyRound,
+  LayoutDashboard,
+  Moon,
+  Network,
+  Package,
   PanelRightClose,
   PanelRightOpen,
-  Package,
-  Moon,
   Sun,
-  User,
-  Users,
+  User
 } from 'lucide-react';
+import { Inter } from 'next/font/google';
+import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
+import packageInfo from '../../package.json';
+import logo from '../../public/images/logo.svg';
+import './globals.css';
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ['latin'] });
 
 // Error boundary component
 interface LayoutErrorBoundaryState {
@@ -41,7 +39,10 @@ interface LayoutErrorBoundaryProps {
   children: React.ReactNode;
 }
 
-class LayoutErrorBoundary extends React.Component<LayoutErrorBoundaryProps, LayoutErrorBoundaryState> {
+class LayoutErrorBoundary extends React.Component<
+  LayoutErrorBoundaryProps,
+  LayoutErrorBoundaryState
+> {
   constructor(props: LayoutErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false };
@@ -61,9 +62,11 @@ class LayoutErrorBoundary extends React.Component<LayoutErrorBoundaryProps, Layo
         <div className="min-h-screen flex items-center justify-center bg-gray-50">
           <div className="text-center">
             <h1 className="text-2xl font-bold mb-4">Something went wrong</h1>
-            <p className="text-gray-600 mb-4">Please refresh the page to try again.</p>
-            <button 
-              onClick={() => window.location.reload()} 
+            <p className="text-gray-600 mb-4">
+              Please refresh the page to try again.
+            </p>
+            <button
+              onClick={() => window.location.reload()}
               className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
             >
               Refresh Page
@@ -142,11 +145,11 @@ function AppContent({ children }: { children: React.ReactNode }) {
         <div className="flex justify-between items-center p-4">
           <div className="flex items-center pl-2">
             <Link href="/" className="flex items-center">
-              <Image 
+              <Image
                 src={logo}
-                alt="open-k0rdent-ui logo" 
-                width={50} 
-                height={50} 
+                alt="open-k0rdent-ui logo"
+                width={50}
+                height={50}
                 className="mr-2"
               />
               <span className="text-2xl font-bold">open-k0rdent-ui</span>
@@ -154,7 +157,9 @@ function AppContent({ children }: { children: React.ReactNode }) {
             <button
               onClick={toggleSidebar}
               className="ml-4 p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={
+                sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'
+              }
             >
               {sidebarCollapsed ? (
                 <PanelRightClose className="w-5 h-5" />
@@ -166,14 +171,16 @@ function AppContent({ children }: { children: React.ReactNode }) {
               <KubeContextBadge />
             </div>
           </div>
-          
+
           {/* Profile dropdown */}
           <div className="relative pr-2 flex items-center gap-2">
             {/* Dark Mode Toggle */}
             <button
               onClick={toggleDarkMode}
               className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-              aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label={
+                darkMode ? 'Switch to light mode' : 'Switch to dark mode'
+              }
             >
               {darkMode ? (
                 <Sun className="h-5 w-5 text-yellow-500" />
@@ -184,22 +191,22 @@ function AppContent({ children }: { children: React.ReactNode }) {
 
             {/* User Profile Menu */}
             <div className="relative">
-              <button 
+              <button
                 onClick={toggleDropdown}
                 className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
                 aria-label="User Profile"
               >
                 <User className="w-5 h-5" />
               </button>
-              
+
               {dropdownOpen && (
                 <>
                   {/* Invisible overlay to capture clicks outside the dropdown */}
-                  <div 
-                    className="fixed inset-0 z-10" 
+                  <div
+                    className="fixed inset-0 z-10"
                     onClick={closeDropdown}
                   ></div>
-                  
+
                   {/* Dropdown menu */}
                   <div className="absolute right-0 top-full mt-2 w-48 rounded-md shadow-lg bg-white dark:bg-gray-800 ring-1 ring-black ring-opacity-5 z-20">
                     <div className="py-1">
@@ -209,7 +216,9 @@ function AppContent({ children }: { children: React.ReactNode }) {
                       {username && (
                         <div className="px-4 py-2 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
                           <span>Logged in as:</span>
-                          <div className="font-medium text-gray-700 dark:text-gray-300">{username}</div>
+                          <div className="font-medium text-gray-700 dark:text-gray-300">
+                            {username}
+                          </div>
                         </div>
                       )}
                       <button
@@ -226,28 +235,39 @@ function AppContent({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      
+
       <div className="flex flex-1 pt-[4.5rem]">
         {/* Side Menu */}
-        <aside className={`${sidebarCollapsed ? 'w-16' : 'w-64'} bg-gray-100 text-black border-r border-gray-200 min-h-[calc(100vh-4rem)] flex flex-col fixed left-0 top-[4.5rem] bottom-0 overflow-y-auto transition-all duration-300 dark:bg-gray-800 dark:text-white dark:border-gray-700`}>
+        <aside
+          className={`${sidebarCollapsed ? 'w-16' : 'w-64'} bg-gray-100 text-black border-r border-gray-200 min-h-[calc(100vh-4rem)] flex flex-col fixed left-0 top-[4.5rem] bottom-0 overflow-y-auto transition-all duration-300 dark:bg-gray-800 dark:text-white dark:border-gray-700`}
+        >
           <nav className="px-2 py-4 flex-grow">
             <ul className="space-y-2">
               <li>
-                <Link href="/" className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors">
+                <Link
+                  href="/"
+                  className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors"
+                >
                   <LayoutDashboard className="w-5 h-5 flex-shrink-0" />
                   {!sidebarCollapsed && <span>Dashboard</span>}
                 </Link>
               </li>
               <li>
-                <Link href="/clusters" className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors">
+                <Link
+                  href="/clusters"
+                  className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors"
+                >
                   <Network className="w-5 h-5 flex-shrink-0" />
                   {!sidebarCollapsed && <span>Clusters</span>}
                 </Link>
                 {!sidebarCollapsed && (
                   <ul className="mt-1 ml-4">
                     <li>
-                      <Link href="/clustertemplates" className="flex items-center gap-3 px-4 py-2 text-sm text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors">
-                        <CornerDownRight className="w-5 h-5" /> 
+                      <Link
+                        href="/clustertemplates"
+                        className="flex items-center gap-3 px-4 py-2 text-sm text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors"
+                      >
+                        <CornerDownRight className="w-5 h-5" />
                         <span>Templates</span>
                       </Link>
                     </li>
@@ -255,15 +275,21 @@ function AppContent({ children }: { children: React.ReactNode }) {
                 )}
               </li>
               <li>
-                <Link href="/services" className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors">
-                  <Boxes className="w-5 h-5 flex-shrink-0" /> 
+                <Link
+                  href="/services"
+                  className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors"
+                >
+                  <Boxes className="w-5 h-5 flex-shrink-0" />
                   {!sidebarCollapsed && <span>Services</span>}
                 </Link>
                 {!sidebarCollapsed && (
                   <ul className="mt-1 ml-4">
                     <li>
-                      <Link href="/servicetemplates" className="flex items-center gap-3 px-4 py-2 text-sm text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors">
-                        <CornerDownRight className="w-5 h-5" /> 
+                      <Link
+                        href="/servicetemplates"
+                        className="flex items-center gap-3 px-4 py-2 text-sm text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors"
+                      >
+                        <CornerDownRight className="w-5 h-5" />
                         <span>Templates</span>
                       </Link>
                     </li>
@@ -271,14 +297,20 @@ function AppContent({ children }: { children: React.ReactNode }) {
                 )}
               </li>
               <li>
-                <Link href="/credentials" className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors">
-                  <KeyRound className="w-5 h-5 flex-shrink-0" /> 
+                <Link
+                  href="/credentials"
+                  className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors"
+                >
+                  <KeyRound className="w-5 h-5 flex-shrink-0" />
                   {!sidebarCollapsed && <span>Credentials</span>}
                 </Link>
               </li>
               <li>
-                <Link href="/addons" className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors">
-                  <Package className="w-5 h-5 flex-shrink-0" /> 
+                <Link
+                  href="/addons"
+                  className="flex items-center gap-3 px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700 rounded transition-colors"
+                >
+                  <Package className="w-5 h-5 flex-shrink-0" />
                   {!sidebarCollapsed && <span>Addons</span>}
                 </Link>
               </li>
@@ -300,33 +332,31 @@ function AppContent({ children }: { children: React.ReactNode }) {
                 </p>
               </div>
               <div className="pb-2 text-center text-xs text-gray-500 dark:text-gray-400">
-                <p>
-                  open-k0rdent-ui v{packageInfo.version}
-                </p>
+                <p>open-k0rdent-ui v{packageInfo.version}</p>
               </div>
               <div className="pb-4 flex items-center justify-center gap-2 text-gray-500 dark:text-gray-400">
-                <a 
-                  href="https://mirantis.com/" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
+                <a
+                  href="https://mirantis.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="hover:text-gray-900 dark:hover:text-gray-200 flex items-center"
                   title="Mirantis Website"
                 >
                   <Globe className="w-4 h-4" />
                 </a>
-                <a 
-                  href="https://docs.k0rdent.io" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
+                <a
+                  href="https://docs.k0rdent.io"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="hover:text-gray-900 dark:hover:text-gray-200"
                   title="Documentation"
                 >
                   <BookOpen className="w-4 h-4" />
                 </a>
-                <a 
-                  href="https://github.com/mirantis-field/open-k0rdent-ui" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
+                <a
+                  href="https://github.com/mirantis-field/open-k0rdent-ui"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="hover:text-gray-900 dark:hover:text-gray-200"
                   title="GitHub Repository"
                 >
@@ -338,7 +368,9 @@ function AppContent({ children }: { children: React.ReactNode }) {
         </aside>
 
         {/* Main Content */}
-        <main className={`flex-grow px-4 py-8 ${sidebarCollapsed ? 'ml-16' : 'ml-64'} transition-all duration-300 dark:bg-gray-900`}>
+        <main
+          className={`flex-grow px-4 py-8 ${sidebarCollapsed ? 'ml-16' : 'ml-64'} transition-all duration-300 dark:bg-gray-900`}
+        >
           {children}
         </main>
       </div>
@@ -347,7 +379,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
 }
 
 export default function RootLayout({
-  children,
+  children
 }: Readonly<{
   children: React.ReactNode;
 }>) {
@@ -355,9 +387,14 @@ export default function RootLayout({
     <html lang="en">
       <head>
         <title>open-k0rdent-ui | k0rdent UI</title>
-        <meta name="description" content="A UI tool for platform engineers to manage Kubernetes clusters, cluster templates and services" />
+        <meta
+          name="description"
+          content="A UI tool for platform engineers to manage Kubernetes clusters, cluster templates and services"
+        />
       </head>
-      <body className={`${inter.className} transition-colors duration-200 dark:bg-gray-900 dark:text-white`}>
+      <body
+        className={`${inter.className} transition-colors duration-200 dark:bg-gray-900 dark:text-white`}
+      >
         <DarkModeProvider>
           <AuthProvider>
             <LayoutErrorBoundary>

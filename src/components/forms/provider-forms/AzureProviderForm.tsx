@@ -2,11 +2,17 @@ import { getInstanceOptions, getRegionOptions } from '@/lib/provider-utils';
 
 interface AzureProviderFormProps {
   formData: any;
-  handleInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+  handleInputChange: (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => void;
   isHostedControlPlane?: boolean;
 }
 
-export default function AzureProviderForm({ formData, handleInputChange, isHostedControlPlane = false }: AzureProviderFormProps) {
+export default function AzureProviderForm({
+  formData,
+  handleInputChange,
+  isHostedControlPlane = false
+}: AzureProviderFormProps) {
   const locationOptions = getRegionOptions('azure');
   const vmSizeOptions = getInstanceOptions('azure');
 
@@ -14,7 +20,10 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
     <>
       {/* Azure Location */}
       <div>
-        <label htmlFor="config.location" className="block text-sm font-medium text-gray-700 mb-1">
+        <label
+          htmlFor="config.location"
+          className="block text-sm font-medium text-gray-700 mb-1"
+        >
           Azure Location*
         </label>
         <select
@@ -25,7 +34,7 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
           className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
           required
         >
-          {locationOptions.map(option => (
+          {locationOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
@@ -35,7 +44,10 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
 
       {/* Azure Subscription ID */}
       <div>
-        <label htmlFor="config.subscriptionID" className="block text-sm font-medium text-gray-700 mb-1">
+        <label
+          htmlFor="config.subscriptionID"
+          className="block text-sm font-medium text-gray-700 mb-1"
+        >
           Subscription ID*
         </label>
         <input
@@ -63,7 +75,10 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
           onChange={handleInputChange}
           className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
         />
-        <label htmlFor="config.publicIP" className="ml-2 block text-sm text-gray-700">
+        <label
+          htmlFor="config.publicIP"
+          className="ml-2 block text-sm text-gray-700"
+        >
           Assign Public IP
         </label>
       </div>
@@ -72,7 +87,10 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
       {!isHostedControlPlane && (
         <>
           <div>
-            <label htmlFor="config.controlPlane.vmSize" className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="config.controlPlane.vmSize"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Control Plane VM Size
             </label>
             <select
@@ -82,7 +100,7 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
               onChange={handleInputChange}
               className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
             >
-              {vmSizeOptions.map(option => (
+              {vmSizeOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
@@ -91,7 +109,10 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
           </div>
 
           <div>
-            <label htmlFor="config.worker.vmSize" className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="config.worker.vmSize"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Worker VM Size
             </label>
             <select
@@ -101,7 +122,7 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
               onChange={handleInputChange}
               className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
             >
-              {vmSizeOptions.map(option => (
+              {vmSizeOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
@@ -115,7 +136,10 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
       {isHostedControlPlane && (
         <>
           <div>
-            <label htmlFor="config.vmSize" className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="config.vmSize"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Worker VM Size
             </label>
             <select
@@ -125,7 +149,7 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
               onChange={handleInputChange}
               className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
             >
-              {vmSizeOptions.map(option => (
+              {vmSizeOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
@@ -135,7 +159,10 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
 
           {/* Resource Group for Hosted Control Plane */}
           <div>
-            <label htmlFor="config.resourceGroup" className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="config.resourceGroup"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Resource Group
             </label>
             <input
@@ -148,14 +175,18 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
               placeholder="Enter Azure resource group name (optional)"
             />
             <p className="mt-1 text-xs text-gray-500">
-              The Azure resource group where resources will be created (optional - will use default if not specified)
+              The Azure resource group where resources will be created (optional
+              - will use default if not specified)
             </p>
           </div>
 
           {/* Network Configuration for Hosted Control Plane */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="config.network.vnetName" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="config.network.vnetName"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Virtual Network Name
               </label>
               <input
@@ -170,7 +201,10 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
             </div>
 
             <div>
-              <label htmlFor="config.network.nodeSubnetName" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="config.network.nodeSubnetName"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Node Subnet Name
               </label>
               <input
@@ -185,7 +219,10 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
             </div>
 
             <div>
-              <label htmlFor="config.network.securityGroupName" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="config.network.securityGroupName"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Security Group Name
               </label>
               <input
@@ -200,7 +237,10 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
             </div>
 
             <div>
-              <label htmlFor="config.network.routeTableName" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="config.network.routeTableName"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Route Table Name
               </label>
               <input
@@ -218,4 +258,4 @@ export default function AzureProviderForm({ formData, handleInputChange, isHoste
       )}
     </>
   );
-} 
+}

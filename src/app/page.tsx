@@ -1,16 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ClusterDeployment, ClusterTemplate } from '@/lib/k8s-client';
-import SystemHealthIndicator, { SystemHealthStatus } from '@/components/dashboard/SystemHealthIndicator';
-import StatusCard, { StatDisplay, ItemList, ActionButton } from '@/components/dashboard/StatusCard';
+import ProviderIcon from '@/components/clusters/ProviderIcon';
 import ActionCard from '@/components/dashboard/ActionCard';
+import ClusterMap from '@/components/dashboard/ClusterMap';
 import ResourceList from '@/components/dashboard/ResourceList';
 import StatTile, { ResourceLinks } from '@/components/dashboard/StatTile';
-import ClusterMap from '@/components/dashboard/ClusterMap';
-import ProviderIcon from '@/components/clusters/ProviderIcon';
+import StatusCard, {
+  ActionButton,
+  ItemList,
+  StatDisplay
+} from '@/components/dashboard/StatusCard';
+import SystemHealthIndicator, {
+  SystemHealthStatus
+} from '@/components/dashboard/SystemHealthIndicator';
+import { ClusterDeployment, ClusterTemplate } from '@/lib/k8s-client';
 import { Boxes, FileCode2, MapPin, Plus } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 // Default refresh interval in milliseconds (30 seconds)
 const REFRESH_INTERVAL = 30000;
@@ -25,7 +31,10 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
   const [k0rdentVersion, setK0rdentVersion] = useState<string>('Unknown');
-  const [systemHealth, setSystemHealth] = useState<{status: SystemHealthStatus, message: string}>({
+  const [systemHealth, setSystemHealth] = useState<{
+    status: SystemHealthStatus;
+    message: string;
+  }>({
     status: 'checking',
     message: 'Checking system health...'
   });
@@ -43,38 +52,55 @@ export default function Dashboard() {
           fetch('/api/clustertemplates'),
           fetch('/api/services'),
           fetch('/api/servicetemplates'),
-          fetch('/api/management'),
-        ]).then(async ([clustersResponse, templatesResponse, servicesResponse, serviceTemplatesResponse, managementResponse]) => {
-          // Check if all responses are ok
-          if (!clustersResponse.ok || !templatesResponse.ok || !servicesResponse.ok || !serviceTemplatesResponse.ok) {
-            return null;
-          }
-          
-          const clusters = await clustersResponse.json();
-          const templates = await templatesResponse.json();
-          const services = await servicesResponse.json();
-          const serviceTemplates = await serviceTemplatesResponse.json();
-          
-          // Get k0rdent version if available
-          let k0rdentVersion = 'Unknown';
-          if (managementResponse.ok) {
-            const managementData = await managementResponse.json();
-            k0rdentVersion = managementData.version || 'Unknown';
-          }
-          
-          return {
-            clusters: clusters.items || [],
-            templates: templates.items || [],
-            services: services.items || [],
-            serviceTemplates: serviceTemplates.items || [],
-            k0rdentVersion
-          };
-        }).catch(() => null);
-        
+          fetch('/api/management')
+        ])
+          .then(
+            async ([
+              clustersResponse,
+              templatesResponse,
+              servicesResponse,
+              serviceTemplatesResponse,
+              managementResponse
+            ]) => {
+              // Check if all responses are ok
+              if (
+                !clustersResponse.ok ||
+                !templatesResponse.ok ||
+                !servicesResponse.ok ||
+                !serviceTemplatesResponse.ok
+              ) {
+                return null;
+              }
+
+              const clusters = await clustersResponse.json();
+              const templates = await templatesResponse.json();
+              const services = await servicesResponse.json();
+              const serviceTemplates = await serviceTemplatesResponse.json();
+
+              // Get k0rdent version if available
+              let k0rdentVersion = 'Unknown';
+              if (managementResponse.ok) {
+                const managementData = await managementResponse.json();
+                k0rdentVersion = managementData.version || 'Unknown';
+              }
+
+              return {
+                clusters: clusters.items || [],
+                templates: templates.items || [],
+                services: services.items || [],
+                serviceTemplates: serviceTemplates.items || [],
+                k0rdentVersion
+              };
+            }
+          )
+          .catch(() => null);
+
         if (data === null) {
-          throw new Error('Failed to fetch data. Please make sure k0rdent and all related CRDs are installed.');
+          throw new Error(
+            'Failed to fetch data. Please make sure k0rdent and all related CRDs are installed.'
+          );
         }
-        
+
         setClusters(data.clusters);
         setTemplates(data.templates);
         setServices(data.services);
@@ -84,17 +110,24 @@ export default function Dashboard() {
 
         // Set system health status
         const allClustersReady = (data.clusters || []).every(
-          (c: ClusterDeployment) => c.status?.conditions?.some(cond => cond.type === 'Ready' && cond.status === 'True')
+          (c: ClusterDeployment) =>
+            c.status?.conditions?.some(
+              (cond) => cond.type === 'Ready' && cond.status === 'True'
+            )
         );
-        
+
         if (allClustersReady) {
           setSystemHealth({
             status: 'healthy',
             message: 'All systems operational'
           });
-        } else if ((data.clusters || []).some(
-          (c: ClusterDeployment) => c.status?.conditions?.some(cond => cond.type === 'Ready' && cond.status === 'True')
-        )) {
+        } else if (
+          (data.clusters || []).some((c: ClusterDeployment) =>
+            c.status?.conditions?.some(
+              (cond) => cond.type === 'Ready' && cond.status === 'True'
+            )
+          )
+        ) {
           setSystemHealth({
             status: 'warning',
             message: 'Some clusters require attention'
@@ -143,11 +176,16 @@ export default function Dashboard() {
 
   // Count clusters by status
   const clusterStats = {
-    ready: clusters.filter(c => 
-      c.status?.conditions?.some(cond => cond.type === 'Ready' && cond.status === 'True')
+    ready: clusters.filter((c) =>
+      c.status?.conditions?.some(
+        (cond) => cond.type === 'Ready' && cond.status === 'True'
+      )
     ).length,
-    pending: clusters.filter(c => 
-      !c.status?.conditions?.some(cond => cond.type === 'Ready' && cond.status === 'True')
+    pending: clusters.filter(
+      (c) =>
+        !c.status?.conditions?.some(
+          (cond) => cond.type === 'Ready' && cond.status === 'True'
+        )
     ).length,
     total: clusters.length
   };
@@ -182,73 +220,102 @@ export default function Dashboard() {
                 Last updated: {formatRefreshTime(lastRefreshed)}
               </div>
             )}
-            <SystemHealthIndicator status={systemHealth.status} message={systemHealth.message} />
+            <SystemHealthIndicator
+              status={systemHealth.status}
+              message={systemHealth.message}
+            />
           </div>
         </div>
       </div>
-      
+
       {/* Cluster Map Section */}
-    <div className="mb-6">
-     {clusters.length > 0 ? (
-        <ClusterMap clusters={clusters} />
-      ) : (
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-            <h2 className="text-lg font-semibold">Cluster Deployment Map</h2>
+      <div className="mb-6">
+        {clusters.length > 0 ? (
+          <ClusterMap clusters={clusters} />
+        ) : (
+          <div className="bg-white rounded-lg shadow overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+              <h2 className="text-lg font-semibold">Cluster Deployment Map</h2>
+            </div>
+            <div className="p-6 h-80 bg-gray-50 flex flex-col items-center justify-center text-center">
+              <MapPin className="h-16 w-16 text-gray-400 mb-4" />
+              <h3 className="text-xl font-semibold text-gray-700 mb-2">
+                No Clusters Deployed
+              </h3>
+              <p className="text-gray-500 mb-4">
+                Create your first cluster to see it on the world map
+              </p>
+              <Link
+                href="/clusters/create"
+                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+              >
+                Create Cluster
+              </Link>
+            </div>
           </div>
-          <div className="p-6 h-80 bg-gray-50 flex flex-col items-center justify-center text-center">
-            <MapPin className="h-16 w-16 text-gray-400 mb-4" />
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">No Clusters Deployed</h3>
-            <p className="text-gray-500 mb-4">Create your first cluster to see it on the world map</p>
-            <Link 
-              href="/clusters/create" 
-              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
-            >
-              Create Cluster
-            </Link>
-          </div>
-        </div>
-      )} 
-    </div>            
+        )}
+      </div>
       {/* Stats Overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
         {/* Clusters summary */}
-        <StatusCard 
-          title="Clusters" 
-          borderColor="border-blue-500" 
-          viewAllLink="/clusters" 
+        <StatusCard
+          title="Clusters"
+          borderColor="border-blue-500"
+          viewAllLink="/clusters"
           viewAllColor="text-blue-600"
         >
           <div className="flex items-center justify-between">
-            <StatDisplay value={clusterStats.total} label="Total" color="text-blue-600" />
-            <StatDisplay value={clusterStats.ready} label="Ready" color="text-green-600" />
-            <StatDisplay value={clusterStats.pending} label="Pending" color="text-yellow-600" />
+            <StatDisplay
+              value={clusterStats.total}
+              label="Total"
+              color="text-blue-600"
+            />
+            <StatDisplay
+              value={clusterStats.ready}
+              label="Ready"
+              color="text-green-600"
+            />
+            <StatDisplay
+              value={clusterStats.pending}
+              label="Pending"
+              color="text-yellow-600"
+            />
           </div>
           <div className="mt-4">
             <div className="w-full bg-gray-200 rounded-full h-2.5">
-              <div className="bg-blue-600 h-2.5 rounded-full" style={{ 
-                width: clusterStats.total > 0 ? `${(clusterStats.ready / clusterStats.total) * 100}%` : '0%' 
-              }}></div>
+              <div
+                className="bg-blue-600 h-2.5 rounded-full"
+                style={{
+                  width:
+                    clusterStats.total > 0
+                      ? `${(clusterStats.ready / clusterStats.total) * 100}%`
+                      : '0%'
+                }}
+              ></div>
             </div>
             <div className="text-xs text-gray-500 mt-1 text-center">
-              {clusterStats.total > 0 ? 
-                `${Math.round((clusterStats.ready / clusterStats.total) * 100)}% healthy` : 
-                'No clusters deployed'}
+              {clusterStats.total > 0
+                ? `${Math.round((clusterStats.ready / clusterStats.total) * 100)}% healthy`
+                : 'No clusters deployed'}
             </div>
           </div>
         </StatusCard>
-        
+
         {/* Cluster Templates summary */}
-        <StatusCard 
-          title="Cluster Templates" 
-          borderColor="border-indigo-500" 
-          viewAllLink="/clustertemplates" 
+        <StatusCard
+          title="Cluster Templates"
+          borderColor="border-indigo-500"
+          viewAllLink="/clustertemplates"
           viewAllColor="text-indigo-600"
         >
           <div className="flex items-center justify-center">
-            <StatDisplay value={templates.length} label="Available" color="text-indigo-600" />
+            <StatDisplay
+              value={templates.length}
+              label="Available"
+              color="text-indigo-600"
+            />
           </div>
-          <ItemList 
+          <ItemList
             items={templates}
             emptyMessage="No templates available"
             viewLinkColor="text-indigo-600"
@@ -257,25 +324,29 @@ export default function Dashboard() {
               link: `/clustertemplates/${template.metadata.name}`
             })}
           />
-          <ActionButton 
-            label="Create Template" 
-            link="/create/clustertemplate" 
-            bgColor="bg-indigo-100" 
-            textColor="text-indigo-700" 
+          <ActionButton
+            label="Create Template"
+            link="/create/clustertemplate"
+            bgColor="bg-indigo-100"
+            textColor="text-indigo-700"
           />
         </StatusCard>
-        
+
         {/* Services summary */}
-        <StatusCard 
-          title="Services" 
-          borderColor="border-purple-500" 
-          viewAllLink="/services" 
+        <StatusCard
+          title="Services"
+          borderColor="border-purple-500"
+          viewAllLink="/services"
           viewAllColor="text-purple-600"
         >
           <div className="flex items-center justify-center">
-            <StatDisplay value={services.length} label="Deployed" color="text-purple-600" />
+            <StatDisplay
+              value={services.length}
+              label="Deployed"
+              color="text-purple-600"
+            />
           </div>
-          <ItemList 
+          <ItemList
             items={services}
             emptyMessage="No services deployed"
             viewLinkColor="text-purple-600"
@@ -284,25 +355,29 @@ export default function Dashboard() {
               link: `/services/${service.metadata.name}`
             })}
           />
-          <ActionButton 
-            label="Deploy Service" 
-            link="/services/create" 
-            bgColor="bg-purple-100" 
-            textColor="text-purple-700" 
+          <ActionButton
+            label="Deploy Service"
+            link="/services/create"
+            bgColor="bg-purple-100"
+            textColor="text-purple-700"
           />
         </StatusCard>
 
         {/* Service Templates summary */}
-        <StatusCard 
-          title="Service Templates" 
-          borderColor="border-pink-500" 
-          viewAllLink="/servicetemplates" 
+        <StatusCard
+          title="Service Templates"
+          borderColor="border-pink-500"
+          viewAllLink="/servicetemplates"
           viewAllColor="text-pink-600"
         >
           <div className="flex items-center justify-center">
-            <StatDisplay value={serviceTemplates.length} label="Available" color="text-pink-600" />
+            <StatDisplay
+              value={serviceTemplates.length}
+              label="Available"
+              color="text-pink-600"
+            />
           </div>
-          <ItemList 
+          <ItemList
             items={serviceTemplates}
             emptyMessage="No service templates available"
             viewLinkColor="text-pink-600"
@@ -311,15 +386,15 @@ export default function Dashboard() {
               link: `/servicetemplates/${template.metadata.name}`
             })}
           />
-          <ActionButton 
-            label="Create Template" 
-            link="/create/servicetemplate" 
-            bgColor="bg-pink-100" 
-            textColor="text-pink-700" 
+          <ActionButton
+            label="Create Template"
+            link="/create/servicetemplate"
+            bgColor="bg-pink-100"
+            textColor="text-pink-700"
           />
         </StatusCard>
       </div>
-      
+
       {/* Quick Actions */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
@@ -362,7 +437,7 @@ export default function Dashboard() {
           />
         </div>
       </div>
-      
+
       {/* Latest Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Latest clusters */}
@@ -374,12 +449,18 @@ export default function Dashboard() {
             id: cluster.metadata.name,
             title: cluster.metadata.name,
             subtitle: `Created ${new Date(cluster.metadata.creationTimestamp).toLocaleDateString()}`,
-            icon: <ProviderIcon templateName={cluster.spec.template} size={32} />,
+            icon: (
+              <ProviderIcon templateName={cluster.spec.template} size={32} />
+            ),
             status: {
-              label: cluster.status?.conditions?.some(c => c.type === 'Ready' && c.status === 'True') 
-                ? 'Ready' 
+              label: cluster.status?.conditions?.some(
+                (c) => c.type === 'Ready' && c.status === 'True'
+              )
+                ? 'Ready'
                 : 'Pending',
-              isPositive: !!cluster.status?.conditions?.some(c => c.type === 'Ready' && c.status === 'True')
+              isPositive: !!cluster.status?.conditions?.some(
+                (c) => c.type === 'Ready' && c.status === 'True'
+              )
             },
             link: `/clusters/${cluster.metadata.name}`
           })}
@@ -391,7 +472,7 @@ export default function Dashboard() {
             }
           }}
         />
-        
+
         {/* System Info */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
@@ -400,34 +481,54 @@ export default function Dashboard() {
           <div className="p-6 space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <StatTile title="Cluster Templates" value={templates.length} />
-              <StatTile title="Service Templates" value={serviceTemplates.length} />
+              <StatTile
+                title="Service Templates"
+                value={serviceTemplates.length}
+              />
               <StatTile title="Clusters" value={clusters.length} />
               <StatTile title="Services" value={services.length} />
-              <StatTile 
-                title="Health" 
+              <StatTile
+                title="Health"
                 value={
-                  systemHealth.status === 'healthy' ? 'Good' : 
-                  systemHealth.status === 'warning' ? 'Warning' : 'Alert'
+                  systemHealth.status === 'healthy'
+                    ? 'Good'
+                    : systemHealth.status === 'warning'
+                      ? 'Warning'
+                      : 'Alert'
                 }
                 valueColor={
-                  systemHealth.status === 'healthy' ? 'text-green-600 dark:text-green-400' : 
-                  systemHealth.status === 'warning' ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400'
+                  systemHealth.status === 'healthy'
+                    ? 'text-green-600 dark:text-green-400'
+                    : systemHealth.status === 'warning'
+                      ? 'text-yellow-600 dark:text-yellow-400'
+                      : 'text-red-600 dark:text-red-400'
                 }
               />
-              <StatTile 
-                title="k0rdent Version" 
+              <StatTile
+                title="k0rdent Version"
                 value={k0rdentVersion}
-                valueColor="text-blue-600 dark:text-blue-400" 
+                valueColor="text-blue-600 dark:text-blue-400"
               />
             </div>
-            
-            <ResourceLinks 
+
+            <ResourceLinks
               links={[
                 {
                   href: 'https://docs.k0rdent.io',
                   icon: (
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                      />
                     </svg>
                   ),
                   label: 'Documentation'
@@ -435,8 +536,19 @@ export default function Dashboard() {
                 {
                   href: 'https://github.com/mirantis-field/open-k0rdent-ui',
                   icon: (
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
+                      />
                     </svg>
                   ),
                   label: 'GitHub Repository'
@@ -444,8 +556,19 @@ export default function Dashboard() {
                 {
                   href: 'https://docs.k0smotron.io/stable/commercial-support/',
                   icon: (
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"
+                      />
                     </svg>
                   ),
                   label: 'Support'
@@ -458,4 +581,3 @@ export default function Dashboard() {
     </div>
   );
 }
-

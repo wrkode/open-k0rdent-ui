@@ -1,15 +1,25 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { User } from '@/types/user';
-import { UsersService } from '@/lib/users-service';
-import { useAuth } from '@/lib/auth-context';
-import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
-import IconButton from '@/components/ui/IconButton';
+import DataTable, { Column } from '@/components/ui/DataTable';
 import DeleteModal from '@/components/ui/DeleteModal';
+import IconButton from '@/components/ui/IconButton';
 import { UserCreateModal, UserEditModal } from '@/components/users';
-import { Edit, Trash2, RefreshCw, Plus, User as UserIcon, Mail, Shield, CheckCircle, XCircle } from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
+import { UsersService } from '@/lib/users-service';
+import { User } from '@/types/user';
+import {
+  CheckCircle,
+  Edit,
+  Mail,
+  Plus,
+  RefreshCw,
+  Shield,
+  Trash2,
+  User as UserIcon,
+  XCircle
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 export default function UsersPage() {
   const { username: currentUsername } = useAuth();
@@ -70,7 +80,7 @@ export default function UsersPage() {
 
   const handleDeleteUser = async () => {
     if (!deletingUser) return;
-    
+
     try {
       setProcessingUserId(deletingUser.id);
       await UsersService.deleteUser(deletingUser.id);
@@ -89,7 +99,9 @@ export default function UsersPage() {
       await UsersService.toggleUserStatus(user.id);
       await loadUsers();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update user status');
+      setError(
+        err instanceof Error ? err.message : 'Failed to update user status'
+      );
     } finally {
       setProcessingUserId(null);
     }
@@ -152,12 +164,16 @@ export default function UsersPage() {
           {user.role === 'admin' ? (
             <>
               <Shield className="w-4 h-4 text-yellow-500" />
-              <span className="text-sm font-medium text-yellow-600 dark:text-yellow-400">Admin</span>
+              <span className="text-sm font-medium text-yellow-600 dark:text-yellow-400">
+                Admin
+              </span>
             </>
           ) : (
             <>
               <UserIcon className="w-4 h-4 text-gray-500" />
-              <span className="text-sm text-gray-600 dark:text-gray-400">User</span>
+              <span className="text-sm text-gray-600 dark:text-gray-400">
+                User
+              </span>
             </>
           )}
         </div>
@@ -167,11 +183,13 @@ export default function UsersPage() {
       header: 'Status',
       key: 'status',
       cell: (user) => (
-        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-          user.status === 'active'
-            ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
-            : 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300'
-        }`}>
+        <span
+          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+            user.status === 'active'
+              ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
+              : 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300'
+          }`}
+        >
           {user.status === 'active' ? 'Active' : 'Inactive'}
         </span>
       )
@@ -209,8 +227,16 @@ export default function UsersPage() {
       cell: (user) => (
         <div className="flex justify-end space-x-2">
           <IconButton
-            icon={user.status === 'active' ? <XCircle className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
-            label={user.status === 'active' ? 'Deactivate user' : 'Activate user'}
+            icon={
+              user.status === 'active' ? (
+                <XCircle className="w-4 h-4" />
+              ) : (
+                <CheckCircle className="w-4 h-4" />
+              )
+            }
+            label={
+              user.status === 'active' ? 'Deactivate user' : 'Activate user'
+            }
             tooltip={user.status === 'active' ? 'Deactivate' : 'Activate'}
             variant={user.status === 'active' ? 'secondary' : 'success'}
             onClick={() => handleToggleStatus(user)}
@@ -248,7 +274,9 @@ export default function UsersPage() {
     return (
       <div className="p-6">
         <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded-lg p-4">
-          <h2 className="text-red-800 dark:text-red-300 font-semibold">Error</h2>
+          <h2 className="text-red-800 dark:text-red-300 font-semibold">
+            Error
+          </h2>
           <p className="text-red-600 dark:text-red-400">{error}</p>
           <button
             onClick={loadUsers}
@@ -293,10 +321,11 @@ export default function UsersPage() {
         columns={columns}
         keyExtractor={(user) => user.id}
         emptyState={{
-          title: "No Users",
-          description: "There are no users available. Create a new user to get started.",
-          actionText: "Add User",
-          actionLink: "#"
+          title: 'No Users',
+          description:
+            'There are no users available. Create a new user to get started.',
+          actionText: 'Add User',
+          actionLink: '#'
         }}
         className="shadow-md"
       />
@@ -327,10 +356,14 @@ export default function UsersPage() {
           resourceName={deletingUser.username}
           resourceType="User"
           description={`Are you sure you want to delete the user <strong>${deletingUser.username}</strong>?<br><br>This action cannot be undone. The user will lose access to the system immediately.`}
-          warning={deletingUser.role === 'admin' ? 'This user has admin privileges. Make sure there are other admin users available.' : undefined}
+          warning={
+            deletingUser.role === 'admin'
+              ? 'This user has admin privileges. Make sure there are other admin users available.'
+              : undefined
+          }
           warningType="warning"
         />
       )}
     </div>
   );
-} 
+}

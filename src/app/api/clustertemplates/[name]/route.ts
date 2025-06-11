@@ -1,5 +1,5 @@
+import { deleteClusterTemplate, getClusterTemplate } from '@/lib/k8s-client';
 import { NextRequest, NextResponse } from 'next/server';
-import { getClusterTemplate, deleteClusterTemplate } from '@/lib/k8s-client';
 
 interface RouteParams {
   params: Promise<{
@@ -9,21 +9,18 @@ interface RouteParams {
 
 /**
  * GET handler for fetching a specific template by name
- * 
+ *
  * @param request The NextRequest object
  * @param props The route parameters
  * @returns A JSON response with the template details
  */
-export async function GET(
-  request: NextRequest,
-  props: RouteParams
-) {
+export async function GET(request: NextRequest, props: RouteParams) {
   try {
     const params = await props.params;
     const { name } = params;
     const { searchParams } = new URL(request.url);
     const namespace = searchParams.get('namespace') || 'kcm-system';
-    
+
     const template = await getClusterTemplate(name, namespace);
     return NextResponse.json(template);
   } catch (error: any) {
@@ -38,27 +35,24 @@ export async function GET(
 /**
  * DELETE handler for removing a cluster template
  */
-export async function DELETE(
-  request: NextRequest,
-  props: RouteParams
-) {
+export async function DELETE(request: NextRequest, props: RouteParams) {
   try {
     const params = await props.params;
     const { name } = params;
     const { searchParams } = new URL(request.url);
     const namespace = searchParams.get('namespace') || 'kcm-system';
-    
+
     await deleteClusterTemplate(name, namespace);
-    
-    return NextResponse.json({ 
+
+    return NextResponse.json({
       message: `Cluster template ${name} deleted successfully`
     });
   } catch (error: any) {
     console.error(`Error deleting cluster template ${name}:`, error);
-    
+
     return NextResponse.json(
       { error: `Failed to delete cluster template: ${error.message}` },
       { status: 500 }
     );
   }
-} 
+}

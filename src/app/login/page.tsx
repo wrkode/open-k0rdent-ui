@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useDarkMode } from '@/lib/dark-mode-context';
-import Image from 'next/image';
 import { Moon, Sun } from 'lucide-react';
-import logo from "../../../public/images/logo.svg"
+import Image from 'next/image';
+import { useState } from 'react';
+import logo from '../../../public/images/logo.svg';
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
@@ -26,15 +26,15 @@ export default function LoginPage() {
     try {
       // Basic authentication - Encode username:password in base64
       const token = btoa(`${username}:${password}`);
-      
+
       // Here you would typically validate credentials against a backend
       // For now, we'll use a simple check against environment variables
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password })
       });
 
       if (response.ok) {
@@ -56,7 +56,7 @@ export default function LoginPage() {
       <button
         onClick={toggleDarkMode}
         className="fixed top-4 right-4 p-3 rounded-full bg-white dark:bg-gray-800 shadow-lg hover:shadow-xl transition-all duration-200 border border-gray-200 dark:border-gray-700"
-        aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+        aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
       >
         {darkMode ? (
           <Sun className="h-5 w-5 text-yellow-500" />
@@ -67,7 +67,12 @@ export default function LoginPage() {
 
       <div className="flex flex-col items-center mb-8 sm:mb-12">
         <div className="mb-2">
-          <Image src={logo} alt="open-k0rdent-ui logo" width={150} height={150} />
+          <Image
+            src={logo}
+            alt="open-k0rdent-ui logo"
+            width={150}
+            height={150}
+          />
         </div>
       </div>
       <div className="bg-white dark:bg-gray-800 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07),0_10px_20px_-2px_rgba(0,0,0,0.04)] rounded-lg p-8 sm:p-12 w-[90%] max-w-md mx-4">
@@ -76,16 +81,22 @@ export default function LoginPage() {
             Sign in
           </h1>
         </div>
-        
+
         {error && (
-          <div className="bg-red-100 dark:bg-red-900/30 border border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 px-4 py-3 rounded mb-4" role="alert">
+          <div
+            className="bg-red-100 dark:bg-red-900/30 border border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 px-4 py-3 rounded mb-4"
+            role="alert"
+          >
             <span className="block sm:inline">{error}</span>
           </div>
         )}
-        
+
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
-            <label className="block text-gray-400 dark:text-gray-300 text-sm mb-2" htmlFor="username">
+            <label
+              className="block text-gray-400 dark:text-gray-300 text-sm mb-2"
+              htmlFor="username"
+            >
               Username
             </label>
             <input
@@ -99,9 +110,12 @@ export default function LoginPage() {
               autoComplete="username"
             />
           </div>
-          
+
           <div className="mb-12">
-            <label className="block text-gray-400 dark:text-gray-300 text-sm mb-2" htmlFor="password">
+            <label
+              className="block text-gray-400 dark:text-gray-300 text-sm mb-2"
+              htmlFor="password"
+            >
               Password
             </label>
             <input
@@ -115,7 +129,7 @@ export default function LoginPage() {
               autoComplete="current-password"
             />
           </div>
-          
+
           <div className="flex items-center justify-center mb-6">
             <button
               type="submit"
@@ -129,4 +143,4 @@ export default function LoginPage() {
       </div>
     </div>
   );
-} 
+}

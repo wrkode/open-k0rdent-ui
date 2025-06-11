@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 
 interface FormData {
   name: string;
@@ -19,12 +19,12 @@ export default function CreateResource() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors }
   } = useForm<FormData>({
     defaultValues: {
       namespace: 'default',
-      spec: '{}',
-    },
+      spec: '{}'
+    }
   });
 
   const onSubmit = async (data: FormData) => {
@@ -45,18 +45,18 @@ export default function CreateResource() {
         kind: 'ClusterDeployment',
         metadata: {
           name: data.name,
-          namespace: data.namespace,
+          namespace: data.namespace
         },
-        spec: JSON.parse(data.spec),
+        spec: JSON.parse(data.spec)
       };
 
       // Send the request to create the resource
       const response = await fetch('/api/clusters', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ resource, namespace: data.namespace }),
+        body: JSON.stringify({ resource, namespace: data.namespace })
       });
 
       if (!response.ok) {
@@ -91,7 +91,10 @@ export default function CreateResource() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <div>
-          <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+          <label
+            htmlFor="name"
+            className="block text-sm font-medium text-gray-700"
+          >
             Name
           </label>
           <input
@@ -106,7 +109,10 @@ export default function CreateResource() {
         </div>
 
         <div>
-          <label htmlFor="namespace" className="block text-sm font-medium text-gray-700">
+          <label
+            htmlFor="namespace"
+            className="block text-sm font-medium text-gray-700"
+          >
             Namespace
           </label>
           <input
@@ -116,12 +122,17 @@ export default function CreateResource() {
             className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
           />
           {errors.namespace && (
-            <p className="mt-1 text-sm text-red-600">{errors.namespace.message}</p>
+            <p className="mt-1 text-sm text-red-600">
+              {errors.namespace.message}
+            </p>
           )}
         </div>
 
         <div>
-          <label htmlFor="spec" className="block text-sm font-medium text-gray-700">
+          <label
+            htmlFor="spec"
+            className="block text-sm font-medium text-gray-700"
+          >
             Spec (JSON)
           </label>
           <textarea
@@ -136,7 +147,7 @@ export default function CreateResource() {
                 } catch {
                   return 'Must be valid JSON';
                 }
-              },
+              }
             })}
             className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 font-mono"
           />

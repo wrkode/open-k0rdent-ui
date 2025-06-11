@@ -1,15 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ServiceTemplate } from '@/lib/k8s-client';
-import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
+import DataTable, { Column } from '@/components/ui/DataTable';
 import IconButton from '@/components/ui/IconButton';
+import { ServiceTemplate } from '@/lib/k8s-client';
 import { Eye, Plus, RefreshCw } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 export default function ServiceTemplatesPage() {
-  const [serviceTemplates, setServiceTemplates] = useState<ServiceTemplate[]>([]);
+  const [serviceTemplates, setServiceTemplates] = useState<ServiceTemplate[]>(
+    []
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -18,7 +20,9 @@ export default function ServiceTemplatesPage() {
     try {
       const response = await fetch('/api/servicetemplates');
       if (!response.ok) {
-        throw new Error('Failed to fetch ServiceTemplates. Please make sure k0rdent and all related CRDs are installed.');
+        throw new Error(
+          'Failed to fetch ServiceTemplates. Please make sure k0rdent and all related CRDs are installed.'
+        );
       }
       const data = await response.json();
       setServiceTemplates(data.items || []);
@@ -49,7 +53,7 @@ export default function ServiceTemplatesPage() {
       header: 'Name',
       key: 'name',
       cell: (template) => (
-        <Link 
+        <Link
           href={`/servicetemplates/${template.metadata.name}`}
           className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium"
         >
@@ -61,8 +65,11 @@ export default function ServiceTemplatesPage() {
       header: 'Status',
       key: 'status',
       cell: (template) => {
-        const isCreating = template.metadata.creationTimestamp && 
-          (new Date().getTime() - new Date(template.metadata.creationTimestamp).getTime()) < 30000 && // 30 seconds
+        const isCreating =
+          template.metadata.creationTimestamp &&
+          new Date().getTime() -
+            new Date(template.metadata.creationTimestamp).getTime() <
+            30000 && // 30 seconds
           !template.status?.valid; // Only show creating if not yet valid
 
         if (isCreating) {
@@ -72,7 +79,7 @@ export default function ServiceTemplatesPage() {
             </span>
           );
         }
-        
+
         return template.status?.valid ? (
           <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300">
             Valid
@@ -102,9 +109,7 @@ export default function ServiceTemplatesPage() {
       header: 'Description',
       key: 'description',
       className: 'truncate max-w-xs',
-      cell: (template) => (
-        <span>{template.status?.description || '-'}</span>
-      )
+      cell: (template) => <span>{template.status?.description || '-'}</span>
     },
     {
       header: 'Actions',
@@ -146,11 +151,7 @@ export default function ServiceTemplatesPage() {
       <div className="flex justify-between items-center mb-6">
         <div className="flex items-center gap-4">
           <h1 className="text-2xl font-bold">Service Templates</h1>
-          <Button
-            variant="outline"
-            href="/addons"
-            className="text-sm"
-          >
+          <Button variant="outline" href="/addons" className="text-sm">
             Browse Catalog
           </Button>
         </div>
@@ -180,13 +181,14 @@ export default function ServiceTemplatesPage() {
         columns={columns}
         keyExtractor={(template) => template.metadata.name}
         emptyState={{
-          title: "No Service Templates",
-          description: "There are no service templates available. Create a new template to get started.",
-          actionLink: "/create/servicetemplate",
-          actionText: "Create Template"
+          title: 'No Service Templates',
+          description:
+            'There are no service templates available. Create a new template to get started.',
+          actionLink: '/create/servicetemplate',
+          actionText: 'Create Template'
         }}
         className="shadow-md"
       />
     </div>
   );
-} 
+}
