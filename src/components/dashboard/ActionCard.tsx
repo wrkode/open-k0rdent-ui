@@ -1,7 +1,7 @@
 'use client';
 
-import React, { ReactNode } from 'react';
 import Link from 'next/link';
+import { ReactNode } from 'react';
 
 export type ActionCardProps = {
   title: string;
@@ -43,34 +43,37 @@ export default function ActionCard({
     'gray-50': {
       light: 'from-gray-50 to-gray-100 border-gray-200',
       dark: 'dark:from-gray-800/20 dark:to-gray-700/20 dark:border-gray-600'
-    },
+    }
   };
 
   // Get the appropriate classes
-  const colorClasses = gradientClassMap[gradientFrom] || { light: '', dark: '' };
-  
+  const colorClasses = gradientClassMap[gradientFrom] || {
+    light: '',
+    dark: ''
+  };
+
   // Map text colors to dark mode
   const textColorMap: Record<string, string> = {
     'text-blue-700': 'dark:text-blue-300',
     'text-indigo-700': 'dark:text-indigo-300',
     'text-purple-700': 'dark:text-purple-300',
     'text-pink-700': 'dark:text-pink-300',
-    'text-gray-700': 'dark:text-gray-300',
+    'text-gray-700': 'dark:text-gray-300'
   };
-  
+
   const darkTextColor = textColorMap[textColor] || 'dark:text-gray-100';
-  
+
   return (
     <Link
       href={href}
       className={`block p-4 rounded-lg border bg-gradient-to-br ${colorClasses.light} ${colorClasses.dark} hover:shadow-md transition-shadow dark:bg-gray-800`}
     >
       <div className="flex flex-col items-center text-center">
-        <div className={`${textColor} ${darkTextColor} mb-2`}>
-          {icon}
-        </div>
-        <h3 className={`text-sm font-medium ${textColor} ${darkTextColor}`}>{title}</h3>
+        <div className={`${textColor} ${darkTextColor} mb-2`}>{icon}</div>
+        <h3 className={`text-sm font-medium ${textColor} ${darkTextColor}`}>
+          {title}
+        </h3>
       </div>
     </Link>
   );
-} 
+}

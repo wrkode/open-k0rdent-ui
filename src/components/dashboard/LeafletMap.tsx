@@ -1,16 +1,16 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import React, { useEffect, useRef, useState } from 'react';
+import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet';
 
 // Fix for default markers in Next.js
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: '/leaflet/marker-icon-2x.png',
   iconUrl: '/leaflet/marker-icon.png',
-  shadowUrl: '/leaflet/marker-shadow.png',
+  shadowUrl: '/leaflet/marker-shadow.png'
 });
 
 interface ClusterLocation {
@@ -38,7 +38,9 @@ interface Props {
 }
 
 // Component to control map view when clusters change
-const MapController: React.FC<{ clusters: ClusterLocation[] }> = ({ clusters }) => {
+const MapController: React.FC<{ clusters: ClusterLocation[] }> = ({
+  clusters
+}) => {
   const map = useMap();
 
   useEffect(() => {
@@ -49,9 +51,11 @@ const MapController: React.FC<{ clusters: ClusterLocation[] }> = ({ clusters }) 
       map.setView([clusters[0].coords.lat, clusters[0].coords.lng], 5);
     } else {
       // Multiple clusters - fit bounds to show all
-      const bounds = L.latLngBounds(clusters.map(c => [c.coords.lat, c.coords.lng]));
-      map.fitBounds(bounds, { 
-        padding: [20, 20], 
+      const bounds = L.latLngBounds(
+        clusters.map((c) => [c.coords.lat, c.coords.lng])
+      );
+      map.fitBounds(bounds, {
+        padding: [20, 20],
         maxZoom: 6,
         animate: true,
         duration: 1
@@ -64,8 +68,13 @@ const MapController: React.FC<{ clusters: ClusterLocation[] }> = ({ clusters }) 
 
 // Custom icons for different cluster states
 const createCustomIcon = (status: 'Ready' | 'Pending' | 'Error') => {
-  const colorClass = status === 'Ready' ? 'status-ready' : status === 'Pending' ? 'status-pending' : 'status-error';
-  
+  const colorClass =
+    status === 'Ready'
+      ? 'status-ready'
+      : status === 'Pending'
+        ? 'status-pending'
+        : 'status-error';
+
   return L.divIcon({
     html: `
       <div class="cluster-marker-container">
@@ -75,17 +84,24 @@ const createCustomIcon = (status: 'Ready' | 'Pending' | 'Error') => {
     `,
     className: `custom-cluster-marker ${colorClass}`,
     iconSize: [20, 20],
-    iconAnchor: [10, 10],
+    iconAnchor: [10, 10]
   });
 };
 
 // Custom icon for clustered markers (multiple clusters at same location)
-const createClusteredIcon = (count: number, statuses: ('Ready' | 'Pending' | 'Error')[]) => {
+const createClusteredIcon = (
+  count: number,
+  statuses: ('Ready' | 'Pending' | 'Error')[]
+) => {
   // Determine the primary color based on status priority (Error > Pending > Ready)
   const hasError = statuses.includes('Error');
   const hasPending = statuses.includes('Pending');
-  const colorClass = hasError ? 'status-error' : hasPending ? 'status-pending' : 'status-ready';
-  
+  const colorClass = hasError
+    ? 'status-error'
+    : hasPending
+      ? 'status-pending'
+      : 'status-ready';
+
   return L.divIcon({
     html: `
       <div class="cluster-marker-container clustered">
@@ -97,7 +113,7 @@ const createClusteredIcon = (count: number, statuses: ('Ready' | 'Pending' | 'Er
     `,
     className: `custom-cluster-marker clustered ${colorClass}`,
     iconSize: [32, 32],
-    iconAnchor: [16, 16],
+    iconAnchor: [16, 16]
   });
 };
 
@@ -112,12 +128,14 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
   const fadeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Group clusters by coordinates
-  const groupClustersByLocation = (clusters: ClusterLocation[]): ClusterGroup[] => {
+  const groupClustersByLocation = (
+    clusters: ClusterLocation[]
+  ): ClusterGroup[] => {
     const groups = new Map<string, ClusterGroup>();
-    
-    clusters.forEach(cluster => {
+
+    clusters.forEach((cluster) => {
       const key = `${cluster.coords.lat},${cluster.coords.lng}`;
-      
+
       if (groups.has(key)) {
         groups.get(key)!.clusters.push(cluster);
       } else {
@@ -128,7 +146,7 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
         });
       }
     });
-    
+
     return Array.from(groups.values());
   };
 
@@ -151,9 +169,9 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
       setHoveredCluster(null);
       setHoveredClusters(clusters);
     }
-    
+
     setTooltipVisible(true);
-    
+
     // Fade in
     setTimeout(() => {
       setTooltipOpacity(1);
@@ -168,7 +186,7 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
   const fadeOutTooltip = () => {
     // Start fade out
     setTooltipOpacity(0);
-    
+
     // Hide tooltip after fade transition completes
     fadeTimeoutRef.current = setTimeout(() => {
       setTooltipVisible(false);
@@ -184,7 +202,7 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
     if (fadeTimeoutRef.current) {
       clearTimeout(fadeTimeoutRef.current);
     }
-    
+
     fadeOutTooltip();
   };
 
@@ -203,8 +221,9 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
   // Detect dark mode
   useEffect(() => {
     const checkDarkMode = () => {
-      const isDark = document.documentElement.classList.contains('dark') ||
-                     window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark =
+        document.documentElement.classList.contains('dark') ||
+        window.matchMedia('(prefers-color-scheme: dark)').matches;
       setIsDarkMode(isDark);
     };
 
@@ -232,10 +251,10 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
   const getDarkTileUrl = () => {
     if (tileLoadError) {
       // Fallback to satellite imagery (naturally dark)
-      return "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+      return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
     }
     // Primary: Esri Dark Gray Canvas (designed for dark themes)
-    return "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+    return 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
   };
 
   return (
@@ -253,13 +272,14 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
       >
         {/* Component that handles dynamic centering */}
         <MapController clusters={clusters} />
-        
+
         {/* Dynamic tile layer based on theme */}
         <TileLayer
-          attribution='© Esri'
-          url={isDarkMode 
-            ? getDarkTileUrl()
-            : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+          attribution="© Esri"
+          url={
+            isDarkMode
+              ? getDarkTileUrl()
+              : 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'
           }
           maxZoom={6}
           className="map-tiles"
@@ -271,12 +291,12 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
             }
           }}
         />
-        
+
         {/* Cluster markers */}
         {clusterGroups.map((group, index) => {
           const isSingleCluster = group.clusters.length === 1;
           const cluster = group.clusters[0];
-          
+
           if (isSingleCluster) {
             // Single cluster - hover only, no click
             return (
@@ -290,13 +310,13 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
                   },
                   mouseout: () => {
                     hideTooltip();
-                  },
+                  }
                 }}
               />
             );
           } else {
             // Multiple clusters - hover only, no click or popup
-            const statuses = group.clusters.map(c => c.status);
+            const statuses = group.clusters.map((c) => c.status);
             return (
               <Marker
                 key={`clustered-${index}`}
@@ -304,31 +324,36 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
                 icon={createClusteredIcon(group.clusters.length, statuses)}
                 eventHandlers={{
                   mouseover: () => {
-                    showTooltip(undefined, group.clusters.map(c => c.name));
+                    showTooltip(
+                      undefined,
+                      group.clusters.map((c) => c.name)
+                    );
                   },
                   mouseout: () => {
                     hideTooltip();
-                  },
+                  }
                 }}
               />
             );
           }
         })}
       </MapContainer>
-      
+
       {/* Hover tooltip */}
       {tooltipVisible && (hoveredCluster || hoveredClusters.length > 0) && (
-        <div 
+        <div
           className={`absolute top-4 right-4 px-3 py-2 rounded-lg shadow-lg text-sm font-medium z-[1000] pointer-events-none transition-opacity duration-300 ease-in-out ${
-            isDarkMode 
-              ? 'bg-slate-700 text-slate-100 border border-slate-600' 
+            isDarkMode
+              ? 'bg-slate-700 text-slate-100 border border-slate-600'
               : 'bg-white text-black border border-gray-200'
-          }`} 
+          }`}
           style={{ opacity: tooltipOpacity }}
         >
           {hoveredCluster ? (
             <div>
-              <div className="font-semibold text-xs text-gray-500 dark:text-gray-400 mb-1">CLUSTER</div>
+              <div className="font-semibold text-xs text-gray-500 dark:text-gray-400 mb-1">
+                CLUSTER
+              </div>
               <div>{hoveredCluster}</div>
             </div>
           ) : (
@@ -338,77 +363,85 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
               </div>
               <div className="space-y-1">
                 {hoveredClusters.slice(0, 5).map((name, index) => (
-                  <div key={index} className="text-sm">{name}</div>
+                  <div key={index} className="text-sm">
+                    {name}
+                  </div>
                 ))}
                 {hoveredClusters.length > 5 && (
-                  <div className="text-xs text-gray-400 italic">+{hoveredClusters.length - 5} more</div>
+                  <div className="text-xs text-gray-400 italic">
+                    +{hoveredClusters.length - 5} more
+                  </div>
                 )}
               </div>
             </div>
           )}
         </div>
       )}
-      
+
       {/* Custom styles */}
       <style jsx global>{`
         .leaflet-container {
           background: ${isDarkMode ? '#0f172a' : '#f8fafc'};
         }
-        
+
         /* Hide attribution completely */
         .leaflet-control-attribution {
           display: none !important;
         }
-        
+
         .leaflet-bottom.leaflet-right {
           display: none !important;
         }
-        
+
         .leaflet-control-zoom {
           border: none !important;
           border-radius: 8px !important;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, ${isDarkMode ? '0.4' : '0.1'}) !important;
+          box-shadow: 0 4px 6px -1px
+            rgba(0, 0, 0, ${isDarkMode ? '0.4' : '0.1'}) !important;
           overflow: hidden !important;
         }
-        
+
         .leaflet-control-zoom-in,
         .leaflet-control-zoom-out {
           background: ${isDarkMode ? '#334155' : 'white'} !important;
           border: none !important;
-          border-bottom: ${isDarkMode ? '1px solid #475569' : '1px solid #e5e7eb'} !important;
+          border-bottom: ${isDarkMode
+            ? '1px solid #475569'
+            : '1px solid #e5e7eb'} !important;
           color: ${isDarkMode ? '#f1f5f9' : '#374151'} !important;
           font-size: 18px !important;
           line-height: 26px !important;
           width: 32px !important;
           height: 32px !important;
         }
-        
+
         .leaflet-control-zoom-out {
           border-bottom: none !important;
         }
-        
+
         .leaflet-control-zoom-in:hover,
         .leaflet-control-zoom-out:hover {
           background: ${isDarkMode ? '#475569' : '#f3f4f6'} !important;
           color: ${isDarkMode ? '#ffffff' : '#111827'} !important;
         }
-        
+
         .leaflet-popup-content-wrapper {
           border-radius: 8px !important;
-          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, ${isDarkMode ? '0.4' : '0.1'}) !important;
+          box-shadow: 0 10px 15px -3px
+            rgba(0, 0, 0, ${isDarkMode ? '0.4' : '0.1'}) !important;
           background: ${isDarkMode ? '#334155' : 'white'} !important;
           color: ${isDarkMode ? '#f1f5f9' : '#111827'} !important;
         }
-        
+
         .leaflet-popup-tip {
           background: ${isDarkMode ? '#334155' : 'white'} !important;
         }
-        
+
         .custom-cluster-marker {
           background: transparent !important;
           border: none !important;
         }
-        
+
         /* Cluster marker styles */
         .cluster-marker-container {
           position: relative;
@@ -418,12 +451,12 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
           align-items: center;
           justify-content: center;
         }
-        
+
         .cluster-marker-container.clustered {
           width: 32px;
           height: 32px;
         }
-        
+
         .cluster-marker-pulse {
           position: absolute;
           width: 30px;
@@ -437,75 +470,75 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
           pointer-events: none;
           will-change: transform, opacity;
         }
-        
+
         .cluster-marker-pulse.clustered {
           width: 44px;
           height: 44px;
         }
-        
+
         .cluster-marker-dot {
           position: relative;
           width: 20px;
           height: 20px;
           border: 3px solid white;
           border-radius: 50%;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
           z-index: 1;
           display: flex;
           align-items: center;
           justify-content: center;
         }
-        
+
         .cluster-marker-dot.clustered {
           width: 32px;
           height: 32px;
         }
-        
+
         /* Status color classes */
         .status-ready .cluster-marker-pulse,
         .status-ready .cluster-marker-dot {
-          background-color: #10B981;
+          background-color: #10b981;
         }
-        
+
         .status-pending .cluster-marker-pulse,
         .status-pending .cluster-marker-dot {
-          background-color: #F59E0B;
+          background-color: #f59e0b;
         }
-        
+
         .status-error .cluster-marker-pulse,
         .status-error .cluster-marker-dot {
-          background-color: #EF4444;
+          background-color: #ef4444;
         }
-        
+
         .cluster-count {
           font-size: 12px;
           font-weight: bold;
           color: white;
           line-height: 1;
         }
-        
+
         @keyframes cluster-ping {
           0% {
             transform: translate(-50%, -50%) scale(1);
             opacity: 0.3;
           }
-          75%, 100% {
+          75%,
+          100% {
             transform: translate(-50%, -50%) scale(2);
             opacity: 0;
           }
         }
-        
+
         /* Ensure animation continues during hover */
         .custom-cluster-marker:hover .cluster-marker-pulse {
           animation: cluster-ping 3s cubic-bezier(0, 0, 0.2, 1) infinite;
         }
-        
+
         /* Tile layer styling */
         .leaflet-tile {
-          filter: ${isDarkMode 
-            ? 'none' 
-            : 'contrast(1.1) brightness(1.05) saturate(0.8)'
-          };
+          filter: ${isDarkMode
+            ? 'none'
+            : 'contrast(1.1) brightness(1.05) saturate(0.8)'};
           opacity: ${isDarkMode ? '1' : '1'} !important;
         }
       `}</style>
@@ -513,4 +546,4 @@ const LeafletMap: React.FC<Props> = ({ clusters }) => {
   );
 };
 
-export default LeafletMap; 
+export default LeafletMap;

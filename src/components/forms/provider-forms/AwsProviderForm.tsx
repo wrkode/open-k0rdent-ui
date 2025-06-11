@@ -2,11 +2,17 @@ import { getInstanceOptions, getRegionOptions } from '@/lib/provider-utils';
 
 interface AwsProviderFormProps {
   formData: any;
-  handleInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+  handleInputChange: (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => void;
   isHostedControlPlane?: boolean;
 }
 
-export default function AwsProviderForm({ formData, handleInputChange, isHostedControlPlane = false }: AwsProviderFormProps) {
+export default function AwsProviderForm({
+  formData,
+  handleInputChange,
+  isHostedControlPlane = false
+}: AwsProviderFormProps) {
   const regionOptions = getRegionOptions('aws');
   const instanceOptions = getInstanceOptions('aws');
 
@@ -14,7 +20,10 @@ export default function AwsProviderForm({ formData, handleInputChange, isHostedC
     <>
       {/* AWS Region */}
       <div>
-        <label htmlFor="config.region" className="block text-sm font-medium text-gray-700 mb-1">
+        <label
+          htmlFor="config.region"
+          className="block text-sm font-medium text-gray-700 mb-1"
+        >
           AWS Region*
         </label>
         <select
@@ -25,7 +34,7 @@ export default function AwsProviderForm({ formData, handleInputChange, isHostedC
           className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
           required
         >
-          {regionOptions.map(option => (
+          {regionOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
@@ -43,7 +52,10 @@ export default function AwsProviderForm({ formData, handleInputChange, isHostedC
           onChange={handleInputChange}
           className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
         />
-        <label htmlFor="config.publicIP" className="ml-2 block text-sm text-gray-700">
+        <label
+          htmlFor="config.publicIP"
+          className="ml-2 block text-sm text-gray-700"
+        >
           Assign Public IP
         </label>
       </div>
@@ -52,7 +64,10 @@ export default function AwsProviderForm({ formData, handleInputChange, isHostedC
       {!isHostedControlPlane && (
         <>
           <div>
-            <label htmlFor="config.controlPlane.instanceType" className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="config.controlPlane.instanceType"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Control Plane Instance Type
             </label>
             <select
@@ -62,16 +77,19 @@ export default function AwsProviderForm({ formData, handleInputChange, isHostedC
               onChange={handleInputChange}
               className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
             >
-              {instanceOptions.map(option => (
+              {instanceOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
             </select>
           </div>
-          
+
           <div>
-            <label htmlFor="config.worker.instanceType" className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="config.worker.instanceType"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Worker Instance Type
             </label>
             <select
@@ -81,7 +99,7 @@ export default function AwsProviderForm({ formData, handleInputChange, isHostedC
               onChange={handleInputChange}
               className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
             >
-              {instanceOptions.map(option => (
+              {instanceOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
@@ -94,7 +112,10 @@ export default function AwsProviderForm({ formData, handleInputChange, isHostedC
       {/* For hosted control plane, we need the instance type on the root level */}
       {isHostedControlPlane && (
         <div>
-          <label htmlFor="config.instanceType" className="block text-sm font-medium text-gray-700 mb-1">
+          <label
+            htmlFor="config.instanceType"
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
             Worker Instance Type
           </label>
           <select
@@ -104,7 +125,7 @@ export default function AwsProviderForm({ formData, handleInputChange, isHostedC
             onChange={handleInputChange}
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
           >
-            {instanceOptions.map(option => (
+            {instanceOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -114,4 +135,4 @@ export default function AwsProviderForm({ formData, handleInputChange, isHostedC
       )}
     </>
   );
-} 
+}

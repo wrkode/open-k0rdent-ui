@@ -20,4 +20,4 @@ export interface UpdateUserRequest {
   email?: string;
   role?: 'admin' | 'user';
   status?: 'active' | 'inactive';
-} 
+}

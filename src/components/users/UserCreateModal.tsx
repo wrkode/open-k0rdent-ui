@@ -1,16 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
-import { CreateUserRequest } from '@/types/user';
 import { UsersService } from '@/lib/users-service';
-import { X, User, Mail, Lock, Shield } from 'lucide-react';
+import { CreateUserRequest } from '@/types/user';
+import { Lock, Mail, Shield, User, X } from 'lucide-react';
+import React, { useState } from 'react';
 
 interface UserCreateModalProps {
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export default function UserCreateModal({ onClose, onSuccess }: UserCreateModalProps) {
+export default function UserCreateModal({
+  onClose,
+  onSuccess
+}: UserCreateModalProps) {
   const [formData, setFormData] = useState<CreateUserRequest>({
     username: '',
     email: '',
@@ -22,7 +25,7 @@ export default function UserCreateModal({ onClose, onSuccess }: UserCreateModalP
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!formData.username || !formData.email || !formData.password) {
       setError('All fields are required');
       return;
@@ -45,9 +48,11 @@ export default function UserCreateModal({ onClose, onSuccess }: UserCreateModalP
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       [name]: value
     }));
@@ -57,7 +62,9 @@ export default function UserCreateModal({ onClose, onSuccess }: UserCreateModalP
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Create New User</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+            Create New User
+          </h2>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
@@ -166,4 +173,4 @@ export default function UserCreateModal({ onClose, onSuccess }: UserCreateModalP
       </div>
     </div>
   );
-} 
+}

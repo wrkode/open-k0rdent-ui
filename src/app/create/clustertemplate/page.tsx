@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 interface FormData {
   name: string;
@@ -41,21 +41,31 @@ export default function CreateClusterTemplatePage() {
     { value: 'aws-cluster', label: 'AWS Cluster', provider: 'aws' },
     { value: 'azure-cluster', label: 'Azure Cluster', provider: 'azure' },
     { value: 'vsphere-cluster', label: 'vSphere Cluster', provider: 'vsphere' },
-    { value: 'openstack-cluster', label: 'OpenStack Cluster', provider: 'openstack' }
+    {
+      value: 'openstack-cluster',
+      label: 'OpenStack Cluster',
+      provider: 'openstack'
+    }
   ];
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       [name]: value
     }));
 
     // If provider changes, update chart selection to a chart that matches the provider
     if (name === 'provider') {
-      const matchingChart = chartOptions.find(chart => chart.provider === value);
+      const matchingChart = chartOptions.find(
+        (chart) => chart.provider === value
+      );
       if (matchingChart) {
-        setFormData(prev => ({
+        setFormData((prev) => ({
           ...prev,
           [name]: value,
           chart: matchingChart.value
@@ -96,11 +106,15 @@ export default function CreateClusterTemplatePage() {
               version: formData.chartVersion
             }
           },
-          description: formData.description || `Template for ${formData.provider} clusters`
+          description:
+            formData.description || `Template for ${formData.provider} clusters`
         }
       };
 
-      console.log('Creating cluster template with:', JSON.stringify(clusterTemplate, null, 2));
+      console.log(
+        'Creating cluster template with:',
+        JSON.stringify(clusterTemplate, null, 2)
+      );
 
       // Submit the request to create the template
       const response = await fetch('/api/clustertemplates', {
@@ -108,7 +122,10 @@ export default function CreateClusterTemplatePage() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ resource: clusterTemplate, namespace: formData.namespace })
+        body: JSON.stringify({
+          resource: clusterTemplate,
+          namespace: formData.namespace
+        })
       });
 
       if (!response.ok) {
@@ -117,7 +134,7 @@ export default function CreateClusterTemplatePage() {
       }
 
       setSuccess('Cluster template created successfully!');
-      
+
       // Redirect to the templates page after a brief delay
       setTimeout(() => {
         router.push('/clustertemplates');
@@ -132,7 +149,10 @@ export default function CreateClusterTemplatePage() {
     <div className="max-w-4xl mx-auto p-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Create Cluster Template</h1>
-        <Link href="/clustertemplates" className="text-blue-600 hover:underline">
+        <Link
+          href="/clustertemplates"
+          className="text-blue-600 hover:underline"
+        >
           &larr; Back to Cluster Templates
         </Link>
       </div>
@@ -155,11 +175,16 @@ export default function CreateClusterTemplatePage() {
         {/* Basic Information */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-            <h2 className="text-lg font-medium dark:text-gray-100">Basic Information</h2>
+            <h2 className="text-lg font-medium dark:text-gray-100">
+              Basic Information
+            </h2>
           </div>
           <div className="p-6 space-y-6">
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label
+                htmlFor="name"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+              >
                 Template Name*
               </label>
               <input
@@ -173,12 +198,16 @@ export default function CreateClusterTemplatePage() {
                 placeholder="e.g., aws-cluster-1-26"
               />
               <p className="mt-1 text-xs text-gray-500">
-                Use a descriptive name that includes provider and version, e.g., aws-cluster-1-26
+                Use a descriptive name that includes provider and version, e.g.,
+                aws-cluster-1-26
               </p>
             </div>
 
             <div>
-              <label htmlFor="namespace" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="namespace"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Namespace
               </label>
               <input
@@ -190,12 +219,16 @@ export default function CreateClusterTemplatePage() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
               />
               <p className="mt-1 text-xs text-gray-500">
-                The namespace where the template will be created (typically kcm-system)
+                The namespace where the template will be created (typically
+                kcm-system)
               </p>
             </div>
 
             <div>
-              <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="description"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Description
               </label>
               <textarea
@@ -213,7 +246,10 @@ export default function CreateClusterTemplatePage() {
             </div>
 
             <div>
-              <label htmlFor="provider" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="provider"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Provider*
               </label>
               <select
@@ -244,7 +280,10 @@ export default function CreateClusterTemplatePage() {
           </div>
           <div className="p-6 space-y-6">
             <div>
-              <label htmlFor="chart" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="chart"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Chart*
               </label>
               <select
@@ -257,7 +296,10 @@ export default function CreateClusterTemplatePage() {
               >
                 <option value="">Select a chart</option>
                 {chartOptions
-                  .filter(chart => !formData.provider || chart.provider === formData.provider)
+                  .filter(
+                    (chart) =>
+                      !formData.provider || chart.provider === formData.provider
+                  )
                   .map((chart) => (
                     <option key={chart.value} value={chart.value}>
                       {chart.label}
@@ -270,7 +312,10 @@ export default function CreateClusterTemplatePage() {
             </div>
 
             <div>
-              <label htmlFor="chartVersion" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="chartVersion"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Chart Version
               </label>
               <input
@@ -288,7 +333,10 @@ export default function CreateClusterTemplatePage() {
             </div>
 
             <div>
-              <label htmlFor="helmRepo" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="helmRepo"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Helm Repository
               </label>
               <input
@@ -305,14 +353,18 @@ export default function CreateClusterTemplatePage() {
             </div>
 
             <div className="bg-blue-50 dark:bg-blue-900/30 p-4 rounded-md">
-              <h3 className="text-sm font-medium text-blue-800 dark:text-blue-300">Template Information</h3>
+              <h3 className="text-sm font-medium text-blue-800 dark:text-blue-300">
+                Template Information
+              </h3>
               <div className="mt-2 text-sm text-blue-700 dark:text-blue-200">
                 <p>
-                  The template will be created with the specified Helm chart. Once created, you can use it to deploy 
-                  Kubernetes clusters using the selected provider.
+                  The template will be created with the specified Helm chart.
+                  Once created, you can use it to deploy Kubernetes clusters
+                  using the selected provider.
                 </p>
                 <p className="mt-2">
-                  After the template is created, the controller will validate it and populate additional metadata.
+                  After the template is created, the controller will validate it
+                  and populate additional metadata.
                 </p>
               </div>
             </div>
@@ -338,4 +390,4 @@ export default function CreateClusterTemplatePage() {
       </form>
     </div>
   );
-} 
+}

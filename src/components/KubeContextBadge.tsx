@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type ContextData = {
   connected: boolean;
@@ -20,11 +20,11 @@ export default function KubeContextBadge() {
       try {
         setIsLoading(true);
         const response = await fetch('/api/kube-context');
-        
+
         if (!response.ok) {
           throw new Error(`Failed to fetch context: ${response.status}`);
         }
-        
+
         const data = await response.json();
         setContextData(data);
         setError(null);
@@ -37,10 +37,10 @@ export default function KubeContextBadge() {
     };
 
     fetchContext();
-    
+
     // Refresh the context every 30 seconds
     const intervalId = setInterval(fetchContext, 30000);
-    
+
     return () => clearInterval(intervalId);
   }, []);
 
@@ -70,7 +70,7 @@ export default function KubeContextBadge() {
 
   // Background and text colors based on connection status
   let bgColor, textColor, message;
-  
+
   if (contextData.connected) {
     // Connected via proxy
     if (contextData.usingProxy) {
@@ -91,8 +91,10 @@ export default function KubeContextBadge() {
   }
 
   return (
-    <div className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${bgColor} ${textColor}`}>
+    <div
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${bgColor} ${textColor}`}
+    >
       {message}
     </div>
   );
-} 
+}

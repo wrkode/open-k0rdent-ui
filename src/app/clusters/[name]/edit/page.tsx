@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useEffect, use } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { ClusterDeployment } from '@/lib/k8s-client';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { use, useEffect, useState } from 'react';
 
 interface EditClusterPageProps {
   params: Promise<{
@@ -43,9 +43,11 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
   // Unwrap the params Promise using React.use()
   const resolvedParams = use(params);
   const { name } = resolvedParams;
-  
+
   const router = useRouter();
-  const [cluster, setCluster] = useState<ExtendedClusterDeployment | null>(null);
+  const [cluster, setCluster] = useState<ExtendedClusterDeployment | null>(
+    null
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [availableUpgrades, setAvailableUpgrades] = useState<string[]>([]);
@@ -69,32 +71,37 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
         if (!response.ok) {
           throw new Error('Failed to fetch cluster details');
         }
-        
+
         const data = await response.json();
         setCluster(data);
-        
+
         // Initialize form data with cluster configuration
         if (data.spec && data.spec.config) {
           const existingLabels = data.spec.config.clusterLabels || {};
-          
+
           setFormData({
-            controlPlaneNumber: Number(data.spec.config.controlPlaneNumber) || 0,
+            controlPlaneNumber:
+              Number(data.spec.config.controlPlaneNumber) || 0,
             workersNumber: Number(data.spec.config.workersNumber) || 0,
             publicIP: !!data.spec.config.publicIP,
             clusterLabels: existingLabels
           });
-          
+
           // Initialize label keys and values from existing labels
           if (Object.keys(existingLabels).length > 0) {
             const keys = Object.keys(existingLabels);
-            const values = keys.map(key => existingLabels[key]);
+            const values = keys.map((key) => existingLabels[key]);
             setLabelKeys(keys);
             setLabelValues(values);
           }
         }
-        
+
         // Set available upgrades if any
-        if (data.status && data.status.availableUpgrades && data.status.availableUpgrades.length > 0) {
+        if (
+          data.status &&
+          data.status.availableUpgrades &&
+          data.status.availableUpgrades.length > 0
+        ) {
           setAvailableUpgrades(data.status.availableUpgrades);
         }
       } catch (err) {
@@ -108,24 +115,26 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
   }, [name]);
 
   // Handle form input changes
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
     const { name, value, type } = e.target;
-    
+
     if (type === 'checkbox') {
       const checked = (e.target as HTMLInputElement).checked;
       setFormData({
         ...formData,
-        [name]: checked,
+        [name]: checked
       });
     } else if (type === 'number') {
       setFormData({
         ...formData,
-        [name]: Number(value),
+        [name]: Number(value)
       });
     } else {
       setFormData({
         ...formData,
-        [name]: value,
+        [name]: value
       });
     }
   };
@@ -146,7 +155,7 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
       newLabelValues[index] = value;
       setLabelValues(newLabelValues);
     }
-    
+
     // Update formData.clusterLabels based on current label keys and values
     const updatedLabels: Record<string, string> = {};
     labelKeys.forEach((key, i) => {
@@ -154,27 +163,27 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
         updatedLabels[key] = labelValues[i];
       }
     });
-    
+
     setFormData({
       ...formData,
       clusterLabels: updatedLabels
     });
   };
-  
+
   // Add new label
   const addLabel = () => {
     setLabelKeys([...labelKeys, '']);
     setLabelValues([...labelValues, '']);
   };
-  
+
   // Remove label
   const removeLabel = (index: number) => {
     const newLabelKeys = labelKeys.filter((_, i) => i !== index);
     const newLabelValues = labelValues.filter((_, i) => i !== index);
-    
+
     setLabelKeys(newLabelKeys);
     setLabelValues(newLabelValues);
-    
+
     // Update formData.clusterLabels
     const updatedLabels: Record<string, string> = {};
     newLabelKeys.forEach((key, i) => {
@@ -182,7 +191,7 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
         updatedLabels[key] = newLabelValues[i];
       }
     });
-    
+
     setFormData({
       ...formData,
       clusterLabels: updatedLabels
@@ -205,7 +214,7 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
     try {
       // Create updated cluster object
       const updatedCluster: ExtendedClusterDeployment = { ...cluster };
-      
+
       // Build the final labels object from the label keys and values
       const finalLabels: Record<string, string> = {};
       labelKeys.forEach((key, index) => {
@@ -213,7 +222,7 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
           finalLabels[key] = labelValues[index];
         }
       });
-      
+
       // Update configuration
       if (updatedCluster.spec && updatedCluster.spec.config) {
         updatedCluster.spec.config = {
@@ -224,18 +233,18 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
           clusterLabels: finalLabels // Add the cluster labels
         };
       }
-      
+
       // Add the k0s version upgrade if selected
       if (selectedUpgrade && availableUpgrades.includes(selectedUpgrade)) {
         // Create a k0s config object if it doesn't exist
         if (!updatedCluster.spec) {
           updatedCluster.spec = { ...cluster?.spec } as any;
         }
-        
+
         if (!updatedCluster.spec.config) {
           updatedCluster.spec.config = {} as ExtendedClusterConfig;
         }
-        
+
         // Add k0s property
         updatedCluster.spec.config = {
           ...updatedCluster.spec.config,
@@ -247,12 +256,12 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
       const response = await fetch(`/api/clusters/${name}`, {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           resource: updatedCluster,
           namespace: updatedCluster.metadata.namespace || 'kcm-system'
-        }),
+        })
       });
 
       if (!response.ok) {
@@ -261,11 +270,12 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
       }
 
       // Show success message
-      setSuccess(selectedUpgrade 
-        ? `Cluster updated successfully! Kubernetes version will be upgraded to ${selectedUpgrade}.` 
-        : 'Cluster configuration updated successfully!'
+      setSuccess(
+        selectedUpgrade
+          ? `Cluster updated successfully! Kubernetes version will be upgraded to ${selectedUpgrade}.`
+          : 'Cluster configuration updated successfully!'
       );
-      
+
       // Clear selected upgrade
       setSelectedUpgrade('');
     } catch (err) {
@@ -297,7 +307,10 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
           <h2 className="text-red-800 font-semibold">Error</h2>
           <p className="text-red-600">{error}</p>
-          <Link href="/clusters" className="text-blue-600 hover:underline mt-4 inline-block">
+          <Link
+            href="/clusters"
+            className="text-blue-600 hover:underline mt-4 inline-block"
+          >
             Back to Clusters
           </Link>
         </div>
@@ -310,7 +323,10 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Edit Cluster: {name}</h1>
         <div className="flex space-x-3">
-          <Link href={`/clusters/${name}`} className="text-blue-600 hover:underline">
+          <Link
+            href={`/clusters/${name}`}
+            className="text-blue-600 hover:underline"
+          >
             &larr; Back to Cluster Details
           </Link>
           <Link href="/clusters" className="text-blue-600 hover:underline">
@@ -337,12 +353,15 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
         <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
           <h2 className="text-lg font-medium">Cluster Configuration</h2>
         </div>
-        
+
         <form onSubmit={handleUpdateCluster} className="p-6 space-y-6">
           {/* Basic Configuration */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label htmlFor="controlPlaneNumber" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="controlPlaneNumber"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Control Plane Nodes
               </label>
               <input
@@ -359,9 +378,12 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
                 Number of control plane nodes (1-7)
               </p>
             </div>
-            
+
             <div>
-              <label htmlFor="workersNumber" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="workersNumber"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Worker Nodes
               </label>
               <input
@@ -378,7 +400,7 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
                 Number of worker nodes (0-100)
               </p>
             </div>
-            
+
             {/* Public IP checkbox */}
             <div className="flex items-center mt-2">
               <input
@@ -389,7 +411,10 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
                 onChange={handleInputChange}
                 className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
               />
-              <label htmlFor="publicIP" className="ml-2 block text-sm text-gray-700">
+              <label
+                htmlFor="publicIP"
+                className="ml-2 block text-sm text-gray-700"
+              >
                 Assign Public IP
               </label>
             </div>
@@ -398,12 +423,13 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
           {/* Cluster Labels Section */}
           <div className="border-t border-gray-200 pt-6">
             <h3 className="text-lg font-medium mb-4">Cluster Labels</h3>
-            
+
             <p className="text-sm text-gray-600 mb-4">
-              Labels determine which Multi-Cluster Services will be deployed to this cluster.
-              Services with matching label selectors will be deployed to this cluster.
+              Labels determine which Multi-Cluster Services will be deployed to
+              this cluster. Services with matching label selectors will be
+              deployed to this cluster.
             </p>
-            
+
             <div className="space-y-3">
               {labelKeys.map((key, index) => (
                 <div key={index} className="flex items-center space-x-2">
@@ -411,7 +437,9 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
                     <input
                       type="text"
                       value={key}
-                      onChange={(e) => handleLabelChange(index, true, e.target.value)}
+                      onChange={(e) =>
+                        handleLabelChange(index, true, e.target.value)
+                      }
                       placeholder="Label key"
                       className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                     />
@@ -420,7 +448,9 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
                     <input
                       type="text"
                       value={labelValues[index]}
-                      onChange={(e) => handleLabelChange(index, false, e.target.value)}
+                      onChange={(e) =>
+                        handleLabelChange(index, false, e.target.value)
+                      }
                       placeholder="Label value"
                       className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                     />
@@ -435,7 +465,7 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
                   </button>
                 </div>
               ))}
-              
+
               <button
                 type="button"
                 onClick={addLabel}
@@ -449,10 +479,15 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
           {/* Version Upgrade Section */}
           {availableUpgrades.length > 0 && (
             <div className="border-t border-gray-200 pt-6">
-              <h3 className="text-lg font-medium mb-4">Kubernetes Version Upgrade</h3>
-              
+              <h3 className="text-lg font-medium mb-4">
+                Kubernetes Version Upgrade
+              </h3>
+
               <div>
-                <label htmlFor="k8sVersion" className="block text-sm font-medium text-gray-700 mb-1">
+                <label
+                  htmlFor="k8sVersion"
+                  className="block text-sm font-medium text-gray-700 mb-1"
+                >
                   Current Version
                 </label>
                 <div className="px-3 py-2 border border-gray-300 rounded-md shadow-sm text-gray-700 bg-gray-50">
@@ -462,9 +497,12 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
                   Current Kubernetes version of the cluster
                 </p>
               </div>
-              
+
               <div className="mt-4">
-                <label htmlFor="upgradeVersion" className="block text-sm font-medium text-gray-700 mb-1">
+                <label
+                  htmlFor="upgradeVersion"
+                  className="block text-sm font-medium text-gray-700 mb-1"
+                >
                   Upgrade to Version
                 </label>
                 <select
@@ -475,7 +513,7 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 >
                   <option value="">Select a version to upgrade to</option>
-                  {availableUpgrades.map(version => (
+                  {availableUpgrades.map((version) => (
                     <option key={version} value={version}>
                       {version}
                     </option>
@@ -485,11 +523,13 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
                   Available versions for upgrade
                 </p>
               </div>
-              
+
               {selectedUpgrade && (
                 <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-3">
                   <p className="text-yellow-800 text-sm">
-                    <span className="font-semibold">Note:</span> Upgrading Kubernetes version is a significant operation. Ensure you have proper backups before proceeding.
+                    <span className="font-semibold">Note:</span> Upgrading
+                    Kubernetes version is a significant operation. Ensure you
+                    have proper backups before proceeding.
                   </p>
                 </div>
               )}
@@ -515,4 +555,4 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
       </div>
     </div>
   );
-} 
+}

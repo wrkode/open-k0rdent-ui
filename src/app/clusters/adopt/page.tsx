@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ClusterTemplate, Credential } from '@/lib/k8s-client';
 import BackLink from '@/components/ui/BackLink';
 import Button from '@/components/ui/Button';
+import { ClusterTemplate, Credential } from '@/lib/k8s-client';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 export default function AdoptClusterPage() {
   const router = useRouter();
@@ -17,7 +16,8 @@ export default function AdoptClusterPage() {
   const [credentials, setCredentials] = useState<Credential[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
   const [selectedCredential, setSelectedCredential] = useState<string>('');
-  const [credentialNamespace, setCredentialNamespace] = useState<string>('kcm-system');
+  const [credentialNamespace, setCredentialNamespace] =
+    useState<string>('kcm-system');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -34,17 +34,18 @@ export default function AdoptClusterPage() {
         if (!templatesResponse.ok) {
           throw new Error('Failed to fetch templates');
         }
-        
+
         const templatesData = await templatesResponse.json();
-        
+
         // Filter templates to only include adopted ones
-        const adoptedTemplates = (templatesData.items || []).filter((template: ClusterTemplate) => 
-          template.metadata.name.includes('adopted-')
+        const adoptedTemplates = (templatesData.items || []).filter(
+          (template: ClusterTemplate) =>
+            template.metadata.name.includes('adopted-')
         );
-        
+
         console.log(`Found ${adoptedTemplates.length} adopted templates`);
         setTemplates(adoptedTemplates);
-        
+
         // Set default template if any exist
         if (adoptedTemplates.length > 0) {
           setSelectedTemplate(adoptedTemplates[0].metadata.name);
@@ -54,22 +55,33 @@ export default function AdoptClusterPage() {
         console.log('Fetching credentials...');
         const credentialsResponse = await fetch('/api/credentials?all=true');
         if (!credentialsResponse.ok) {
-          throw new Error(`Failed to fetch credentials: ${credentialsResponse.status} ${credentialsResponse.statusText}`);
+          throw new Error(
+            `Failed to fetch credentials: ${credentialsResponse.status} ${credentialsResponse.statusText}`
+          );
         }
-        
+
         const credentialsData = await credentialsResponse.json();
         console.log('Credentials API response:', credentialsData);
-        
-        if (credentialsData && credentialsData.items && Array.isArray(credentialsData.items)) {
+
+        if (
+          credentialsData &&
+          credentialsData.items &&
+          Array.isArray(credentialsData.items)
+        ) {
           console.log(`Found ${credentialsData.items.length} credentials`);
           setCredentials(credentialsData.items);
-          
+
           // Log some information about the credentials for debugging
           credentialsData.items.forEach((cred: Credential, index: number) => {
-            console.log(`Credential ${index + 1}: ${cred.metadata.name} (namespace: ${cred.metadata.namespace || 'kcm-system'})`);
+            console.log(
+              `Credential ${index + 1}: ${cred.metadata.name} (namespace: ${cred.metadata.namespace || 'kcm-system'})`
+            );
           });
         } else {
-          console.warn('Unexpected credentials response format:', credentialsData);
+          console.warn(
+            'Unexpected credentials response format:',
+            credentialsData
+          );
           setCredentials([]);
         }
       } catch (err) {
@@ -84,18 +96,20 @@ export default function AdoptClusterPage() {
   }, []);
 
   // Handle kubeconfig file upload
-  const handleKubeconfigUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleKubeconfigUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    
+
     setKubeconfigFile(file);
-    
+
     // Read file contents
     const reader = new FileReader();
     reader.onload = (event) => {
       const content = event.target?.result as string;
       setKubeconfigContent(content);
-      
+
       // Try to extract cluster name from kubeconfig
       try {
         const kubeconfig = JSON.parse(content);
@@ -122,9 +136,11 @@ export default function AdoptClusterPage() {
   const handleCredentialChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const credentialName = e.target.value;
     setSelectedCredential(credentialName);
-    
+
     // Find the corresponding credential to get its namespace
-    const selectedCred = credentials.find(cred => cred.metadata.name === credentialName);
+    const selectedCred = credentials.find(
+      (cred) => cred.metadata.name === credentialName
+    );
     if (selectedCred) {
       setCredentialNamespace(selectedCred.metadata.namespace || 'kcm-system');
     } else {
@@ -144,18 +160,18 @@ export default function AdoptClusterPage() {
       setLabelValues(newLabelValues);
     }
   };
-  
+
   // Add new label
   const addLabel = () => {
     setLabelKeys([...labelKeys, '']);
     setLabelValues([...labelValues, '']);
   };
-  
+
   // Remove label
   const removeLabel = (index: number) => {
     const newLabelKeys = labelKeys.filter((_, i) => i !== index);
     const newLabelValues = labelValues.filter((_, i) => i !== index);
-    
+
     setLabelKeys(newLabelKeys);
     setLabelValues(newLabelValues);
   };
@@ -173,11 +189,15 @@ export default function AdoptClusterPage() {
       }
 
       if (!kubeconfigContent) {
-        throw new Error('Kubeconfig is required for adopting an existing cluster');
+        throw new Error(
+          'Kubeconfig is required for adopting an existing cluster'
+        );
       }
 
       if (!selectedCredential) {
-        throw new Error('A provider credential is required for adopting a cluster');
+        throw new Error(
+          'A provider credential is required for adopting a cluster'
+        );
       }
 
       // If no adopted templates exist, use the default fallback
@@ -192,14 +212,16 @@ export default function AdoptClusterPage() {
       });
 
       // Find the selected credential to get its provider
-      const selectedCredentialObj = credentials.find(cred => 
-        cred.metadata.name === selectedCredential && 
-        (cred.metadata.namespace === credentialNamespace || !cred.metadata.namespace)
+      const selectedCredentialObj = credentials.find(
+        (cred) =>
+          cred.metadata.name === selectedCredential &&
+          (cred.metadata.namespace === credentialNamespace ||
+            !cred.metadata.namespace)
       );
-      
+
       // Use the credential's provider or default to 'external' if not found
       const provider = selectedCredentialObj?.spec?.provider || 'external';
-      
+
       // Create cluster deployment resource
       const clusterDeployment = {
         kind: 'ClusterDeployment',
@@ -220,7 +242,7 @@ export default function AdoptClusterPage() {
             publicIP: false,
             region: 'external',
             clusterLabels
-          },
+          }
         }
       };
 
@@ -228,13 +250,13 @@ export default function AdoptClusterPage() {
       const response = await fetch('/api/clusters', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           resource: clusterDeployment,
           namespace: namespace,
           credentialNamespace: credentialNamespace
-        }),
+        })
       });
 
       if (!response.ok) {
@@ -268,11 +290,14 @@ export default function AdoptClusterPage() {
         <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
           <h2 className="text-lg font-medium">Cluster Details</h2>
         </div>
-        
+
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           <div className="grid grid-cols-1 gap-6">
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="name"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Cluster Name*
               </label>
               <input
@@ -287,7 +312,10 @@ export default function AdoptClusterPage() {
             </div>
 
             <div>
-              <label htmlFor="namespace" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="namespace"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Namespace*
               </label>
               <input
@@ -300,13 +328,17 @@ export default function AdoptClusterPage() {
                 placeholder="Enter namespace"
               />
               <p className="mt-1 text-xs text-gray-500">
-                Namespace where the cluster will be created. Default is "kcm-system".
+                Namespace where the cluster will be created. Default is
+                "kcm-system".
               </p>
             </div>
 
             {/* Template Selection */}
             <div>
-              <label htmlFor="template" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="template"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Cluster Template
               </label>
               {loading ? (
@@ -318,9 +350,15 @@ export default function AdoptClusterPage() {
                   onChange={(e) => setSelectedTemplate(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 >
-                  {templates.map(template => (
-                    <option key={template.metadata.name} value={template.metadata.name}>
-                      {template.metadata.name} {template.status?.description ? `- ${template.status.description}` : ''}
+                  {templates.map((template) => (
+                    <option
+                      key={template.metadata.name}
+                      value={template.metadata.name}
+                    >
+                      {template.metadata.name}{' '}
+                      {template.status?.description
+                        ? `- ${template.status.description}`
+                        : ''}
                     </option>
                   ))}
                 </select>
@@ -333,7 +371,8 @@ export default function AdoptClusterPage() {
                     <option>No adoption templates available</option>
                   </select>
                   <p className="text-xs text-gray-500">
-                    No adoption templates found. A default template will be created automatically.
+                    No adoption templates found. A default template will be
+                    created automatically.
                   </p>
                 </div>
               )}
@@ -341,7 +380,10 @@ export default function AdoptClusterPage() {
 
             {/* Credential Selection */}
             <div>
-              <label htmlFor="credential" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="credential"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Provider Credential*
               </label>
               {loading ? (
@@ -355,12 +397,18 @@ export default function AdoptClusterPage() {
                   required
                 >
                   <option value="">Select a credential</option>
-                  {credentials.map(credential => (
-                    <option key={`${credential.metadata.namespace}-${credential.metadata.name}`} value={credential.metadata.name}>
+                  {credentials.map((credential) => (
+                    <option
+                      key={`${credential.metadata.namespace}-${credential.metadata.name}`}
+                      value={credential.metadata.name}
+                    >
                       {credential.metadata.name}
-                      {credential.metadata.namespace && credential.metadata.namespace !== 'kcm-system' && 
+                      {credential.metadata.namespace &&
+                        credential.metadata.namespace !== 'kcm-system' &&
                         ` (${credential.metadata.namespace})`}
-                      {credential.status?.description ? ` - ${credential.status.description}` : ''}
+                      {credential.status?.description
+                        ? ` - ${credential.status.description}`
+                        : ''}
                     </option>
                   ))}
                 </select>
@@ -382,16 +430,21 @@ export default function AdoptClusterPage() {
 
           {/* Kubeconfig Section */}
           <div className="border-t border-gray-200 pt-6">
-            <h3 className="text-lg font-medium mb-4">Kubeconfig for Existing Cluster</h3>
-            
+            <h3 className="text-lg font-medium mb-4">
+              Kubeconfig for Existing Cluster
+            </h3>
+
             <div className="space-y-4">
               <p className="text-sm text-gray-600">
-                To adopt an existing cluster, please provide the kubeconfig file. 
-                This will be used to connect to your existing cluster.
+                To adopt an existing cluster, please provide the kubeconfig
+                file. This will be used to connect to your existing cluster.
               </p>
-              
+
               <div>
-                <label htmlFor="kubeconfig-file" className="block text-sm font-medium text-gray-700 mb-1">
+                <label
+                  htmlFor="kubeconfig-file"
+                  className="block text-sm font-medium text-gray-700 mb-1"
+                >
                   Upload Kubeconfig File
                 </label>
                 <input
@@ -407,9 +460,12 @@ export default function AdoptClusterPage() {
                     hover:file:bg-blue-100"
                 />
               </div>
-              
+
               <div>
-                <label htmlFor="kubeconfig-content" className="block text-sm font-medium text-gray-700 mb-1">
+                <label
+                  htmlFor="kubeconfig-content"
+                  className="block text-sm font-medium text-gray-700 mb-1"
+                >
                   Or Paste Kubeconfig Content
                 </label>
                 <textarea
@@ -427,12 +483,13 @@ export default function AdoptClusterPage() {
           {/* Cluster Labels Section */}
           <div className="border-t border-gray-200 pt-6">
             <h3 className="text-lg font-medium mb-4">Cluster Labels</h3>
-            
+
             <p className="text-sm text-gray-600 mb-4">
-              Labels determine which Multi-Cluster Services will be deployed to this cluster.
-              Services with matching label selectors will be deployed to this cluster.
+              Labels determine which Multi-Cluster Services will be deployed to
+              this cluster. Services with matching label selectors will be
+              deployed to this cluster.
             </p>
-            
+
             <div className="space-y-3">
               {labelKeys.map((key, index) => (
                 <div key={index} className="flex items-center space-x-2">
@@ -440,7 +497,9 @@ export default function AdoptClusterPage() {
                     <input
                       type="text"
                       value={key}
-                      onChange={(e) => handleLabelChange(index, true, e.target.value)}
+                      onChange={(e) =>
+                        handleLabelChange(index, true, e.target.value)
+                      }
                       placeholder="Label key"
                       className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                     />
@@ -449,7 +508,9 @@ export default function AdoptClusterPage() {
                     <input
                       type="text"
                       value={labelValues[index]}
-                      onChange={(e) => handleLabelChange(index, false, e.target.value)}
+                      onChange={(e) =>
+                        handleLabelChange(index, false, e.target.value)
+                      }
                       placeholder="Label value"
                       className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                     />
@@ -464,7 +525,7 @@ export default function AdoptClusterPage() {
                   </button>
                 </div>
               ))}
-              
+
               <button
                 type="button"
                 onClick={addLabel}
@@ -476,10 +537,7 @@ export default function AdoptClusterPage() {
           </div>
 
           <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
-            <Button
-              href="/clusters"
-              variant="secondary"
-            >
+            <Button href="/clusters" variant="secondary">
               Cancel
             </Button>
             <Button
@@ -495,4 +553,4 @@ export default function AdoptClusterPage() {
       </div>
     </div>
   );
-} 
+}

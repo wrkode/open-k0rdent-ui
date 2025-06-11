@@ -5,7 +5,9 @@ interface FormFieldProps {
   name: string;
   label: string;
   value: string | number | boolean;
-  onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+  onChange: (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => void;
   type?: string;
   required?: boolean;
   placeholder?: string;
@@ -39,7 +41,7 @@ export default function FormField({
   const isSelect = type === 'select';
   const isCheckbox = type === 'checkbox';
   const isTextarea = type === 'textarea';
-  
+
   return (
     <div className={`${className} ${isCheckbox ? 'flex items-center' : ''}`}>
       {isCheckbox ? (
@@ -59,11 +61,14 @@ export default function FormField({
         </>
       ) : (
         <>
-          <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1">
+          <label
+            htmlFor={id}
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
             {label}
             {required && <span className="text-red-500 ml-1">*</span>}
           </label>
-          
+
           {isSelect ? (
             <select
               id={id}
@@ -77,7 +82,9 @@ export default function FormField({
                 children
               ) : (
                 <>
-                  <option value="">{placeholder || `Select ${label.toLowerCase()}`}</option>
+                  <option value="">
+                    {placeholder || `Select ${label.toLowerCase()}`}
+                  </option>
                   {options.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
@@ -113,14 +120,12 @@ export default function FormField({
           )}
         </>
       )}
-      
+
       {description && (
         <p className="mt-1 text-sm text-gray-500">{description}</p>
       )}
-      
-      {error && (
-        <p className="mt-1 text-sm text-red-600">{error}</p>
-      )}
+
+      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
     </div>
   );
-} 
+}
