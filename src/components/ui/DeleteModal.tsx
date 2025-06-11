@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { X, AlertTriangle, Trash2 } from 'lucide-react';
+import { AlertTriangle, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
 
 export interface DeleteModalProps {
   isOpen: boolean;
@@ -45,7 +45,8 @@ export default function DeleteModal({
   const defaultConfirmText = 'Delete';
   const defaultProcessingText = 'Deleting...';
 
-  const isConfirmationValid = !requireConfirmation || confirmationText.toLowerCase() === 'delete';
+  const isConfirmationValid =
+    !requireConfirmation || confirmationText.toLowerCase() === 'delete';
 
   const handleClose = () => {
     setConfirmationText('');
@@ -78,29 +79,33 @@ export default function DeleteModal({
         </div>
 
         <div className="mb-6">
-          <div 
+          <div
             className="text-gray-700 dark:text-gray-300 mb-2"
-            dangerouslySetInnerHTML={{ 
-              __html: description || defaultDescription 
+            dangerouslySetInnerHTML={{
+              __html: description || defaultDescription
             }}
           />
-          
+
           {warning && (
-            <div className={`mt-3 p-3 border rounded ${
-              warningType === 'warning' 
-                ? 'bg-yellow-100 dark:bg-yellow-900/30 border-yellow-400 dark:border-yellow-700'
-                : 'bg-red-100 dark:bg-red-900/30 border-red-400 dark:border-red-700'
-            }`}>
-              <p className={`text-sm ${
+            <div
+              className={`mt-3 p-3 border rounded ${
                 warningType === 'warning'
-                  ? 'text-yellow-800 dark:text-yellow-300'
-                  : 'text-red-800 dark:text-red-300'
-              }`}>
+                  ? 'bg-yellow-100 dark:bg-yellow-900/30 border-yellow-400 dark:border-yellow-700'
+                  : 'bg-red-100 dark:bg-red-900/30 border-red-400 dark:border-red-700'
+              }`}
+            >
+              <p
+                className={`text-sm ${
+                  warningType === 'warning'
+                    ? 'text-yellow-800 dark:text-yellow-300'
+                    : 'text-red-800 dark:text-red-300'
+                }`}
+              >
                 <strong>Warning:</strong> {warning}
               </p>
             </div>
           )}
-          
+
           {!warning && (
             <div className="mt-3 p-3 bg-red-100 dark:bg-red-900/30 border border-red-400 dark:border-red-700 rounded">
               <p className="text-sm text-red-800 dark:text-red-300">
@@ -112,7 +117,11 @@ export default function DeleteModal({
           {requireConfirmation && (
             <div className="mt-4">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                To confirm deletion, type <span className="font-mono bg-gray-100 dark:bg-gray-700 px-1 rounded">delete</span> in the text input field:
+                To confirm deletion, type{' '}
+                <span className="font-mono bg-gray-100 dark:bg-gray-700 px-1 rounded">
+                  delete
+                </span>{' '}
+                in the text input field:
               </label>
               <input
                 type="text"
@@ -163,4 +172,4 @@ export default function DeleteModal({
       </div>
     </div>
   );
-} 
+}

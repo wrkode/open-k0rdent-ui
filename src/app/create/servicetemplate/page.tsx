@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 
 interface FormData {
   name: string;
@@ -18,18 +18,22 @@ interface FormData {
 function ServiceTemplateForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  
+
   // Check if this is a catalog addon
   const catalogUrl = searchParams.get('catalogUrl') || '';
   const isCatalogAddon = Boolean(catalogUrl);
-  const chartName = isCatalogAddon ? catalogUrl.split('/apps/')[1]?.split('/')[0] || '' : '';
-  
+  const chartName = isCatalogAddon
+    ? catalogUrl.split('/apps/')[1]?.split('/')[0] || ''
+    : '';
+
   const [formData, setFormData] = useState<FormData>({
     name: searchParams.get('name') || '',
     namespace: 'kcm-system',
     chart: chartName,
     chartVersion: searchParams.get('chartVersion') || '',
-    helmRepo: isCatalogAddon ? 'k0rdent-catalog' : searchParams.get('helmRepo') || '',
+    helmRepo: isCatalogAddon
+      ? 'k0rdent-catalog'
+      : searchParams.get('helmRepo') || '',
     description: searchParams.get('description') || '',
     k8sConstraint: '>= 1.25.0',
     isCatalogAddon
@@ -39,9 +43,13 @@ function ServiceTemplateForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       [name]: value
     }));
@@ -79,7 +87,8 @@ function ServiceTemplateForm() {
               version: formData.chartVersion
             }
           },
-          description: formData.description || `Service template for ${formData.name}`
+          description:
+            formData.description || `Service template for ${formData.name}`
         }
       };
 
@@ -89,7 +98,10 @@ function ServiceTemplateForm() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ resource: serviceTemplate, namespace: formData.namespace })
+        body: JSON.stringify({
+          resource: serviceTemplate,
+          namespace: formData.namespace
+        })
       });
 
       if (!response.ok) {
@@ -98,7 +110,7 @@ function ServiceTemplateForm() {
       }
 
       setSuccess('Service template created successfully!');
-      
+
       // Redirect to the service templates page after a brief delay
       setTimeout(() => {
         router.push('/servicetemplates');
@@ -122,11 +134,11 @@ function ServiceTemplateForm() {
     <div className="max-w-4xl mx-auto p-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Create Service Template</h1>
-        <Link 
-          href={isCatalogAddon ? "/addons" : "/servicetemplates"} 
+        <Link
+          href={isCatalogAddon ? '/addons' : '/servicetemplates'}
           className="text-blue-600 hover:underline"
         >
-          &larr; Back to {isCatalogAddon ? "Addons" : "Service Templates"}
+          &larr; Back to {isCatalogAddon ? 'Addons' : 'Service Templates'}
         </Link>
       </div>
 
@@ -148,11 +160,16 @@ function ServiceTemplateForm() {
         {/* Basic Information */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-            <h2 className="text-lg font-medium dark:text-gray-100">Basic Information</h2>
+            <h2 className="text-lg font-medium dark:text-gray-100">
+              Basic Information
+            </h2>
           </div>
           <div className="p-6 space-y-6">
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label
+                htmlFor="name"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+              >
                 Template Name*
               </label>
               <input
@@ -166,12 +183,16 @@ function ServiceTemplateForm() {
                 placeholder="e.g., prometheus-27-5-1"
               />
               <p className="mt-1 text-xs text-gray-500">
-                A unique name for your service template, including the service name and version
+                A unique name for your service template, including the service
+                name and version
               </p>
             </div>
 
             <div>
-              <label htmlFor="description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label
+                htmlFor="description"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+              >
                 Description
               </label>
               <textarea
@@ -190,13 +211,18 @@ function ServiceTemplateForm() {
         {/* Helm Chart Configuration */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-            <h2 className="text-lg font-medium dark:text-gray-100">Helm Chart Configuration</h2>
+            <h2 className="text-lg font-medium dark:text-gray-100">
+              Helm Chart Configuration
+            </h2>
           </div>
           <div className="p-6 space-y-6">
             {formData.isCatalogAddon ? (
               // Catalog addon configuration
               <div>
-                <label htmlFor="chart" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label
+                  htmlFor="chart"
+                  className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+                >
                   Chart Name*
                 </label>
                 <input
@@ -217,7 +243,10 @@ function ServiceTemplateForm() {
               // Custom Helm chart configuration
               <>
                 <div>
-                  <label htmlFor="chart" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label
+                    htmlFor="chart"
+                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+                  >
                     Chart Name*
                   </label>
                   <input
@@ -236,7 +265,10 @@ function ServiceTemplateForm() {
                 </div>
 
                 <div>
-                  <label htmlFor="helmRepo" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label
+                    htmlFor="helmRepo"
+                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+                  >
                     Helm Repository*
                   </label>
                   <input
@@ -257,7 +289,10 @@ function ServiceTemplateForm() {
             )}
 
             <div>
-              <label htmlFor="chartVersion" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label
+                htmlFor="chartVersion"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+              >
                 Chart Version*
               </label>
               <input
@@ -268,7 +303,9 @@ function ServiceTemplateForm() {
                 value={formData.chartVersion}
                 onChange={handleInputChange}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder={formData.isCatalogAddon ? "e.g., 27.5.1" : "e.g., 1.2.3"}
+                placeholder={
+                  formData.isCatalogAddon ? 'e.g., 27.5.1' : 'e.g., 1.2.3'
+                }
               />
               <p className="mt-1 text-xs text-gray-500">
                 The version of the Helm chart to use
@@ -276,10 +313,13 @@ function ServiceTemplateForm() {
             </div>
 
             <div className="bg-blue-50 dark:bg-blue-900/30 p-4 rounded-md">
-              <h3 className="text-sm font-medium text-blue-800 dark:text-blue-300">Template Information</h3>
+              <h3 className="text-sm font-medium text-blue-800 dark:text-blue-300">
+                Template Information
+              </h3>
               <div className="mt-2 text-sm text-blue-700 dark:text-blue-200">
                 <p>
-                  This template will create a service that can be deployed to your clusters.
+                  This template will create a service that can be deployed to
+                  your clusters.
                 </p>
                 <p className="mt-2">
                   After creating the template, you can verify it with:
@@ -315,12 +355,14 @@ function ServiceTemplateForm() {
 
 export default function CreateServiceTemplatePage() {
   return (
-    <Suspense fallback={
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="flex justify-center items-center h-64">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+      }
+    >
       <ServiceTemplateForm />
     </Suspense>
   );
-} 
+}

@@ -6,7 +6,10 @@
  */
 
 // Base API fetcher without authentication
-export async function fetchWithAuth(url: string, options: RequestInit = {}): Promise<Response> {
+export async function fetchWithAuth(
+  url: string,
+  options: RequestInit = {}
+): Promise<Response> {
   return fetch(url, options);
 }
 
@@ -16,19 +19,19 @@ export const apiClient = {
    * Fetch all clusters
    */
   async getClusters(namespace?: string): Promise<any> {
-    const url = namespace 
+    const url = namespace
       ? `/api/clusters?namespace=${encodeURIComponent(namespace)}`
       : '/api/clusters';
-    
+
     const response = await fetchWithAuth(url);
-    
+
     if (!response.ok) {
       throw new Error(`Failed to fetch clusters: ${response.statusText}`);
     }
-    
+
     return response.json();
   },
-  
+
   /**
    * Fetch a specific cluster by name
    */
@@ -36,16 +39,18 @@ export const apiClient = {
     const url = namespace
       ? `/api/clusters/${encodeURIComponent(name)}?namespace=${encodeURIComponent(namespace)}`
       : `/api/clusters/${encodeURIComponent(name)}`;
-    
+
     const response = await fetchWithAuth(url);
-    
+
     if (!response.ok) {
-      throw new Error(`Failed to fetch cluster ${name}: ${response.statusText}`);
+      throw new Error(
+        `Failed to fetch cluster ${name}: ${response.statusText}`
+      );
     }
-    
+
     return response.json();
   },
-  
+
   /**
    * Create a new cluster
    */
@@ -53,37 +58,46 @@ export const apiClient = {
     const response = await fetchWithAuth('/api/clusters', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ resource: cluster, namespace }),
+      body: JSON.stringify({ resource: cluster, namespace })
     });
-    
+
     if (!response.ok) {
       throw new Error(`Failed to create cluster: ${response.statusText}`);
     }
-    
+
     return response.json();
   },
-  
+
   /**
    * Update an existing cluster
    */
-  async updateCluster(name: string, cluster: any, namespace?: string): Promise<any> {
-    const response = await fetchWithAuth(`/api/clusters/${encodeURIComponent(name)}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ resource: cluster, namespace }),
-    });
-    
+  async updateCluster(
+    name: string,
+    cluster: any,
+    namespace?: string
+  ): Promise<any> {
+    const response = await fetchWithAuth(
+      `/api/clusters/${encodeURIComponent(name)}`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ resource: cluster, namespace })
+      }
+    );
+
     if (!response.ok) {
-      throw new Error(`Failed to update cluster ${name}: ${response.statusText}`);
+      throw new Error(
+        `Failed to update cluster ${name}: ${response.statusText}`
+      );
     }
-    
+
     return response.json();
   },
-  
+
   /**
    * Delete a cluster
    */
@@ -91,18 +105,20 @@ export const apiClient = {
     const url = namespace
       ? `/api/clusters/${encodeURIComponent(name)}?namespace=${encodeURIComponent(namespace)}`
       : `/api/clusters/${encodeURIComponent(name)}`;
-    
+
     const response = await fetchWithAuth(url, {
-      method: 'DELETE',
+      method: 'DELETE'
     });
-    
+
     if (!response.ok) {
-      throw new Error(`Failed to delete cluster ${name}: ${response.statusText}`);
+      throw new Error(
+        `Failed to delete cluster ${name}: ${response.statusText}`
+      );
     }
-    
+
     return response.json();
   },
-  
+
   /**
    * Fetch all templates
    */
@@ -110,16 +126,16 @@ export const apiClient = {
     const url = namespace
       ? `/api/clustertemplates?namespace=${encodeURIComponent(namespace)}`
       : '/api/clustertemplates';
-    
+
     const response = await fetchWithAuth(url);
-    
+
     if (!response.ok) {
       throw new Error(`Failed to fetch templates: ${response.statusText}`);
     }
-    
+
     return response.json();
   },
-  
+
   /**
    * Fetch a specific template by name
    */
@@ -127,24 +143,29 @@ export const apiClient = {
     const url = namespace
       ? `/api/clustertemplates/${encodeURIComponent(name)}?namespace=${encodeURIComponent(namespace)}`
       : `/api/clustertemplates/${encodeURIComponent(name)}`;
-    
+
     const response = await fetchWithAuth(url);
-    
+
     if (!response.ok) {
-      throw new Error(`Failed to fetch template ${name}: ${response.statusText}`);
+      throw new Error(
+        `Failed to fetch template ${name}: ${response.statusText}`
+      );
     }
-    
+
     return response.json();
   },
-  
+
   /**
    * Check if the user is authenticated
    */
   async isAuthenticated(): Promise<boolean> {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('k0rdent-token') : null;
+    const token =
+      typeof window !== 'undefined'
+        ? localStorage.getItem('k0rdent-token')
+        : null;
     return !!token;
   },
-  
+
   /**
    * Log out the user by removing the token
    */
@@ -152,5 +173,5 @@ export const apiClient = {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('k0rdent-token');
     }
-  },
-}; 
+  }
+};

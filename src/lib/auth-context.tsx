@@ -1,8 +1,14 @@
 'use client';
 
-import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
+import { useRouter } from 'next/navigation';
+import {
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+  useState
+} from 'react';
 
 interface AuthContextType {
   token: string | null;
@@ -45,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [username, setUsername] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
-  
+
   // Initialize token from localStorage on component mount
   useEffect(() => {
     const storedToken = localStorage.getItem('k0rdent-token');
@@ -53,7 +59,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setToken(storedToken);
       setUsername(extractUsernameFromToken(storedToken));
       // Ensure cookie is set as well
-      Cookies.set('k0rdent-token', storedToken, { expires: 30, sameSite: 'strict' });
+      Cookies.set('k0rdent-token', storedToken, {
+        expires: 30,
+        sameSite: 'strict'
+      });
     }
     setIsLoading(false);
   }, []);
@@ -92,4 +101,4 @@ export function useAuth() {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
-} 
+}

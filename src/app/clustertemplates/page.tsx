@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ClusterTemplate } from '@/lib/k8s-client';
-import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
-import IconButton from '@/components/ui/IconButton';
+import DataTable, { Column } from '@/components/ui/DataTable';
 import DeleteModal from '@/components/ui/DeleteModal';
-import { Eye, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import IconButton from '@/components/ui/IconButton';
+import { ClusterTemplate } from '@/lib/k8s-client';
+import { Eye, Plus, RefreshCw } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 export default function ClusterTemplatesPage() {
   const [templates, setTemplates] = useState<ClusterTemplate[]>([]);
@@ -23,11 +23,13 @@ export default function ClusterTemplatesPage() {
     try {
       setError(null);
       const response = await fetch('/api/clustertemplates');
-      
+
       if (!response.ok) {
-        throw new Error('Failed to fetch ClusterTemplates. Please make sure k0rdent and all related CRDs are installed.');
+        throw new Error(
+          'Failed to fetch ClusterTemplates. Please make sure k0rdent and all related CRDs are installed.'
+        );
       }
-      
+
       const data = await response.json();
       setTemplates(data.items || []);
     } catch (err) {
@@ -56,14 +58,17 @@ export default function ClusterTemplatesPage() {
 
   const confirmDeleteTemplate = async () => {
     if (!templateToDelete) return;
-    
+
     setIsDeleting(true);
     setDeleteError(null);
-    
+
     try {
-      const response = await fetch(`/api/clustertemplates/${templateToDelete}`, {
-        method: 'DELETE',
-      });
+      const response = await fetch(
+        `/api/clustertemplates/${templateToDelete}`,
+        {
+          method: 'DELETE'
+        }
+      );
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -71,10 +76,12 @@ export default function ClusterTemplatesPage() {
       }
 
       // Remove the template from the list
-      setTemplates(prevTemplates => 
-        prevTemplates.filter(template => template.metadata.name !== templateToDelete)
+      setTemplates((prevTemplates) =>
+        prevTemplates.filter(
+          (template) => template.metadata.name !== templateToDelete
+        )
       );
-      
+
       // Close the modal
       setDeleteModalOpen(false);
       setTemplateToDelete(null);
@@ -97,7 +104,7 @@ export default function ClusterTemplatesPage() {
       header: 'Name',
       key: 'name',
       cell: (template) => (
-        <Link 
+        <Link
           href={`/clustertemplates/${template.metadata.name}`}
           className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium"
         >
@@ -136,11 +143,13 @@ export default function ClusterTemplatesPage() {
       header: 'Status',
       key: 'status',
       cell: (template) => (
-        <span className={`px-2 py-1 text-xs rounded-full ${
-          template.status?.valid 
-            ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300' 
-            : 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300'
-        }`}>
+        <span
+          className={`px-2 py-1 text-xs rounded-full ${
+            template.status?.valid
+              ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300'
+              : 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300'
+          }`}
+        >
           {template.status?.valid ? 'Valid' : 'Invalid'}
         </span>
       )
@@ -219,10 +228,11 @@ export default function ClusterTemplatesPage() {
         columns={columns}
         keyExtractor={(template) => template.metadata.name}
         emptyState={{
-          title: "No Templates Found",
-          description: "You don't have any cluster templates defined yet. Create your first template to get started.",
-          actionLink: "/create/clustertemplate",
-          actionText: "Create First Template"
+          title: 'No Templates Found',
+          description:
+            "You don't have any cluster templates defined yet. Create your first template to get started.",
+          actionLink: '/create/clustertemplate',
+          actionText: 'Create First Template'
         }}
         className="shadow-md"
       />
@@ -243,4 +253,4 @@ export default function ClusterTemplatesPage() {
       )}
     </div>
   );
-} 
+}

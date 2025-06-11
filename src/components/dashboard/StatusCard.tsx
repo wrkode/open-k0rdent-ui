@@ -1,7 +1,7 @@
 'use client';
 
-import React, { ReactNode } from 'react';
 import Link from 'next/link';
+import { ReactNode } from 'react';
 
 export type StatusCardProps = {
   title: string;
@@ -11,35 +11,38 @@ export type StatusCardProps = {
   children: ReactNode;
 };
 
-export default function StatusCard({ 
-  title, 
-  borderColor, 
-  viewAllLink, 
-  viewAllColor, 
-  children 
+export default function StatusCard({
+  title,
+  borderColor,
+  viewAllLink,
+  viewAllColor,
+  children
 }: StatusCardProps) {
   return (
-    <div className={`bg-white dark:bg-gray-800 rounded-lg shadow p-6 border-t-4 ${borderColor} flex flex-col h-full`}>
+    <div
+      className={`bg-white dark:bg-gray-800 rounded-lg shadow p-6 border-t-4 ${borderColor} flex flex-col h-full`}
+    >
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <Link href={viewAllLink} className={`${viewAllColor} hover:opacity-80 text-sm`}>
+        <Link
+          href={viewAllLink}
+          className={`${viewAllColor} hover:opacity-80 text-sm`}
+        >
           View All →
         </Link>
       </div>
-      <div className="flex-grow flex flex-col">
-        {children}
-      </div>
+      <div className="flex-grow flex flex-col">{children}</div>
     </div>
   );
 }
 
 // Helper component for statistics display in a status card
-export function StatDisplay({ 
-  value, 
+export function StatDisplay({
+  value,
   label,
   color
-}: { 
-  value: number; 
+}: {
+  value: number;
   label: string;
   color: string;
 }) {
@@ -52,12 +55,12 @@ export function StatDisplay({
 }
 
 // Helper component for the item list in a status card
-export function ItemList<T>({ 
-  items, 
-  emptyMessage, 
-  renderItem, 
+export function ItemList<T>({
+  items,
+  emptyMessage,
+  renderItem,
   viewLinkColor
-}: { 
+}: {
   items: T[];
   emptyMessage: string;
   renderItem: (item: T) => { name: string; link: string };
@@ -76,11 +79,15 @@ export function ItemList<T>({
       {items.slice(0, 2).map((item) => {
         const { name, link } = renderItem(item);
         return (
-          <div key={name} className="bg-gray-50 dark:bg-gray-700 rounded p-2 flex justify-between items-center">
-            <div className="text-sm truncate max-w-[180px]">
-              {name}
-            </div>
-            <Link href={link} className={`text-xs ${viewLinkColor} hover:opacity-80`}>
+          <div
+            key={name}
+            className="bg-gray-50 dark:bg-gray-700 rounded p-2 flex justify-between items-center"
+          >
+            <div className="text-sm truncate max-w-[180px]">{name}</div>
+            <Link
+              href={link}
+              className={`text-xs ${viewLinkColor} hover:opacity-80`}
+            >
               View
             </Link>
           </div>
@@ -91,25 +98,25 @@ export function ItemList<T>({
 }
 
 // Helper component for the action button at the bottom of a status card
-export function ActionButton({ 
-  label, 
-  link, 
+export function ActionButton({
+  label,
+  link,
   bgColor,
   textColor
-}: { 
-  label: string; 
-  link: string; 
-  bgColor: string; 
+}: {
+  label: string;
+  link: string;
+  bgColor: string;
   textColor: string;
 }) {
   return (
     <div className="mt-auto pt-4">
-      <Link 
-        href={link} 
+      <Link
+        href={link}
         className={`block w-full text-center py-2 ${bgColor} ${textColor} rounded hover:opacity-90 text-sm font-medium transition dark:bg-gray-700 dark:text-gray-100`}
       >
         {label}
       </Link>
     </div>
   );
-} 
+}

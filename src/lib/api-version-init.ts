@@ -18,10 +18,10 @@ export function setupApiVersionDetection() {
   // Initialize the API version detection in the background
   // We don't await this because we want the app to load even if this fails
   initializeApiVersion()
-    .then(version => {
+    .then((version) => {
       console.log(`Successfully detected k0rdent API version: ${version}`);
     })
-    .catch(error => {
+    .catch((error) => {
       console.error('API version detection failed:', error);
     });
-} 
+}

@@ -1,18 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Credential } from '@/lib/k8s-client';
-import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
+import DataTable, { Column } from '@/components/ui/DataTable';
 import Select from '@/components/ui/Select';
+import { Credential } from '@/lib/k8s-client';
 import { RefreshCw } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 export default function CredentialsPage() {
   const [credentials, setCredentials] = useState<Credential[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [filteredCredentials, setFilteredCredentials] = useState<Credential[]>([]);
+  const [filteredCredentials, setFilteredCredentials] = useState<Credential[]>(
+    []
+  );
   const [searchTerm, setSearchTerm] = useState('');
   const [namespaceFilter, setNamespaceFilter] = useState<string>('all');
   const [availableNamespaces, setAvailableNamespaces] = useState<string[]>([]);
@@ -24,13 +26,17 @@ export default function CredentialsPage() {
       if (!response.ok) {
         throw new Error('Failed to fetch credentials');
       }
-      
+
       const data = await response.json();
       const allCredentials = data.items || [];
       setCredentials(allCredentials);
-      
+
       // Extract unique namespaces for filtering with proper type casting
-      const namespaces = [...new Set(allCredentials.map((cred: Credential) => cred.metadata.namespace))] as string[];
+      const namespaces = [
+        ...new Set(
+          allCredentials.map((cred: Credential) => cred.metadata.namespace)
+        )
+      ] as string[];
       setAvailableNamespaces(namespaces);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
@@ -53,28 +59,32 @@ export default function CredentialsPage() {
   // Apply filters whenever credentials, search term, or namespace filter changes
   useEffect(() => {
     let filtered = [...credentials];
-    
+
     // Apply namespace filter
     if (namespaceFilter !== 'all') {
-      filtered = filtered.filter(cred => cred.metadata.namespace === namespaceFilter);
+      filtered = filtered.filter(
+        (cred) => cred.metadata.namespace === namespaceFilter
+      );
     }
-    
+
     // Apply search filter
     if (searchTerm.trim()) {
       const term = searchTerm.toLowerCase();
-      filtered = filtered.filter(cred => 
-        cred.metadata.name.toLowerCase().includes(term) ||
-        (cred.status?.description && cred.status.description.toLowerCase().includes(term))
+      filtered = filtered.filter(
+        (cred) =>
+          cred.metadata.name.toLowerCase().includes(term) ||
+          (cred.status?.description &&
+            cred.status.description.toLowerCase().includes(term))
       );
     }
-    
+
     setFilteredCredentials(filtered);
   }, [credentials, searchTerm, namespaceFilter]);
 
   // Generate namespace options for the Select component
   const namespaceOptions = [
     { value: 'all', label: 'All Namespaces' },
-    ...availableNamespaces.map(ns => ({ value: ns, label: ns }))
+    ...availableNamespaces.map((ns) => ({ value: ns, label: ns }))
   ];
 
   // Define columns for the DataTable
@@ -92,9 +102,7 @@ export default function CredentialsPage() {
       header: 'Namespace',
       key: 'namespace',
       cell: (credential) => (
-        <span className="text-gray-500">
-          {credential.metadata.namespace}
-        </span>
+        <span className="text-gray-500">{credential.metadata.namespace}</span>
       )
     },
     {
@@ -111,11 +119,15 @@ export default function CredentialsPage() {
       key: 'status',
       cell: (credential) => {
         const isReady = credential.status?.ready === true;
-        const statusColor = isReady ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800';
+        const statusColor = isReady
+          ? 'bg-green-100 text-green-800'
+          : 'bg-yellow-100 text-yellow-800';
         const statusText = isReady ? 'Ready' : 'Not Ready';
-        
+
         return (
-          <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColor}`}>
+          <span
+            className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColor}`}
+          >
             {statusText}
           </span>
         );
@@ -127,12 +139,8 @@ export default function CredentialsPage() {
       cell: (credential) => {
         const creationDate = new Date(credential.metadata.creationTimestamp);
         const formattedDate = creationDate.toLocaleDateString();
-        
-        return (
-          <span className="text-gray-500">
-            {formattedDate}
-          </span>
-        );
+
+        return <span className="text-gray-500">{formattedDate}</span>;
       }
     },
     {
@@ -213,23 +221,41 @@ export default function CredentialsPage() {
           <div className="p-6 text-center">
             <p className="text-gray-500">No credentials found.</p>
             <p className="text-sm text-gray-400 mt-1">
-              Credentials need to be created using kubectl or another Kubernetes client.
+              Credentials need to be created using kubectl or another Kubernetes
+              client.
             </p>
           </div>
         ) : (
           <DataTable
             data={filteredCredentials}
             columns={columns}
-            keyExtractor={(credential) => `${credential.metadata.namespace}-${credential.metadata.name}`}
+            keyExtractor={(credential) =>
+              `${credential.metadata.namespace}-${credential.metadata.name}`
+            }
           />
         )}
       </div>
 
       <div className="mt-4 text-sm text-gray-500">
-        <p>Note: Credentials are managed using kubectl or other Kubernetes tools (like Lens). Currently, credentials cannot be created or edited from this UI.</p>
-        
-        <p className="mt-4">For more detailed information, refer to the <a href="https://docs.k0rdent.io/latest/admin/access/credentials/credentials-process/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">k0rdent documentation on Credentials</a>.</p>
+        <p>
+          Note: Credentials are managed using kubectl or other Kubernetes tools
+          (like Lens). Currently, credentials cannot be created or edited from
+          this UI.
+        </p>
+
+        <p className="mt-4">
+          For more detailed information, refer to the{' '}
+          <a
+            href="https://docs.k0rdent.io/latest/admin/access/credentials/credentials-process/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-600 hover:underline"
+          >
+            k0rdent documentation on Credentials
+          </a>
+          .
+        </p>
       </div>
     </div>
   );
-} 
+}

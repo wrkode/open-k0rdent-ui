@@ -1,18 +1,18 @@
 // Provider-specific utility functions and types
-export type CloudProvider = 
-  | 'aws' 
-  | 'azure' 
-  | 'gcp' 
-  | 'vsphere' 
-  | 'openstack' 
+export type CloudProvider =
+  | 'aws'
+  | 'azure'
+  | 'gcp'
+  | 'vsphere'
+  | 'openstack'
   | 'docker'
   | 'unknown';
 
-export type TemplateType = 
-  | 'hosted-cp' 
-  | 'standalone-cp' 
-  | 'managed' 
-  | 'adopted' 
+export type TemplateType =
+  | 'hosted-cp'
+  | 'standalone-cp'
+  | 'managed'
+  | 'adopted'
   | 'remote'
   | 'unknown';
 
@@ -25,21 +25,24 @@ export interface ProviderInfo {
 /**
  * Extracts provider and deployment type information from a template name
  */
-export function getProviderInfoFromTemplate(templateName: string): { provider: string, type: string } {
+export function getProviderInfoFromTemplate(templateName: string): {
+  provider: string;
+  type: string;
+} {
   // Initialize with defaults
   let provider = 'unknown';
   let type = 'unknown';
-  
+
   // Check for adoption templates
   if (templateName.includes('adopted-')) {
     return { provider: 'adopted', type: 'adopted' };
   }
-  
+
   // Check for remote templates
   if (templateName.includes('remote-')) {
     return { provider: 'remote', type: 'remote' };
   }
-  
+
   // Check for hosted control plane templates
   if (templateName.includes('hosted-cp-')) {
     // Extract provider from hosted control plane templates
@@ -48,10 +51,10 @@ export function getProviderInfoFromTemplate(templateName: string): { provider: s
     } else if (templateName.includes('azure-')) {
       provider = 'azure';
     }
-    
+
     return { provider, type: 'hosted-cp' };
   }
-  
+
   // Extract provider from regular templates
   if (templateName.includes('aws-')) {
     provider = 'aws';
@@ -66,14 +69,18 @@ export function getProviderInfoFromTemplate(templateName: string): { provider: s
   } else if (templateName.includes('docker-')) {
     provider = 'docker';
   }
-  
+
   // Determine type for regular templates
-  if (templateName.includes('eks-') || templateName.includes('aks-') || templateName.includes('gke-')) {
+  if (
+    templateName.includes('eks-') ||
+    templateName.includes('aks-') ||
+    templateName.includes('gke-')
+  ) {
     type = 'managed';
   } else {
     type = 'standalone-cp';
   }
-  
+
   return { provider, type };
 }
 
@@ -94,7 +101,9 @@ export function isHostedControlPlaneTemplate(templateName: string): boolean {
 /**
  * Get common instance types/sizes for a provider
  */
-export function getInstanceOptions(provider: CloudProvider): { value: string; label: string }[] {
+export function getInstanceOptions(
+  provider: CloudProvider
+): { value: string; label: string }[] {
   switch (provider) {
     case 'aws':
       return [
@@ -155,31 +164,94 @@ export function getInstanceOptions(provider: CloudProvider): { value: string; la
         { value: 'Standard_B4ms', label: 'Standard_B4ms (4 vCPU, 16 GB RAM)' },
         { value: 'Standard_B8ms', label: 'Standard_B8ms (8 vCPU, 32 GB RAM)' },
         // D-series v3 (General Purpose)
-        { value: 'Standard_D2s_v3', label: 'Standard_D2s_v3 (2 vCPU, 8 GB RAM)' },
-        { value: 'Standard_D4s_v3', label: 'Standard_D4s_v3 (4 vCPU, 16 GB RAM)' },
-        { value: 'Standard_D8s_v3', label: 'Standard_D8s_v3 (8 vCPU, 32 GB RAM)' },
-        { value: 'Standard_D16s_v3', label: 'Standard_D16s_v3 (16 vCPU, 64 GB RAM)' },
-        { value: 'Standard_D32s_v3', label: 'Standard_D32s_v3 (32 vCPU, 128 GB RAM)' },
+        {
+          value: 'Standard_D2s_v3',
+          label: 'Standard_D2s_v3 (2 vCPU, 8 GB RAM)'
+        },
+        {
+          value: 'Standard_D4s_v3',
+          label: 'Standard_D4s_v3 (4 vCPU, 16 GB RAM)'
+        },
+        {
+          value: 'Standard_D8s_v3',
+          label: 'Standard_D8s_v3 (8 vCPU, 32 GB RAM)'
+        },
+        {
+          value: 'Standard_D16s_v3',
+          label: 'Standard_D16s_v3 (16 vCPU, 64 GB RAM)'
+        },
+        {
+          value: 'Standard_D32s_v3',
+          label: 'Standard_D32s_v3 (32 vCPU, 128 GB RAM)'
+        },
         // D-series v4 (Latest Generation)
-        { value: 'Standard_D2s_v4', label: 'Standard_D2s_v4 (2 vCPU, 8 GB RAM)' },
-        { value: 'Standard_D4s_v4', label: 'Standard_D4s_v4 (4 vCPU, 16 GB RAM)' },
-        { value: 'Standard_D8s_v4', label: 'Standard_D8s_v4 (8 vCPU, 32 GB RAM)' },
-        { value: 'Standard_D16s_v4', label: 'Standard_D16s_v4 (16 vCPU, 64 GB RAM)' },
+        {
+          value: 'Standard_D2s_v4',
+          label: 'Standard_D2s_v4 (2 vCPU, 8 GB RAM)'
+        },
+        {
+          value: 'Standard_D4s_v4',
+          label: 'Standard_D4s_v4 (4 vCPU, 16 GB RAM)'
+        },
+        {
+          value: 'Standard_D8s_v4',
+          label: 'Standard_D8s_v4 (8 vCPU, 32 GB RAM)'
+        },
+        {
+          value: 'Standard_D16s_v4',
+          label: 'Standard_D16s_v4 (16 vCPU, 64 GB RAM)'
+        },
         // D-series v5 (Latest Generation)
-        { value: 'Standard_D2s_v5', label: 'Standard_D2s_v5 (2 vCPU, 8 GB RAM)' },
-        { value: 'Standard_D4s_v5', label: 'Standard_D4s_v5 (4 vCPU, 16 GB RAM)' },
-        { value: 'Standard_D8s_v5', label: 'Standard_D8s_v5 (8 vCPU, 32 GB RAM)' },
-        { value: 'Standard_D16s_v5', label: 'Standard_D16s_v5 (16 vCPU, 64 GB RAM)' },
+        {
+          value: 'Standard_D2s_v5',
+          label: 'Standard_D2s_v5 (2 vCPU, 8 GB RAM)'
+        },
+        {
+          value: 'Standard_D4s_v5',
+          label: 'Standard_D4s_v5 (4 vCPU, 16 GB RAM)'
+        },
+        {
+          value: 'Standard_D8s_v5',
+          label: 'Standard_D8s_v5 (8 vCPU, 32 GB RAM)'
+        },
+        {
+          value: 'Standard_D16s_v5',
+          label: 'Standard_D16s_v5 (16 vCPU, 64 GB RAM)'
+        },
         // E-series (Memory Optimized)
-        { value: 'Standard_E2s_v3', label: 'Standard_E2s_v3 (2 vCPU, 16 GB RAM)' },
-        { value: 'Standard_E4s_v3', label: 'Standard_E4s_v3 (4 vCPU, 32 GB RAM)' },
-        { value: 'Standard_E8s_v3', label: 'Standard_E8s_v3 (8 vCPU, 64 GB RAM)' },
-        { value: 'Standard_E16s_v3', label: 'Standard_E16s_v3 (16 vCPU, 128 GB RAM)' },
+        {
+          value: 'Standard_E2s_v3',
+          label: 'Standard_E2s_v3 (2 vCPU, 16 GB RAM)'
+        },
+        {
+          value: 'Standard_E4s_v3',
+          label: 'Standard_E4s_v3 (4 vCPU, 32 GB RAM)'
+        },
+        {
+          value: 'Standard_E8s_v3',
+          label: 'Standard_E8s_v3 (8 vCPU, 64 GB RAM)'
+        },
+        {
+          value: 'Standard_E16s_v3',
+          label: 'Standard_E16s_v3 (16 vCPU, 128 GB RAM)'
+        },
         // F-series (Compute Optimized)
-        { value: 'Standard_F2s_v2', label: 'Standard_F2s_v2 (2 vCPU, 4 GB RAM)' },
-        { value: 'Standard_F4s_v2', label: 'Standard_F4s_v2 (4 vCPU, 8 GB RAM)' },
-        { value: 'Standard_F8s_v2', label: 'Standard_F8s_v2 (8 vCPU, 16 GB RAM)' },
-        { value: 'Standard_F16s_v2', label: 'Standard_F16s_v2 (16 vCPU, 32 GB RAM)' }
+        {
+          value: 'Standard_F2s_v2',
+          label: 'Standard_F2s_v2 (2 vCPU, 4 GB RAM)'
+        },
+        {
+          value: 'Standard_F4s_v2',
+          label: 'Standard_F4s_v2 (4 vCPU, 8 GB RAM)'
+        },
+        {
+          value: 'Standard_F8s_v2',
+          label: 'Standard_F8s_v2 (8 vCPU, 16 GB RAM)'
+        },
+        {
+          value: 'Standard_F16s_v2',
+          label: 'Standard_F16s_v2 (16 vCPU, 32 GB RAM)'
+        }
       ];
     case 'gcp':
       return [
@@ -191,29 +263,59 @@ export function getInstanceOptions(provider: CloudProvider): { value: string; la
         { value: 'e2-standard-2', label: 'e2-standard-2 (2 vCPU, 8 GB RAM)' },
         { value: 'e2-standard-4', label: 'e2-standard-4 (4 vCPU, 16 GB RAM)' },
         { value: 'e2-standard-8', label: 'e2-standard-8 (8 vCPU, 32 GB RAM)' },
-        { value: 'e2-standard-16', label: 'e2-standard-16 (16 vCPU, 64 GB RAM)' },
+        {
+          value: 'e2-standard-16',
+          label: 'e2-standard-16 (16 vCPU, 64 GB RAM)'
+        },
         // N1 (First generation, balanced)
-        { value: 'n1-standard-1', label: 'n1-standard-1 (1 vCPU, 3.75 GB RAM)' },
+        {
+          value: 'n1-standard-1',
+          label: 'n1-standard-1 (1 vCPU, 3.75 GB RAM)'
+        },
         { value: 'n1-standard-2', label: 'n1-standard-2 (2 vCPU, 7.5 GB RAM)' },
         { value: 'n1-standard-4', label: 'n1-standard-4 (4 vCPU, 15 GB RAM)' },
         { value: 'n1-standard-8', label: 'n1-standard-8 (8 vCPU, 30 GB RAM)' },
-        { value: 'n1-standard-16', label: 'n1-standard-16 (16 vCPU, 60 GB RAM)' },
+        {
+          value: 'n1-standard-16',
+          label: 'n1-standard-16 (16 vCPU, 60 GB RAM)'
+        },
         // N2 (Second generation, balanced)
         { value: 'n2-standard-2', label: 'n2-standard-2 (2 vCPU, 8 GB RAM)' },
         { value: 'n2-standard-4', label: 'n2-standard-4 (4 vCPU, 16 GB RAM)' },
         { value: 'n2-standard-8', label: 'n2-standard-8 (8 vCPU, 32 GB RAM)' },
-        { value: 'n2-standard-16', label: 'n2-standard-16 (16 vCPU, 64 GB RAM)' },
-        { value: 'n2-standard-32', label: 'n2-standard-32 (32 vCPU, 128 GB RAM)' },
+        {
+          value: 'n2-standard-16',
+          label: 'n2-standard-16 (16 vCPU, 64 GB RAM)'
+        },
+        {
+          value: 'n2-standard-32',
+          label: 'n2-standard-32 (32 vCPU, 128 GB RAM)'
+        },
         // N2D (AMD, second generation)
         { value: 'n2d-standard-2', label: 'n2d-standard-2 (2 vCPU, 8 GB RAM)' },
-        { value: 'n2d-standard-4', label: 'n2d-standard-4 (4 vCPU, 16 GB RAM)' },
-        { value: 'n2d-standard-8', label: 'n2d-standard-8 (8 vCPU, 32 GB RAM)' },
-        { value: 'n2d-standard-16', label: 'n2d-standard-16 (16 vCPU, 64 GB RAM)' },
+        {
+          value: 'n2d-standard-4',
+          label: 'n2d-standard-4 (4 vCPU, 16 GB RAM)'
+        },
+        {
+          value: 'n2d-standard-8',
+          label: 'n2d-standard-8 (8 vCPU, 32 GB RAM)'
+        },
+        {
+          value: 'n2d-standard-16',
+          label: 'n2d-standard-16 (16 vCPU, 64 GB RAM)'
+        },
         // C2 (Compute optimized)
         { value: 'c2-standard-4', label: 'c2-standard-4 (4 vCPU, 16 GB RAM)' },
         { value: 'c2-standard-8', label: 'c2-standard-8 (8 vCPU, 32 GB RAM)' },
-        { value: 'c2-standard-16', label: 'c2-standard-16 (16 vCPU, 64 GB RAM)' },
-        { value: 'c2-standard-30', label: 'c2-standard-30 (30 vCPU, 120 GB RAM)' },
+        {
+          value: 'c2-standard-16',
+          label: 'c2-standard-16 (16 vCPU, 64 GB RAM)'
+        },
+        {
+          value: 'c2-standard-30',
+          label: 'c2-standard-30 (30 vCPU, 120 GB RAM)'
+        },
         // Memory optimized
         { value: 'n1-highmem-2', label: 'n1-highmem-2 (2 vCPU, 13 GB RAM)' },
         { value: 'n1-highmem-4', label: 'n1-highmem-4 (4 vCPU, 26 GB RAM)' },
@@ -241,7 +343,9 @@ export function getInstanceOptions(provider: CloudProvider): { value: string; la
 /**
  * Get region options for a provider
  */
-export function getRegionOptions(provider: CloudProvider): { value: string; label: string }[] {
+export function getRegionOptions(
+  provider: CloudProvider
+): { value: string; label: string }[] {
   switch (provider) {
     case 'aws':
       return [
@@ -346,9 +450,18 @@ export function getRegionOptions(provider: CloudProvider): { value: string; labe
         { value: 'us-west2', label: 'Los Angeles (us-west2)' },
         { value: 'us-west3', label: 'Salt Lake City (us-west3)' },
         { value: 'us-west4', label: 'Las Vegas (us-west4)' },
-        { value: 'northamerica-northeast1', label: 'Montréal (northamerica-northeast1)' },
-        { value: 'northamerica-northeast2', label: 'Toronto (northamerica-northeast2)' },
-        { value: 'southamerica-east1', label: 'São Paulo (southamerica-east1)' },
+        {
+          value: 'northamerica-northeast1',
+          label: 'Montréal (northamerica-northeast1)'
+        },
+        {
+          value: 'northamerica-northeast2',
+          label: 'Toronto (northamerica-northeast2)'
+        },
+        {
+          value: 'southamerica-east1',
+          label: 'São Paulo (southamerica-east1)'
+        },
         { value: 'southamerica-west1', label: 'Santiago (southamerica-west1)' },
         // Europe
         { value: 'europe-central2', label: 'Warsaw (europe-central2)' },
@@ -374,8 +487,14 @@ export function getRegionOptions(provider: CloudProvider): { value: string; labe
         { value: 'asia-southeast1', label: 'Singapore (asia-southeast1)' },
         { value: 'asia-southeast2', label: 'Jakarta (asia-southeast2)' },
         // Australia
-        { value: 'australia-southeast1', label: 'Sydney (australia-southeast1)' },
-        { value: 'australia-southeast2', label: 'Melbourne (australia-southeast2)' },
+        {
+          value: 'australia-southeast1',
+          label: 'Sydney (australia-southeast1)'
+        },
+        {
+          value: 'australia-southeast2',
+          label: 'Melbourne (australia-southeast2)'
+        },
         // Middle East
         { value: 'me-central1', label: 'Doha (me-central1)' },
         { value: 'me-central2', label: 'Dammam (me-central2)' },
@@ -391,12 +510,17 @@ export function getRegionOptions(provider: CloudProvider): { value: string; labe
 /**
  * Gets the provider icon path based on the template name
  */
-export function getProviderIconPath(templateName: string, isDarkMode: boolean = false): string {
+export function getProviderIconPath(
+  templateName: string,
+  isDarkMode: boolean = false
+): string {
   const { provider } = getProviderInfoFromTemplate(templateName);
-  
+
   switch (provider) {
     case 'aws':
-      return isDarkMode && provider === 'aws' ? '/icons/aws-dark.png' : '/icons/aws.svg';
+      return isDarkMode && provider === 'aws'
+        ? '/icons/aws-dark.png'
+        : '/icons/aws.svg';
     case 'azure':
       return '/icons/azure.svg';
     case 'gcp':
@@ -412,4 +536,4 @@ export function getProviderIconPath(templateName: string, isDarkMode: boolean = 
     default:
       return '/icons/kubernetes.svg'; // Fallback to generic Kubernetes icon
   }
-} 
+}

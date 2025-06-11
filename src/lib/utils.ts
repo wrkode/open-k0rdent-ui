@@ -1,12 +1,12 @@
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
-import yaml from "js-yaml"
+import { clsx, type ClassValue } from 'clsx';
+import yaml from 'js-yaml';
+import { twMerge } from 'tailwind-merge';
 
 /**
  * Combines multiple class names using clsx and then applies TailwindCSS class merging.
  */
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
+  return twMerge(clsx(inputs));
 }
 
 /**
@@ -17,10 +17,10 @@ export function objectToYaml(obj: any): string {
     return yaml.dump(obj, {
       indent: 2,
       lineWidth: -1, // No line wrapping
-      noRefs: true,
-    })
+      noRefs: true
+    });
   } catch (error) {
-    console.error("Error converting object to YAML:", error)
-    return "Error: Could not convert object to YAML"
+    console.error('Error converting object to YAML:', error);
+    return 'Error: Could not convert object to YAML';
   }
 }

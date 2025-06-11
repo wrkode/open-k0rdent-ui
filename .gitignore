@@ -67,3 +67,7 @@ server-logs.txt
 
 # Cluster install related files
 /cluster-install/dex/ssl
+
+# sbom
+sbom.json
+

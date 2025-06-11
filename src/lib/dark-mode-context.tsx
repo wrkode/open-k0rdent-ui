@@ -1,6 +1,12 @@
 'use client';
 
-import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
+import {
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+  useState
+} from 'react';
 
 interface DarkModeContextType {
   darkMode: boolean;
@@ -8,7 +14,9 @@ interface DarkModeContextType {
   isLoading: boolean;
 }
 
-const DarkModeContext = createContext<DarkModeContextType | undefined>(undefined);
+const DarkModeContext = createContext<DarkModeContextType | undefined>(
+  undefined
+);
 
 export function DarkModeProvider({ children }: { children: ReactNode }) {
   const [darkMode, setDarkMode] = useState(false);
@@ -20,7 +28,7 @@ export function DarkModeProvider({ children }: { children: ReactNode }) {
     if (typeof window !== 'undefined') {
       const savedMode = localStorage.getItem('darkMode') === 'true';
       setDarkMode(savedMode);
-      
+
       // Apply dark mode class to document
       if (savedMode) {
         document.documentElement.classList.add('dark');
@@ -35,12 +43,12 @@ export function DarkModeProvider({ children }: { children: ReactNode }) {
   const toggleDarkMode = () => {
     const newMode = !darkMode;
     setDarkMode(newMode);
-    
+
     // Update localStorage
     if (typeof window !== 'undefined') {
       localStorage.setItem('darkMode', String(newMode));
     }
-    
+
     // Update document class
     if (newMode) {
       document.documentElement.classList.add('dark');
@@ -55,7 +63,11 @@ export function DarkModeProvider({ children }: { children: ReactNode }) {
     isLoading
   };
 
-  return <DarkModeContext.Provider value={value}>{children}</DarkModeContext.Provider>;
+  return (
+    <DarkModeContext.Provider value={value}>
+      {children}
+    </DarkModeContext.Provider>
+  );
 }
 
 export function useDarkMode() {
@@ -64,4 +76,4 @@ export function useDarkMode() {
     throw new Error('useDarkMode must be used within a DarkModeProvider');
   }
   return context;
-} 
+}

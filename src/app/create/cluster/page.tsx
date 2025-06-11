@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ClusterTemplate, Credential } from '@/lib/k8s-client';
 import ProviderFormSelector from '@/components/forms/provider-forms/ProviderFormSelector';
+import { ClusterTemplate, Credential } from '@/lib/k8s-client';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 // Import the functions with a namespace to avoid naming conflicts
 import * as ProviderUtils from '@/lib/provider-utils';
 // Import the new component
@@ -15,7 +15,8 @@ export default function CreateClusterPage() {
   const router = useRouter();
   const [templates, setTemplates] = useState<ClusterTemplate[]>([]);
   const [credentials, setCredentials] = useState<Credential[]>([]);
-  const [selectedTemplate, setSelectedTemplate] = useState<ClusterTemplate | null>(null);
+  const [selectedTemplate, setSelectedTemplate] =
+    useState<ClusterTemplate | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState<any>({
@@ -23,7 +24,7 @@ export default function CreateClusterPage() {
     templateName: '',
     credentialName: '',
     credentialNamespace: 'kcm-system', // Add credential namespace tracking
-    namespace: 'kcm-system',  // Default namespace
+    namespace: 'kcm-system', // Default namespace
     config: {
       controlPlaneNumber: 3, // Default value - explicitly a number
       workersNumber: 2, // Default value - explicitly a number
@@ -44,7 +45,9 @@ export default function CreateClusterPage() {
   // Add state for hosted control plane templates
   const [isHostedControlPlane, setIsHostedControlPlane] = useState(false);
   // Add state for subnets in hosted control plane
-  const [subnets, setSubnets] = useState<any[]>([{ id: '', availabilityZone: '', isPublic: false }]);
+  const [subnets, setSubnets] = useState<any[]>([
+    { id: '', availabilityZone: '', isPublic: false }
+  ]);
 
   // Fetch templates and credentials on component mount
   useEffect(() => {
@@ -55,15 +58,15 @@ export default function CreateClusterPage() {
         if (!templatesResponse.ok) {
           throw new Error('Failed to fetch cluster templates');
         }
-        
+
         const templatesData = await templatesResponse.json();
         const templatesList = templatesData.items || [];
-        
+
         // Filter out templates that are not valid
-        const validTemplates = templatesList.filter((template: ClusterTemplate) => 
-          template.status?.valid === true
+        const validTemplates = templatesList.filter(
+          (template: ClusterTemplate) => template.status?.valid === true
         );
-        
+
         setTemplates(validTemplates);
 
         // Fetch credentials from all namespaces
@@ -71,7 +74,7 @@ export default function CreateClusterPage() {
         if (!credentialsResponse.ok) {
           throw new Error('Failed to fetch credentials');
         }
-        
+
         const credentialsData = await credentialsResponse.json();
         setCredentials(credentialsData.items || []);
       } catch (err) {
@@ -96,40 +99,50 @@ export default function CreateClusterPage() {
       }
 
       try {
-        const response = await fetch(`/api/clustertemplates/${formData.templateName}`);
+        const response = await fetch(
+          `/api/clustertemplates/${formData.templateName}`
+        );
         if (!response.ok) {
           throw new Error(`Failed to fetch template: ${formData.templateName}`);
         }
-        
+
         const template = await response.json();
         setSelectedTemplate(template);
         setTemplateConfig(template.status?.config);
-        
+
         // Check if this is an adopted template using the imported function
-        setIsAdoptedTemplate(ProviderUtils.isAdoptedTemplate(template.metadata.name));
-        
+        setIsAdoptedTemplate(
+          ProviderUtils.isAdoptedTemplate(template.metadata.name)
+        );
+
         // Check if this is a hosted control plane template using the imported function
-        const isHCP = ProviderUtils.isHostedControlPlaneTemplate(template.metadata.name);
+        const isHCP = ProviderUtils.isHostedControlPlaneTemplate(
+          template.metadata.name
+        );
         setIsHostedControlPlane(isHCP);
-        
+
         // Check if this is an unsupported hosted control plane template
         if (isHCP) {
           const templateName = template.metadata.name;
           if (
-            templateName.includes('docker-') || 
-            templateName.includes('gcp-') || 
+            templateName.includes('docker-') ||
+            templateName.includes('gcp-') ||
             templateName.includes('vsphere-')
           ) {
-            setError('Hosted control plane is not yet supported for Docker, GCP, and VMware providers. Please select a different template.');
+            setError(
+              'Hosted control plane is not yet supported for Docker, GCP, and VMware providers. Please select a different template.'
+            );
             return;
           }
         }
-        
+
         // Reset subnets when template changes
-        if (ProviderUtils.isHostedControlPlaneTemplate(template.metadata.name)) {
+        if (
+          ProviderUtils.isHostedControlPlaneTemplate(template.metadata.name)
+        ) {
           setSubnets([{ id: '', availabilityZone: '', isPublic: false }]);
         }
-        
+
         // Initialize form data with template defaults if they exist
         if (template.status?.config) {
           const config = template.status.config;
@@ -137,10 +150,17 @@ export default function CreateClusterPage() {
             ...prev,
             config: {
               ...prev.config,
-              controlPlaneNumber: typeof config.controlPlaneNumber === 'number' ? config.controlPlaneNumber : Number(config.controlPlaneNumber) || prev.config.controlPlaneNumber,
-              workersNumber: typeof config.workersNumber === 'number' ? config.workersNumber : Number(config.workersNumber) || prev.config.workersNumber,
+              controlPlaneNumber:
+                typeof config.controlPlaneNumber === 'number'
+                  ? config.controlPlaneNumber
+                  : Number(config.controlPlaneNumber) ||
+                    prev.config.controlPlaneNumber,
+              workersNumber:
+                typeof config.workersNumber === 'number'
+                  ? config.workersNumber
+                  : Number(config.workersNumber) || prev.config.workersNumber,
               publicIP: config.publicIP || prev.config.publicIP,
-              region: config.region || prev.config.region,
+              region: config.region || prev.config.region
               // Other template-specific fields will be set by the form
             }
           }));
@@ -175,36 +195,44 @@ export default function CreateClusterPage() {
   };
 
   // Handle form input changes
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
+  ) => {
     const { name, value, type } = e.target;
     const isCheckbox = type === 'checkbox';
-    
+
     // Determine the field value based on input type
-    let fieldValue: string | number | boolean = isCheckbox 
-      ? (e.target as HTMLInputElement).checked 
+    let fieldValue: string | number | boolean = isCheckbox
+      ? (e.target as HTMLInputElement).checked
       : value;
-    
+
     // Convert to number if it's a number input
     if (type === 'number' && value !== '') {
       fieldValue = Number(value);
     }
-    
+
     if (name.includes('.')) {
       // Handle nested fields (e.g., config.region, config.controlPlane.instanceType)
       const parts = name.split('.');
-      
+
       setFormData((prev: typeof formData) => {
         let newFormData = { ...prev };
-        
+
         // Handle up to 3 levels of nesting
         if (parts.length === 2) {
           const [parent, child] = parts;
-          
+
           // Convert specific fields to numbers
-          if ((child === 'controlPlaneNumber' || child === 'workersNumber') && typeof fieldValue === 'string' && fieldValue !== '') {
+          if (
+            (child === 'controlPlaneNumber' || child === 'workersNumber') &&
+            typeof fieldValue === 'string' &&
+            fieldValue !== ''
+          ) {
             fieldValue = Number(fieldValue);
           }
-          
+
           newFormData = {
             ...newFormData,
             [parent]: {
@@ -225,7 +253,7 @@ export default function CreateClusterPage() {
             }
           };
         }
-        
+
         return newFormData;
       });
     } else {
@@ -248,7 +276,7 @@ export default function CreateClusterPage() {
       newLabelValues[index] = value;
       setLabelValues(newLabelValues);
     }
-    
+
     // Update formData.clusterLabels based on current label keys and values
     const updatedLabels: Record<string, string> = {};
     labelKeys.forEach((key, i) => {
@@ -256,7 +284,7 @@ export default function CreateClusterPage() {
         updatedLabels[key] = labelValues[i];
       }
     });
-    
+
     setFormData({
       ...formData,
       config: {
@@ -265,21 +293,21 @@ export default function CreateClusterPage() {
       }
     });
   };
-  
+
   // Add new label
   const addLabel = () => {
     setLabelKeys([...labelKeys, '']);
     setLabelValues([...labelValues, '']);
   };
-  
+
   // Remove label
   const removeLabel = (index: number) => {
     const newLabelKeys = labelKeys.filter((_, i) => i !== index);
     const newLabelValues = labelValues.filter((_, i) => i !== index);
-    
+
     setLabelKeys(newLabelKeys);
     setLabelValues(newLabelValues);
-    
+
     // Update formData.clusterLabels
     const updatedLabels: Record<string, string> = {};
     newLabelKeys.forEach((key, i) => {
@@ -287,7 +315,7 @@ export default function CreateClusterPage() {
         updatedLabels[key] = newLabelValues[i];
       }
     });
-    
+
     setFormData({
       ...formData,
       config: {
@@ -300,12 +328,14 @@ export default function CreateClusterPage() {
   // Add a function to handle credential selection
   const handleCredentialChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const selectedCredentialIndex = e.target.selectedIndex;
-    if (selectedCredentialIndex > 0) { // Skip the "Select a credential" option
+    if (selectedCredentialIndex > 0) {
+      // Skip the "Select a credential" option
       const selectedCredential = credentials[selectedCredentialIndex - 1];
       setFormData((prev: typeof formData) => ({
         ...prev,
         credentialName: selectedCredential.metadata.name,
-        credentialNamespace: selectedCredential.metadata.namespace || 'kcm-system'
+        credentialNamespace:
+          selectedCredential.metadata.namespace || 'kcm-system'
       }));
     } else {
       setFormData((prev: typeof formData) => ({
@@ -317,12 +347,14 @@ export default function CreateClusterPage() {
   };
 
   // Handle kubeconfig file upload
-  const handleKubeconfigUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleKubeconfigUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    
+
     setKubeconfigFile(file);
-    
+
     // Read file contents
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -345,64 +377,91 @@ export default function CreateClusterPage() {
 
     try {
       // Validate required fields - credentials are always required
-      if (!formData.name || !formData.templateName || !formData.credentialName) {
+      if (
+        !formData.name ||
+        !formData.templateName ||
+        !formData.credentialName
+      ) {
         throw new Error('Name, template, and credential are required');
       }
 
       // For adopted clusters, also validate kubeconfig
       if (isAdoptedTemplate && !kubeconfigContent) {
-        throw new Error('Kubeconfig is required for adopting an existing cluster');
+        throw new Error(
+          'Kubeconfig is required for adopting an existing cluster'
+        );
       }
 
       // Block unsupported hosted control plane providers
       if (isHostedControlPlane) {
         const templateName = formData.templateName;
         if (
-          templateName.includes('docker-') || 
-          templateName.includes('gcp-') || 
+          templateName.includes('docker-') ||
+          templateName.includes('gcp-') ||
           templateName.includes('vsphere-')
         ) {
-          throw new Error('Hosted control plane is not yet supported for Docker, GCP, and VMware providers.');
+          throw new Error(
+            'Hosted control plane is not yet supported for Docker, GCP, and VMware providers.'
+          );
         }
-        
+
         // AWS-specific validation
         if (templateName.includes('aws-')) {
           if (!formData.config.vpcID) {
             throw new Error('VPC ID is required for AWS hosted control plane');
           }
-          
+
           if (!formData.config.managementClusterName) {
-            throw new Error('Management cluster name is required for AWS hosted control plane');
+            throw new Error(
+              'Management cluster name is required for AWS hosted control plane'
+            );
           }
-          
-          if (subnets.length === 0 || !subnets[0].id || !subnets[0].availabilityZone) {
-            throw new Error('At least one subnet with ID and availability zone is required for AWS hosted control plane');
+
+          if (
+            subnets.length === 0 ||
+            !subnets[0].id ||
+            !subnets[0].availabilityZone
+          ) {
+            throw new Error(
+              'At least one subnet with ID and availability zone is required for AWS hosted control plane'
+            );
           }
-          
-          if (!formData.config.securityGroupIDs || formData.config.securityGroupIDs.length === 0) {
-            throw new Error('At least one security group ID is required for AWS hosted control plane');
+
+          if (
+            !formData.config.securityGroupIDs ||
+            formData.config.securityGroupIDs.length === 0
+          ) {
+            throw new Error(
+              'At least one security group ID is required for AWS hosted control plane'
+            );
           }
         }
-        
+
         // Azure-specific validation
         if (templateName.includes('azure-')) {
           if (!formData.config.subscriptionID) {
-            throw new Error('Subscription ID is required for Azure hosted control plane');
+            throw new Error(
+              'Subscription ID is required for Azure hosted control plane'
+            );
           }
-          
+
           if (!formData.config.location) {
-            throw new Error('Azure location is required for Azure hosted control plane');
+            throw new Error(
+              'Azure location is required for Azure hosted control plane'
+            );
           }
         }
       } else {
         // Validate numeric fields for non-HCP clusters
         const controlPlaneNumber = Number(formData.config.controlPlaneNumber);
         const workersNumber = Number(formData.config.workersNumber);
-        
+
         if (isNaN(controlPlaneNumber) || controlPlaneNumber < 1) {
-          throw new Error('Control plane nodes must be a number greater than 0');
+          throw new Error(
+            'Control plane nodes must be a number greater than 0'
+          );
         }
-        
+
         if (isNaN(workersNumber) || workersNumber < 0) {
           throw new Error('Worker nodes must be a valid number (0 or greater)');
         }
@@ -421,20 +480,24 @@ export default function CreateClusterPage() {
         ...formData.config,
         clusterLabels: finalLabels // Add the cluster labels
       };
-      
+
       // Add hosted control plane specific configurations
       if (isHostedControlPlane) {
         configWithCorrectTypes.subnets = subnets;
       } else {
         // Only set these for non-HCP clusters
-        configWithCorrectTypes.controlPlaneNumber = Number(formData.config.controlPlaneNumber);
-        configWithCorrectTypes.workersNumber = Number(formData.config.workersNumber);
-        
+        configWithCorrectTypes.controlPlaneNumber = Number(
+          formData.config.controlPlaneNumber
+        );
+        configWithCorrectTypes.workersNumber = Number(
+          formData.config.workersNumber
+        );
+
         // For adopted clusters, add the kubeconfig to the config
         if (isAdoptedTemplate) {
           configWithCorrectTypes.kubeconfig = btoa(kubeconfigContent);
         }
-        
+
         // Apply default AWS instance types if needed (when empty string is selected)
         if (selectedTemplate?.metadata.name.includes('aws')) {
           // Set default controlPlane instance type if not specified
@@ -442,20 +505,22 @@ export default function CreateClusterPage() {
             if (!configWithCorrectTypes.controlPlane) {
               configWithCorrectTypes.controlPlane = {};
             }
-            console.log("Using default t3.medium for control plane instance type");
-            configWithCorrectTypes.controlPlane.instanceType = "t3.medium";
+            console.log(
+              'Using default t3.medium for control plane instance type'
+            );
+            configWithCorrectTypes.controlPlane.instanceType = 't3.medium';
           }
-          
+
           // Set default worker instance type if not specified
           if (!formData.config?.worker?.instanceType) {
             if (!configWithCorrectTypes.worker) {
               configWithCorrectTypes.worker = {};
             }
-            console.log("Using default t3.medium for worker instance type");
-            configWithCorrectTypes.worker.instanceType = "t3.medium";
+            console.log('Using default t3.medium for worker instance type');
+            configWithCorrectTypes.worker.instanceType = 't3.medium';
           }
         }
-        
+
         // Apply default Azure VM sizes if needed
         if (selectedTemplate?.metadata.name.includes('azure')) {
           // Set default controlPlane VM size if not specified
@@ -463,52 +528,60 @@ export default function CreateClusterPage() {
             if (!configWithCorrectTypes.controlPlane) {
               configWithCorrectTypes.controlPlane = {};
             }
-            console.log("Using default Standard_D2s_v3 for control plane VM size");
-            configWithCorrectTypes.controlPlane.vmSize = "Standard_D2s_v3";
+            console.log(
+              'Using default Standard_D2s_v3 for control plane VM size'
+            );
+            configWithCorrectTypes.controlPlane.vmSize = 'Standard_D2s_v3';
           }
-          
+
           // Set default worker VM size if not specified
           if (!formData.config?.worker?.vmSize) {
             if (!configWithCorrectTypes.worker) {
               configWithCorrectTypes.worker = {};
             }
-            console.log("Using default Standard_D2s_v3 for worker VM size");
-            configWithCorrectTypes.worker.vmSize = "Standard_D2s_v3";
+            console.log('Using default Standard_D2s_v3 for worker VM size');
+            configWithCorrectTypes.worker.vmSize = 'Standard_D2s_v3';
           }
         }
       }
-      
+
       // Create cluster deployment resource
       const clusterDeployment = {
         kind: 'ClusterDeployment',
         metadata: {
-          name: formData.name,
+          name: formData.name
         },
         spec: {
           template: formData.templateName,
           credential: formData.credentialName,
           propagateCredentials: true,
-          config: configWithCorrectTypes,
+          config: configWithCorrectTypes
         }
       };
 
       // Log the resource being sent for debugging
-      console.log('Creating cluster with:', JSON.stringify(clusterDeployment, null, 2));
+      console.log(
+        'Creating cluster with:',
+        JSON.stringify(clusterDeployment, null, 2)
+      );
 
       // Add the credential namespace information
-      console.log('Creating cluster with credential from namespace:', formData.credentialNamespace);
+      console.log(
+        'Creating cluster with credential from namespace:',
+        formData.credentialNamespace
+      );
 
       // Submit to API with namespace info
       const response = await fetch('/api/clusters', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           resource: clusterDeployment,
           namespace: formData.namespace,
           credentialNamespace: formData.credentialNamespace // Add credential namespace
-        }),
+        })
       });
 
       if (!response.ok) {
@@ -527,13 +600,13 @@ export default function CreateClusterPage() {
   // Helper function to group templates by provider
   const getTemplatesByProvider = () => {
     const grouped: Record<string, ClusterTemplate[]> = {};
-    
-    templates.forEach(template => {
+
+    templates.forEach((template) => {
       // Skip adopted templates - they will be handled through the separate adoption flow
       if (template.metadata.name.includes('adopted-')) {
         return;
       }
-      
+
       // Check if this is a hosted control plane template
       if (ProviderUtils.isHostedControlPlaneTemplate(template.metadata.name)) {
         if (!grouped['Hosted Control Plane']) {
@@ -542,11 +615,11 @@ export default function CreateClusterPage() {
         grouped['Hosted Control Plane'].push(template);
         return;
       }
-      
+
       // Extract provider from template name
       const name = template.metadata.name;
       let provider = 'other';
-      
+
       if (name.includes('aws-')) {
         provider = 'AWS';
       } else if (name.includes('azure-')) {
@@ -560,13 +633,13 @@ export default function CreateClusterPage() {
       } else if (name.includes('docker-')) {
         provider = 'Docker';
       }
-      
+
       if (!grouped[provider]) {
         grouped[provider] = [];
       }
       grouped[provider].push(template);
     });
-    
+
     return grouped;
   };
 
@@ -608,12 +681,15 @@ export default function CreateClusterPage() {
         <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
           <h2 className="text-lg font-medium">Cluster Details</h2>
         </div>
-        
+
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Basic Information */}
           <div className="grid grid-cols-1 gap-6">
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="name"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Cluster Name*
               </label>
               <input
@@ -629,7 +705,10 @@ export default function CreateClusterPage() {
             </div>
 
             <div>
-              <label htmlFor="namespace" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="namespace"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Namespace*
               </label>
               <input
@@ -643,14 +722,15 @@ export default function CreateClusterPage() {
                 placeholder="Enter namespace"
               />
               <p className="mt-1 text-xs text-gray-500">
-                Namespace where the cluster will be created. Default is "kcm-system".
+                Namespace where the cluster will be created. Default is
+                "kcm-system".
               </p>
             </div>
 
             {/* Template Selection */}
             <div>
-              <ClusterTemplateSelection 
-                templates={templates.filter(t => t.status?.valid === true)}
+              <ClusterTemplateSelection
+                templates={templates.filter((t) => t.status?.valid === true)}
                 selectedTemplate={formData.templateName}
                 onChange={(templateName) => {
                   setFormData({
@@ -659,24 +739,29 @@ export default function CreateClusterPage() {
                   });
                 }}
               />
-              
+
               {isHostedControlPlane && (
                 <p className="mt-1 text-xs text-gray-500">
-                  This template creates a cluster with a hosted control plane. The control plane components
-                  will run in the management cluster.
+                  This template creates a cluster with a hosted control plane.
+                  The control plane components will run in the management
+                  cluster.
                 </p>
               )}
-              
+
               {isAdoptedTemplate && (
                 <p className="mt-1 text-xs text-gray-500">
-                  This template allows you to adopt an existing cluster. You will need to provide its kubeconfig.
+                  This template allows you to adopt an existing cluster. You
+                  will need to provide its kubeconfig.
                 </p>
               )}
             </div>
 
             {/* Credential Selection */}
             <div>
-              <label htmlFor="credentialName" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="credentialName"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Provider Credential*
               </label>
               <select
@@ -688,12 +773,18 @@ export default function CreateClusterPage() {
                 required
               >
                 <option value="">Select a credential</option>
-                {credentials.map(credential => (
-                  <option key={`${credential.metadata.namespace}-${credential.metadata.name}`} value={credential.metadata.name}>
-                    {credential.metadata.name} 
-                    {credential.metadata.namespace && credential.metadata.namespace !== 'kcm-system' && 
-                      ` (${credential.metadata.namespace})`} 
-                    {credential.status?.description ? ` - ${credential.status.description}` : ''}
+                {credentials.map((credential) => (
+                  <option
+                    key={`${credential.metadata.namespace}-${credential.metadata.name}`}
+                    value={credential.metadata.name}
+                  >
+                    {credential.metadata.name}
+                    {credential.metadata.namespace &&
+                      credential.metadata.namespace !== 'kcm-system' &&
+                      ` (${credential.metadata.namespace})`}
+                    {credential.status?.description
+                      ? ` - ${credential.status.description}`
+                      : ''}
                   </option>
                 ))}
               </select>
@@ -703,16 +794,22 @@ export default function CreateClusterPage() {
           {/* Kubeconfig Upload Section for Adopted Clusters */}
           {isAdoptedTemplate && (
             <div className="border-t border-gray-200 pt-6">
-              <h3 className="text-lg font-medium mb-4">Kubeconfig for Existing Cluster</h3>
-              
+              <h3 className="text-lg font-medium mb-4">
+                Kubeconfig for Existing Cluster
+              </h3>
+
               <div className="space-y-4">
                 <p className="text-sm text-gray-600">
-                  For adopting an existing cluster, please provide the kubeconfig file. 
-                  This will be used to connect to your existing cluster.
+                  For adopting an existing cluster, please provide the
+                  kubeconfig file. This will be used to connect to your existing
+                  cluster.
                 </p>
-                
+
                 <div>
-                  <label htmlFor="kubeconfig-file" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label
+                    htmlFor="kubeconfig-file"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
                     Upload Kubeconfig File
                   </label>
                   <input
@@ -728,9 +825,12 @@ export default function CreateClusterPage() {
                       hover:file:bg-blue-100"
                   />
                 </div>
-                
+
                 <div>
-                  <label htmlFor="kubeconfig-content" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label
+                    htmlFor="kubeconfig-content"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
                     Or Paste Kubeconfig Content
                   </label>
                   <textarea
@@ -749,22 +849,28 @@ export default function CreateClusterPage() {
           {/* Template-specific configuration */}
           {selectedTemplate && templateConfig && !isAdoptedTemplate && (
             <div className="border-t border-gray-200 pt-6">
-              <h3 className="text-lg font-medium mb-4">Cluster Configuration</h3>
-              
+              <h3 className="text-lg font-medium mb-4">
+                Cluster Configuration
+              </h3>
+
               {isHostedControlPlane ? (
                 // Hosted Control Plane specific configuration
                 <div className="space-y-6">
                   <p className="text-sm text-gray-600 mb-4">
-                    Configure a cluster with a hosted control plane. The control plane components
-                    will run in the management cluster while the worker nodes will be deployed in the target environment.
+                    Configure a cluster with a hosted control plane. The control
+                    plane components will run in the management cluster while
+                    the worker nodes will be deployed in the target environment.
                   </p>
-                  
+
                   {/* Common hosted control plane fields */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Management Cluster Name - only for AWS */}
                     {formData.templateName.includes('aws-') && (
                       <div>
-                        <label htmlFor="config.managementClusterName" className="block text-sm font-medium text-gray-700 mb-1">
+                        <label
+                          htmlFor="config.managementClusterName"
+                          className="block text-sm font-medium text-gray-700 mb-1"
+                        >
                           Management Cluster Name*
                         </label>
                         <input
@@ -777,15 +883,19 @@ export default function CreateClusterPage() {
                           required
                         />
                         <p className="mt-1 text-xs text-gray-500">
-                          Name of the management cluster where the control plane will run
+                          Name of the management cluster where the control plane
+                          will run
                         </p>
                       </div>
                     )}
-                    
+
                     {/* VPC ID - only for AWS */}
                     {formData.templateName.includes('aws-') && (
                       <div>
-                        <label htmlFor="config.vpcID" className="block text-sm font-medium text-gray-700 mb-1">
+                        <label
+                          htmlFor="config.vpcID"
+                          className="block text-sm font-medium text-gray-700 mb-1"
+                        >
                           VPC ID*
                         </label>
                         <input
@@ -804,20 +914,23 @@ export default function CreateClusterPage() {
                       </div>
                     )}
                   </div>
-                  
+
                   {/* Provider-specific form fields for hosted control plane */}
-                  <ProviderFormSelector 
+                  <ProviderFormSelector
                     formData={formData}
                     handleInputChange={handleInputChange}
                     templateName={formData.templateName}
                   />
-                  
+
                   {/* AWS-specific fields */}
                   {formData.templateName.includes('aws-') && (
                     <>
                       {/* Security Group IDs */}
                       <div>
-                        <label htmlFor="config.securityGroupIDs" className="block text-sm font-medium text-gray-700 mb-1">
+                        <label
+                          htmlFor="config.securityGroupIDs"
+                          className="block text-sm font-medium text-gray-700 mb-1"
+                        >
                           Security Group IDs*
                         </label>
                         <input
@@ -827,7 +940,10 @@ export default function CreateClusterPage() {
                           value={formData.config.securityGroupIDs || ''}
                           onChange={(e) => {
                             // Split by commas and clean up spaces
-                            const securityGroups = e.target.value.split(',').map(sg => sg.trim()).filter(Boolean);
+                            const securityGroups = e.target.value
+                              .split(',')
+                              .map((sg) => sg.trim())
+                              .filter(Boolean);
                             setFormData({
                               ...formData,
                               config: {
@@ -841,14 +957,17 @@ export default function CreateClusterPage() {
                           placeholder="sg-0e000000000000000"
                         />
                         <p className="mt-1 text-xs text-gray-500">
-                          Comma-separated list of security group IDs for the worker nodes
+                          Comma-separated list of security group IDs for the
+                          worker nodes
                         </p>
                       </div>
-                      
+
                       {/* Subnets */}
                       <div>
                         <div className="flex justify-between items-center mb-2">
-                          <label className="block text-sm font-medium text-gray-700">Subnets*</label>
+                          <label className="block text-sm font-medium text-gray-700">
+                            Subnets*
+                          </label>
                           <button
                             type="button"
                             onClick={addSubnet}
@@ -857,55 +976,85 @@ export default function CreateClusterPage() {
                             + Add Subnet
                           </button>
                         </div>
-                        
+
                         {subnets.map((subnet, index) => (
-                          <div key={index} className="mb-4 p-4 border border-gray-200 rounded-md bg-gray-50">
+                          <div
+                            key={index}
+                            className="mb-4 p-4 border border-gray-200 rounded-md bg-gray-50"
+                          >
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2">
                               <div>
-                                <label htmlFor={`subnet-${index}-id`} className="block text-sm font-medium text-gray-700 mb-1">
+                                <label
+                                  htmlFor={`subnet-${index}-id`}
+                                  className="block text-sm font-medium text-gray-700 mb-1"
+                                >
                                   Subnet ID*
                                 </label>
                                 <input
                                   type="text"
                                   id={`subnet-${index}-id`}
                                   value={subnet.id}
-                                  onChange={(e) => handleSubnetChange(index, 'id', e.target.value)}
+                                  onChange={(e) =>
+                                    handleSubnetChange(
+                                      index,
+                                      'id',
+                                      e.target.value
+                                    )
+                                  }
                                   className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                                   required
                                   placeholder="subnet-0aaaaaaaaaaaaaaaa"
                                 />
                               </div>
-                              
+
                               <div>
-                                <label htmlFor={`subnet-${index}-az`} className="block text-sm font-medium text-gray-700 mb-1">
+                                <label
+                                  htmlFor={`subnet-${index}-az`}
+                                  className="block text-sm font-medium text-gray-700 mb-1"
+                                >
                                   Availability Zone*
                                 </label>
                                 <input
                                   type="text"
                                   id={`subnet-${index}-az`}
                                   value={subnet.availabilityZone}
-                                  onChange={(e) => handleSubnetChange(index, 'availabilityZone', e.target.value)}
+                                  onChange={(e) =>
+                                    handleSubnetChange(
+                                      index,
+                                      'availabilityZone',
+                                      e.target.value
+                                    )
+                                  }
                                   className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                                   required
                                   placeholder="us-west-1b"
                                 />
                               </div>
                             </div>
-                            
+
                             <div className="flex items-center justify-between mt-2">
                               <div className="flex items-center">
                                 <input
                                   type="checkbox"
                                   id={`subnet-${index}-public`}
                                   checked={subnet.isPublic}
-                                  onChange={(e) => handleSubnetChange(index, 'isPublic', e.target.checked)}
+                                  onChange={(e) =>
+                                    handleSubnetChange(
+                                      index,
+                                      'isPublic',
+                                      e.target.checked
+                                    )
+                                  }
                                   className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                                 />
-                                <label htmlFor={`subnet-${index}-public`} className="ml-2 block text-sm text-gray-700">
+                                <label
+                                  htmlFor={`subnet-${index}-public`}
+                                  className="ml-2 block text-sm text-gray-700"
+                                >
                                   Is Public Subnet
                                 </label>
                               </div>
-                              
+
                               {subnets.length > 1 && (
                                 <button
                                   type="button"
@@ -916,32 +1065,50 @@ export default function CreateClusterPage() {
                                 </button>
                               )}
                             </div>
-                            
+
                             {subnet.isPublic && (
                               <div className="mt-2">
-                                <label htmlFor={`subnet-${index}-natgw`} className="block text-sm font-medium text-gray-700 mb-1">
+                                <label
+                                  htmlFor={`subnet-${index}-natgw`}
+                                  className="block text-sm font-medium text-gray-700 mb-1"
+                                >
                                   NAT Gateway ID
                                 </label>
                                 <input
                                   type="text"
                                   id={`subnet-${index}-natgw`}
                                   value={subnet.natGatewayID || ''}
-                                  onChange={(e) => handleSubnetChange(index, 'natGatewayID', e.target.value)}
+                                  onChange={(e) =>
+                                    handleSubnetChange(
+                                      index,
+                                      'natGatewayID',
+                                      e.target.value
+                                    )
+                                  }
                                   className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                                   placeholder="nat-0aaaaaaaaaaaaaaaa"
                                 />
                               </div>
                             )}
-                            
+
                             <div className="mt-2">
-                              <label htmlFor={`subnet-${index}-rt`} className="block text-sm font-medium text-gray-700 mb-1">
+                              <label
+                                htmlFor={`subnet-${index}-rt`}
+                                className="block text-sm font-medium text-gray-700 mb-1"
+                              >
                                 Route Table ID
                               </label>
                               <input
                                 type="text"
                                 id={`subnet-${index}-rt`}
                                 value={subnet.routeTableId || ''}
-                                onChange={(e) => handleSubnetChange(index, 'routeTableId', e.target.value)}
+                                onChange={(e) =>
+                                  handleSubnetChange(
+                                    index,
+                                    'routeTableId',
+                                    e.target.value
+                                  )
+                                }
                                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                                 placeholder="rtb-0aaaaaaaaaaaaaaaa"
                               />
@@ -951,7 +1118,7 @@ export default function CreateClusterPage() {
                       </div>
                     </>
                   )}
-                  
+
                   {/* Public IP checkbox - common for all providers */}
                   <div className="flex items-center mt-2">
                     <input
@@ -962,7 +1129,10 @@ export default function CreateClusterPage() {
                       onChange={handleInputChange}
                       className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                     />
-                    <label htmlFor="config.publicIP" className="ml-2 block text-sm text-gray-700">
+                    <label
+                      htmlFor="config.publicIP"
+                      className="ml-2 block text-sm text-gray-700"
+                    >
                       Assign Public IP
                     </label>
                   </div>
@@ -972,7 +1142,10 @@ export default function CreateClusterPage() {
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label htmlFor="config.controlPlaneNumber" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label
+                        htmlFor="config.controlPlaneNumber"
+                        className="block text-sm font-medium text-gray-700 mb-1"
+                      >
                         Control Plane Nodes*
                       </label>
                       <input
@@ -990,9 +1163,12 @@ export default function CreateClusterPage() {
                         Number of control plane nodes (1-7)
                       </p>
                     </div>
-                    
+
                     <div>
-                      <label htmlFor="config.workersNumber" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label
+                        htmlFor="config.workersNumber"
+                        className="block text-sm font-medium text-gray-700 mb-1"
+                      >
                         Worker Nodes*
                       </label>
                       <input
@@ -1010,9 +1186,9 @@ export default function CreateClusterPage() {
                       </p>
                     </div>
                   </div>
-                  
+
                   {/* Provider-specific form fields */}
-                  <ProviderFormSelector 
+                  <ProviderFormSelector
                     formData={formData}
                     handleInputChange={handleInputChange}
                     templateName={formData.templateName}
@@ -1025,12 +1201,13 @@ export default function CreateClusterPage() {
           {/* Cluster Labels Section */}
           <div className="border-t border-gray-200 pt-6">
             <h3 className="text-lg font-medium mb-4">Cluster Labels</h3>
-            
+
             <p className="text-sm text-gray-600 mb-4">
-              Labels determine which Multi-Cluster Services will be deployed to this cluster.
-              Services with matching label selectors will be deployed to this cluster.
+              Labels determine which Multi-Cluster Services will be deployed to
+              this cluster. Services with matching label selectors will be
+              deployed to this cluster.
             </p>
-            
+
             <div className="space-y-3">
               {labelKeys.map((key, index) => (
                 <div key={index} className="flex items-center space-x-2">
@@ -1038,7 +1215,9 @@ export default function CreateClusterPage() {
                     <input
                       type="text"
                       value={key}
-                      onChange={(e) => handleLabelChange(index, true, e.target.value)}
+                      onChange={(e) =>
+                        handleLabelChange(index, true, e.target.value)
+                      }
                       placeholder="Label key"
                       className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                     />
@@ -1047,7 +1226,9 @@ export default function CreateClusterPage() {
                     <input
                       type="text"
                       value={labelValues[index]}
-                      onChange={(e) => handleLabelChange(index, false, e.target.value)}
+                      onChange={(e) =>
+                        handleLabelChange(index, false, e.target.value)
+                      }
                       placeholder="Label value"
                       className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                     />
@@ -1062,7 +1243,7 @@ export default function CreateClusterPage() {
                   </button>
                 </div>
               ))}
-              
+
               <button
                 type="button"
                 onClick={addLabel}
@@ -1092,4 +1273,4 @@ export default function CreateClusterPage() {
       </div>
     </div>
   );
-} 
+}

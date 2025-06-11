@@ -13,12 +13,12 @@ export async function POST(request: NextRequest) {
     if (username === VALID_USERNAME && password === VALID_PASSWORD) {
       // Create a token (in a real app, use a proper JWT or other secure token mechanism)
       const token = btoa(`${username}:${password}`);
-      
+
       return NextResponse.json(
-        { 
-          success: true, 
+        {
+          success: true,
           token,
-          message: 'Login successful' 
+          message: 'Login successful'
         },
         { status: 200 }
       );
@@ -26,20 +26,20 @@ export async function POST(request: NextRequest) {
 
     // Invalid credentials
     return NextResponse.json(
-      { 
-        success: false, 
-        message: 'Invalid username or password' 
+      {
+        success: false,
+        message: 'Invalid username or password'
       },
       { status: 401 }
     );
   } catch (error) {
     console.error('Login error:', error);
     return NextResponse.json(
-      { 
-        success: false, 
-        message: 'An error occurred during login' 
+      {
+        success: false,
+        message: 'An error occurred during login'
       },
       { status: 500 }
     );
   }
-} 
+}

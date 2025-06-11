@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { MultiClusterService } from '@/lib/k8s-client';
-import DataTable, { Column } from '@/components/ui/DataTable';
 import Button from '@/components/ui/Button';
+import DataTable, { Column } from '@/components/ui/DataTable';
 import IconButton from '@/components/ui/IconButton';
+import { MultiClusterService } from '@/lib/k8s-client';
 import { Eye, Plus, RefreshCw } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 export default function ServicesPage() {
   const [services, setServices] = useState<MultiClusterService[]>([]);
@@ -19,7 +19,9 @@ export default function ServicesPage() {
       setError(null);
       const response = await fetch('/api/services');
       if (!response.ok) {
-        throw new Error('Failed to fetch MultiClusterServices. Please make sure k0rdent and all related CRDs are installed.');
+        throw new Error(
+          'Failed to fetch MultiClusterServices. Please make sure k0rdent and all related CRDs are installed.'
+        );
       }
       const data = await response.json();
       setServices(data.items || []);
@@ -47,7 +49,7 @@ export default function ServicesPage() {
       header: 'Name',
       key: 'name',
       cell: (service) => (
-        <Link 
+        <Link
           href={`/services/${service.metadata.name}`}
           className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium"
         >
@@ -60,19 +62,26 @@ export default function ServicesPage() {
       key: 'templates',
       cell: (service) => (
         <span>
-          {service.spec.serviceSpec.services.map(s => s.template).join(', ')}
+          {service.spec.serviceSpec.services.map((s) => s.template).join(', ')}
         </span>
       )
     },
     {
       header: 'Label Selector',
       key: 'labelSelector',
-      cell: (service) => (
-        (service.spec.clusterSelector?.matchLabels || service.spec.clusterSelector?.labelSelector?.matchLabels) ? (
+      cell: (service) =>
+        service.spec.clusterSelector?.matchLabels ||
+        service.spec.clusterSelector?.labelSelector?.matchLabels ? (
           <div className="flex flex-wrap gap-1">
-            {Object.entries(service.spec.clusterSelector?.matchLabels || 
-                         service.spec.clusterSelector?.labelSelector?.matchLabels || {}).map(([key, value], index) => (
-              <span key={index} className="px-2 py-0.5 text-xs rounded-full bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-100 border border-blue-100 dark:border-blue-900">
+            {Object.entries(
+              service.spec.clusterSelector?.matchLabels ||
+                service.spec.clusterSelector?.labelSelector?.matchLabels ||
+                {}
+            ).map(([key, value], index) => (
+              <span
+                key={index}
+                className="px-2 py-0.5 text-xs rounded-full bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-100 border border-blue-100 dark:border-blue-900"
+              >
                 {key}={value}
               </span>
             ))}
@@ -80,7 +89,6 @@ export default function ServicesPage() {
         ) : (
           <span className="text-xs text-gray-500">No label selectors</span>
         )
-      )
     },
     {
       header: 'Status',
@@ -89,12 +97,13 @@ export default function ServicesPage() {
         // Check service-level conditions
         const statusConditions = service.status?.conditions || [];
         const isReady = statusConditions.some(
-          condition => condition.type === 'Ready' && condition.status === 'True'
+          (condition) =>
+            condition.type === 'Ready' && condition.status === 'True'
         );
-        
+
         // Get target clusters
         const targetClusters = service.status?.services || [];
-        
+
         // If there are no target clusters, show "No Clusters" status
         if (targetClusters.length === 0) {
           return (
@@ -103,24 +112,27 @@ export default function ServicesPage() {
             </span>
           );
         }
-        
+
         // Calculate per-cluster progress
         if (targetClusters.length > 0) {
           // Count total services and ready services across all clusters
           let totalServices = 0;
           let readyServices = 0;
-          
+
           // For each cluster, check the service conditions
-          targetClusters.forEach(cluster => {
+          targetClusters.forEach((cluster) => {
             const clusterConditions = cluster.conditions || [];
             totalServices += clusterConditions.length;
-            readyServices += clusterConditions.filter(c => c.status === 'True').length;
+            readyServices += clusterConditions.filter(
+              (c) => c.status === 'True'
+            ).length;
           });
-          
-          const progressPercentage = totalServices > 0 
-            ? Math.round((readyServices / totalServices) * 100) 
-            : 0;
-            
+
+          const progressPercentage =
+            totalServices > 0
+              ? Math.round((readyServices / totalServices) * 100)
+              : 0;
+
           if (progressPercentage === 100) {
             return (
               <span className="inline-block px-2.5 py-1 text-xs font-medium text-center rounded-full bg-green-100 text-green-800">
@@ -222,13 +234,14 @@ export default function ServicesPage() {
         columns={columns}
         keyExtractor={(service) => service.metadata.name}
         emptyState={{
-          title: "No Services",
-          description: "There are no multi-cluster services available. Create a new service to get started.",
-          actionLink: "/create/service",
-          actionText: "Create Service"
+          title: 'No Services',
+          description:
+            'There are no multi-cluster services available. Create a new service to get started.',
+          actionLink: '/create/service',
+          actionText: 'Create Service'
         }}
         className="shadow-md"
       />
     </div>
   );
-} 
+}

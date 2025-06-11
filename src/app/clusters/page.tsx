@@ -1,20 +1,22 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { ClusterDeployment } from '@/lib/k8s-client';
-import DataTable, { Column } from '@/components/ui/DataTable';
+import ProviderIcon from '@/components/clusters/ProviderIcon';
 import Button from '@/components/ui/Button';
+import DataTable, { Column } from '@/components/ui/DataTable';
+import DeleteModal from '@/components/ui/DeleteModal';
 import IconButton from '@/components/ui/IconButton';
 import Select from '@/components/ui/Select';
-import DeleteModal from '@/components/ui/DeleteModal';
-import { Eye, Edit, Trash2, RefreshCw, Plus, ExternalLink, Calendar, MapPin, Server, AlertCircle, CheckCircle, Clock, Activity } from 'lucide-react';
-import ProviderIcon from '@/components/clusters/ProviderIcon';
+import { ClusterDeployment } from '@/lib/k8s-client';
+import { Edit, Eye, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 export default function ClusterDashboard() {
   const [clusters, setClusters] = useState<ClusterDeployment[]>([]);
-  const [filteredClusters, setFilteredClusters] = useState<ClusterDeployment[]>([]);
+  const [filteredClusters, setFilteredClusters] = useState<ClusterDeployment[]>(
+    []
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -31,14 +33,22 @@ export default function ClusterDashboard() {
     try {
       const response = await fetch('/api/clusters');
       if (!response.ok) {
-        throw new Error('Failed to fetch ClusterDeployments. Please make sure k0rdent and all related CRDs are installed.');
+        throw new Error(
+          'Failed to fetch ClusterDeployments. Please make sure k0rdent and all related CRDs are installed.'
+        );
       }
       const data = await response.json();
       const allClusters = data.items || [];
       setClusters(allClusters);
-      
+
       // Extract unique namespaces for filtering
-      const namespaces = [...new Set(allClusters.map((cluster: ClusterDeployment) => cluster.metadata.namespace))] as string[];
+      const namespaces = [
+        ...new Set(
+          allClusters.map(
+            (cluster: ClusterDeployment) => cluster.metadata.namespace
+          )
+        )
+      ] as string[];
       setAvailableNamespaces(namespaces);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
@@ -55,22 +65,27 @@ export default function ClusterDashboard() {
   // Apply filters whenever clusters, search term, or namespace filter changes
   useEffect(() => {
     let filtered = [...clusters];
-    
+
     // Apply namespace filter
     if (namespaceFilter !== 'all') {
-      filtered = filtered.filter(cluster => cluster.metadata.namespace === namespaceFilter);
+      filtered = filtered.filter(
+        (cluster) => cluster.metadata.namespace === namespaceFilter
+      );
     }
-    
+
     // Apply search filter
     if (searchTerm.trim()) {
       const term = searchTerm.toLowerCase();
-      filtered = filtered.filter(cluster => 
-        cluster.metadata.name.toLowerCase().includes(term) ||
-        (cluster.spec.template && cluster.spec.template.toLowerCase().includes(term)) ||
-        (cluster.metadata.namespace && cluster.metadata.namespace.toLowerCase().includes(term))
+      filtered = filtered.filter(
+        (cluster) =>
+          cluster.metadata.name.toLowerCase().includes(term) ||
+          (cluster.spec.template &&
+            cluster.spec.template.toLowerCase().includes(term)) ||
+          (cluster.metadata.namespace &&
+            cluster.metadata.namespace.toLowerCase().includes(term))
       );
     }
-    
+
     setFilteredClusters(filtered);
   }, [clusters, searchTerm, namespaceFilter]);
 
@@ -84,9 +99,11 @@ export default function ClusterDashboard() {
         </span>
       );
     }
-  
-    const readyCondition = cluster.status?.conditions?.find(c => c.type === 'Ready');
-    
+
+    const readyCondition = cluster.status?.conditions?.find(
+      (c) => c.type === 'Ready'
+    );
+
     if (!readyCondition) {
       return (
         <span className="px-2 py-1 text-xs rounded-full bg-gray-200 text-gray-800">
@@ -116,9 +133,16 @@ export default function ClusterDashboard() {
       header: 'Name',
       key: 'name',
       cell: (cluster) => (
-        <Link href={`/clusters/${cluster.metadata.name}`} className="hover:underline">
-          <div className="font-medium text-gray-900">{cluster.metadata.name}</div>
-          <div className="text-sm text-gray-500">{cluster.metadata.namespace}</div>
+        <Link
+          href={`/clusters/${cluster.metadata.name}`}
+          className="hover:underline"
+        >
+          <div className="font-medium text-gray-900">
+            {cluster.metadata.name}
+          </div>
+          <div className="text-sm text-gray-500">
+            {cluster.metadata.namespace}
+          </div>
         </Link>
       )
     },
@@ -127,7 +151,11 @@ export default function ClusterDashboard() {
       key: 'provider',
       cell: (cluster) => (
         <div className="flex items-center justify-left">
-          <ProviderIcon templateName={cluster.spec.template} showName={false} size={40} />
+          <ProviderIcon
+            templateName={cluster.spec.template}
+            showName={false}
+            size={40}
+          />
         </div>
       )
     },
@@ -135,7 +163,10 @@ export default function ClusterDashboard() {
       header: 'Template',
       key: 'template',
       cell: (cluster) => (
-        <Link href={`/clustertemplates/${cluster.spec.template}`} className="text-sm text-gray-900 hover:underline">
+        <Link
+          href={`/clustertemplates/${cluster.spec.template}`}
+          className="text-sm text-gray-900 hover:underline"
+        >
           {cluster.spec.template}
         </Link>
       )
@@ -145,12 +176,18 @@ export default function ClusterDashboard() {
       key: 'labels',
       cell: (cluster) => (
         <div className="flex flex-wrap gap-1">
-          {cluster.spec.config.clusterLabels && Object.entries(cluster.spec.config.clusterLabels).length > 0 ? (
-            Object.entries(cluster.spec.config.clusterLabels).map(([key, value], index) => (
-              <span key={index} className="px-2 py-0.5 text-xs rounded-full bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-100 border border-blue-100 dark:border-blue-900">
-                {key}={value}
-              </span>
-            ))
+          {cluster.spec.config.clusterLabels &&
+          Object.entries(cluster.spec.config.clusterLabels).length > 0 ? (
+            Object.entries(cluster.spec.config.clusterLabels).map(
+              ([key, value], index) => (
+                <span
+                  key={index}
+                  className="px-2 py-0.5 text-xs rounded-full bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-100 border border-blue-100 dark:border-blue-900"
+                >
+                  {key}={value}
+                </span>
+              )
+            )
           ) : (
             <span className="text-xs text-gray-500">No labels</span>
           )}
@@ -162,12 +199,17 @@ export default function ClusterDashboard() {
       key: 'k8sVersion',
       cell: (cluster) => (
         <>
-          <div className="text-sm text-gray-900">{cluster.status?.k8sVersion || '-'}</div>
-          {cluster.status?.availableUpgrades && cluster.status.availableUpgrades.length > 0 && (
-            <div className="text-xs text-green-600">
-              {cluster.status.availableUpgrades.length} upgrade{cluster.status.availableUpgrades.length > 1 ? 's' : ''} available
-            </div>
-          )}
+          <div className="text-sm text-gray-900">
+            {cluster.status?.k8sVersion || '-'}
+          </div>
+          {cluster.status?.availableUpgrades &&
+            cluster.status.availableUpgrades.length > 0 && (
+              <div className="text-xs text-green-600">
+                {cluster.status.availableUpgrades.length} upgrade
+                {cluster.status.availableUpgrades.length > 1 ? 's' : ''}{' '}
+                available
+              </div>
+            )}
         </>
       )
     },
@@ -178,9 +220,11 @@ export default function ClusterDashboard() {
         <>
           {getStatusBadge(cluster)}
           <div className="text-xs text-gray-500 mt-1">
-            {cluster.metadata.deletionTimestamp ? 
-              'Cluster is being deleted...' : 
-              cluster.status?.conditions?.find(c => c.type === 'Ready')?.message?.substring(0, 40) || '-'}
+            {cluster.metadata.deletionTimestamp
+              ? 'Cluster is being deleted...'
+              : cluster.status?.conditions
+                  ?.find((c) => c.type === 'Ready')
+                  ?.message?.substring(0, 40) || '-'}
           </div>
         </>
       )
@@ -249,19 +293,19 @@ export default function ClusterDashboard() {
   // Function to confirm cluster deletion
   const confirmDeleteCluster = async () => {
     if (!clusterToDelete) return;
-    
+
     setIsDeleting(true);
     setDeleteError(null);
-    
+
     try {
       const response = await fetch(`/api/clusters/${clusterToDelete}`, {
         method: 'DELETE',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           namespace: 'kcm-system'
-        }),
+        })
       });
 
       if (!response.ok) {
@@ -270,20 +314,22 @@ export default function ClusterDashboard() {
       }
 
       // Instead of removing the cluster, mark it as being deleted
-      setClusters(prevClusters => prevClusters.map(cluster => {
-        if (cluster.metadata.name === clusterToDelete) {
-          // Add a deletionTimestamp to the cluster metadata
-          return {
-            ...cluster,
-            metadata: {
-              ...cluster.metadata,
-              deletionTimestamp: new Date().toISOString()
-            }
-          };
-        }
-        return cluster;
-      }));
-      
+      setClusters((prevClusters) =>
+        prevClusters.map((cluster) => {
+          if (cluster.metadata.name === clusterToDelete) {
+            // Add a deletionTimestamp to the cluster metadata
+            return {
+              ...cluster,
+              metadata: {
+                ...cluster.metadata,
+                deletionTimestamp: new Date().toISOString()
+              }
+            };
+          }
+          return cluster;
+        })
+      );
+
       // Close the modal
       setDeleteModalOpen(false);
       setClusterToDelete(null);
@@ -328,7 +374,7 @@ export default function ClusterDashboard() {
   // Generate namespace options for the Select component
   const namespaceOptions = [
     { value: 'all', label: 'All Namespaces' },
-    ...availableNamespaces.map(ns => ({ value: ns, label: ns }))
+    ...availableNamespaces.map((ns) => ({ value: ns, label: ns }))
   ];
 
   return (
@@ -346,10 +392,7 @@ export default function ClusterDashboard() {
           >
             {isRefreshing ? 'Refreshing...' : 'Refresh'}
           </Button>
-          <Button
-            variant="success"
-            href="/clusters/adopt"
-          >
+          <Button variant="success" href="/clusters/adopt">
             Adopt Cluster
           </Button>
           <Button
@@ -389,10 +432,10 @@ export default function ClusterDashboard() {
           columns={columns}
           keyExtractor={(cluster) => cluster.metadata.name}
           emptyState={{
-            title: "No managed clusters found",
-            description: "Get started by creating your first cluster",
-            actionLink: "/create/cluster",
-            actionText: "Create your first cluster"
+            title: 'No managed clusters found',
+            description: 'Get started by creating your first cluster',
+            actionLink: '/create/cluster',
+            actionText: 'Create your first cluster'
           }}
         />
       </div>
@@ -413,4 +456,4 @@ export default function ClusterDashboard() {
       )}
     </div>
   );
-} 
+}

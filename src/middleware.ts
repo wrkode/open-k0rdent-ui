@@ -5,14 +5,16 @@ const publicPaths = ['/login', '/api/auth/login'];
 
 export function middleware(request: NextRequest) {
   // Check if the requested path is in the public paths
-  const isPublicPath = publicPaths.some(path => 
-    request.nextUrl.pathname === path || 
-    request.nextUrl.pathname.startsWith(path + '/')
+  const isPublicPath = publicPaths.some(
+    (path) =>
+      request.nextUrl.pathname === path ||
+      request.nextUrl.pathname.startsWith(path + '/')
   );
 
   // Check for API paths that might have their own auth mechanisms
-  const isApiPath = request.nextUrl.pathname.startsWith('/api/') && 
-                   !request.nextUrl.pathname.startsWith('/api/auth/');
+  const isApiPath =
+    request.nextUrl.pathname.startsWith('/api/') &&
+    !request.nextUrl.pathname.startsWith('/api/auth/');
 
   // Get the token from cookies
   const token = request.cookies.get('k0rdent-token')?.value;
@@ -42,5 +44,5 @@ export function middleware(request: NextRequest) {
 
 // Configure the middleware to run on all paths except static files
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.png$).*)'],
-}; 
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.png$).*)']
+};
