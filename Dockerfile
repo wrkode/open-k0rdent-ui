@@ -27,7 +27,7 @@ ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
 
 # Copy necessary files from builder
-COPY --from=builder /app/next.config.js ./
+COPY --from=builder /app/next.config.ts ./
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
