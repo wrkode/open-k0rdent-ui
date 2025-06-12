@@ -1,11 +1,13 @@
+# TODO: Determine where the output of this job goes, and whether we can shut this down
+
 name: Build and Publish Docker Image
 
 on:
   push:
-    branches: [ main ]
+    # branches: [ main ]
     tags: [ 'v*.*.*' ]
   pull_request:
-    branches: [ main ]
+    # branches: [ main ]
 
 env:
   REGISTRY: ghcr.io
