@@ -20,19 +20,19 @@ jobs:
     name: ESLint
     if: ${{ github.event_name == 'pull_request' }}
     secrets: inherit
-    uses: ./.github/workflows/workflow-jobs/lint.yml 
+    uses: ./.github/workflows/lint.yml 
 
   typecheck:
     name: TypeScript type check
     if: ${{ github.event_name == 'pull_request' }}
     secrets: inherit
-    uses: ./.github/workflows/workflow-jobs/typecheck.yml
+    uses: ./.github/workflows/typecheck.yml
 
   dependency-audit:
     name: Dependency Audit
     if: ${{ github.event_name == 'pull_request' }}
     secrets: inherit
-    uses: ./.github/workflows/workflow-jobs/security-scan.yml
+    uses: ./.github/workflows/security-scan.yml
 
   # TODO: Add a job to run the tests
 
@@ -41,7 +41,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     secrets: inherit
     needs: [lint, typecheck, dependency-audit, build-check]
-    uses: ./.github/workflows/workflow-jobs/github-copilot-review.yml 
+    uses: ./.github/workflows/github-copilot-review.yml 
 
   # TODO: Validate whether this is needed before turning it back on
   # kube-manifest-validation:
@@ -56,4 +56,4 @@ jobs:
     needs: [lint, typecheck, dependency-audit]
     if: ${{ github.event_name == 'pull_request' }}
     secrets: inherit
-    uses: ./.github/workflows/workflow-jobs/build-check.yml
+    uses: ./.github/workflows/build-check.yml
