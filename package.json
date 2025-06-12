@@ -10,7 +10,7 @@
     "start": "next start",
     "lint": "next lint",
     "prettier:fix": "prettier '?(src)/**/*.(tsx|ts)' --write --config ./prettier.config.js",
-
+    "typecheck": "tsc --noEmit",
     "kubectl:context": "kubectl config current-context",
     "kubectl:list-contexts": "kubectl config get-contexts",
     "sbom": "npx --package @cyclonedx/cyclonedx-npm cyclonedx-npm -o sbom.json"
