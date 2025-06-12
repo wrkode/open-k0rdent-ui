@@ -18,4 +18,4 @@ jobs:
 
       - name: Validate Kubernetes manifests
         run: |
-            find ./deploy -type f -name "*.yaml" -o -name "*.yml" | xargs kubeconform -summary `
+            find ./deploy -type f -name "*.yaml" -o -name "*.yml" | xargs kubeconform -summary
