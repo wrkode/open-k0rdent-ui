@@ -40,7 +40,7 @@ jobs:
     name: Trigger Copilot Review
     if: ${{ github.event_name == 'pull_request' }}
     secrets: inherit
-    needs: [lint, typecheck, dependency-audit, build-check]
+    needs: [lint, typecheck, dependency-audit]
     uses: ./.github/workflows/github-copilot-review.yml 
 
   # TODO: Validate whether this is needed before turning it back on
