@@ -1,5 +1,6 @@
 'use client';
 
+import logo from '@/app/assets/logo.svg';
 import KubeContextBadge from '@/components/KubeContextBadge';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
 import { DarkModeProvider, useDarkMode } from '@/lib/dark-mode-context';
@@ -25,7 +26,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import packageInfo from '../../package.json';
-import logo from '../../public/images/logo.svg';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'] });
