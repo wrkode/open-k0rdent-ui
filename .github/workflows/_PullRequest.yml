@@ -36,13 +36,6 @@ jobs:
 
   # TODO: Add a job to run the tests
 
-  trigger-copilot-review:
-    name: Trigger Copilot Review
-    if: ${{ github.event_name == 'pull_request' }}
-    secrets: inherit
-    needs: [lint, typecheck, dependency-audit]
-    uses: ./.github/workflows/github-copilot-review.yml 
-
   # TODO: Validate whether this is needed before turning it back on
   # kube-manifest-validation:
   #   name: Kubernetes Manifest Validation
