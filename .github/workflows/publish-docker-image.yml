@@ -25,7 +25,7 @@ jobs:
 
       - name: Generate short-form SHA for tag
         id: short-sha
-        run: echo "::set-output name=sha::$(echo ${GITHUB_SHA::7})"
+        run: echo "sha=$(echo ${GITHUB_SHA::7})" >> $GITHUB_ENV
 
       - name: Build and push Docker image to Github Registry
         uses: docker/build-push-action@v5
