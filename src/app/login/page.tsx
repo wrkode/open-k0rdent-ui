@@ -1,6 +1,5 @@
 'use client';
 
-import logo from '@/app/assets/logo.svg';
 import { useAuth } from '@/lib/auth-context';
 import { useDarkMode } from '@/lib/dark-mode-context';
 import { Moon, Sun } from 'lucide-react';
@@ -68,7 +67,7 @@ export default function LoginPage() {
       <div className="flex flex-col items-center mb-8 sm:mb-12">
         <div className="mb-2">
           <Image
-            src={logo}
+            src="/images/logo.svg"
             alt="open-k0rdent-ui logo"
             width={150}
             height={150}
