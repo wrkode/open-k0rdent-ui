@@ -6,6 +6,8 @@ on:
 jobs:
   request-copilot-review:
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
     steps:
       - name: Request Copilot Review
         env:
