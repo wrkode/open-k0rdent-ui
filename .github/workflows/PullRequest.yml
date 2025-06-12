@@ -1,0 +1,47 @@
+name: Pull Request Workflow
+
+on:
+  pull_request:
+    types: ['opened', 'reopened', 'synchronize', 'ready_for_review']
+    branches: ['main', 'dev', 'release/**']
+    paths:
+      - '**' # all files otherwise excludes wont work
+      - '!**/**/*.md' # ignore markdown files
+      - '!**/Makefile' # ignore makefiles
+      - 'eslint.config.js' # ignore specific file
+      - '.gitignore' # ignore specific file
+      - 'prettier.config.js' # ignore specific file
+      - '.tool-versions' # ignore asdf version file
+
+jobs:
+  lint:
+    name: ESLint
+    if: ${{ github.event_name == 'pull_request' }}
+    secrets: inherit
+    uses: ./.github/workflows/lint.yml 
+
+  typecheck:
+    name: TypeScript type check
+    if: ${{ github.event_name == 'pull_request' }}
+    secrets: inherit
+    uses: ./.github/workflows/typecheck.yml
+
+  dependency-audit:
+    name: Dependency Audit
+    if: ${{ github.event_name == 'pull_request' }}
+    secrets: inherit
+    uses: ./.github/workflows/security-scan.yml
+
+  # TODO: Validate whether this is needed before turning it back on
+  # kube-manifest-validation:
+  #   name: Kubernetes Manifest Validation
+  #   if: ${{ github.event_name == 'pull_request' }}
+  #   secrets: inherit
+  #   uses: ./.github/workflows/kube-manifest-validation.yml
+
+  build-check:
+    name: Build Check
+    needs: [lint, typecheck]
+    if: ${{ github.event_name == 'pull_request' }}
+    secrets: inherit
+    uses: ./.github/workflows/build-check.yml
