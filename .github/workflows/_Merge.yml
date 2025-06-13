@@ -1,0 +1,32 @@
+# Responsible for the creation of development releases of the UI. Triggered on PR Merges.
+
+name: Merge
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  packages: write
+  contents: read
+
+jobs:
+  lint:
+    name: ESLint
+    secrets: inherit
+    uses: ./.github/workflows/lint.yml
+
+  typecheck:
+    name: Typecheck
+    secrets: inherit
+    uses: ./.github/workflows/typecheck.yml
+
+  # TODO: Add a job to run the tests
+
+  publish:
+    name: Publish Docker Image
+    if: ${{ always() && contains(join(needs.*.result, ','), 'success') }} # if all `needs` jobs are successful
+    needs: [lint, typecheck]
+    uses: ./.github/workflows/publish-docker-image.yml
+    secrets: inherit

@@ -25,7 +25,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import packageInfo from '../../package.json';
-import logo from '../../public/images/logo.svg';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -146,7 +145,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
           <div className="flex items-center pl-2">
             <Link href="/" className="flex items-center">
               <Image
-                src={logo}
+                src="/images/logo.svg"
                 alt="open-k0rdent-ui logo"
                 width={50}
                 height={50}
