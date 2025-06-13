@@ -1,5 +1,3 @@
-'use client';
-
 import ProviderIcon from '@/components/clusters/ProviderIcon';
 import ActionCard from '@/components/dashboard/ActionCard';
 import ClusterMap from '@/components/dashboard/ClusterMap';
@@ -13,156 +11,124 @@ import StatusCard, {
 import SystemHealthIndicator, {
   SystemHealthStatus
 } from '@/components/dashboard/SystemHealthIndicator';
-import { ClusterDeployment, ClusterTemplate } from '@/lib/k8s-client';
+import {
+  ClusterDeployment,
+  ClusterTemplate,
+  listK0rdentResources
+} from '@/lib/k8s-client';
+import { k8sCustomObjectsClient } from '@/lib/kubernetes.server';
 import { Boxes, FileCode2, MapPin, Plus } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 
-// Default refresh interval in milliseconds (30 seconds)
-const REFRESH_INTERVAL = 30000;
+function formatRefreshTime(date: Date | null) {
+  if (!date) return '';
+  return new Intl.DateTimeFormat('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  }).format(date);
+}
 
-export default function Dashboard() {
-  const [clusters, setClusters] = useState<ClusterDeployment[]>([]);
-  const [templates, setTemplates] = useState<ClusterTemplate[]>([]);
-  const [services, setServices] = useState<any[]>([]);
-  const [serviceTemplates, setServiceTemplates] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
-  const [k0rdentVersion, setK0rdentVersion] = useState<string>('Unknown');
-  const [systemHealth, setSystemHealth] = useState<{
-    status: SystemHealthStatus;
-    message: string;
-  }>({
+function getSystemHealth(clusters: ClusterDeployment[]): {
+  status: SystemHealthStatus;
+  message: string;
+} {
+  const allClustersReady = clusters.every((c) =>
+    c.status?.conditions?.some(
+      (cond) => cond.type === 'Ready' && cond.status === 'True'
+    )
+  );
+  if (allClustersReady) {
+    return { status: 'healthy', message: 'All systems operational' };
+  } else if (
+    clusters.some((c) =>
+      c.status?.conditions?.some(
+        (cond) => cond.type === 'Ready' && cond.status === 'True'
+      )
+    )
+  ) {
+    return { status: 'warning', message: 'Some clusters require attention' };
+  } else {
+    return { status: 'error', message: 'Critical system issues detected' };
+  }
+}
+
+export default async function Dashboard() {
+  let clusters: ClusterDeployment[] = [];
+  let templates: ClusterTemplate[] = [];
+  let services: any[] = [];
+  let serviceTemplates: any[] = [];
+  let k0rdentVersion: string = 'Unknown';
+  let error: string | null = null;
+  let lastRefreshed: Date | null = new Date();
+  let systemHealth: { status: SystemHealthStatus; message: string } = {
     status: 'checking',
     message: 'Checking system health...'
-  });
+  };
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        // Set refreshing state if data was previously loaded
-        if (!loading) {
-          setRefreshing(true);
+  try {
+    // Fetch all data in parallel
+    const [
+      clustersRes,
+      templatesRes,
+      servicesRes,
+      serviceTemplatesRes,
+      managementRes
+    ] = await Promise.all([
+      await k8sCustomObjectsClient.listNamespacedCustomObject({
+        plural: 'clusterdeployments',
+        group: 'k0rdent.mirantis.com',
+        version: 'v1beta1',
+        namespace: 'kcm-system'
+      }),
+      await k8sCustomObjectsClient.listNamespacedCustomObject({
+        plural: 'clustertemplates',
+        group: 'k0rdent.mirantis.com',
+        version: 'v1alpha1',
+        namespace: 'kcm-system'
+      }),
+      await k8sCustomObjectsClient.listClusterCustomObject({
+        plural: 'multiclusterservices',
+        group: 'k0rdent.mirantis.com',
+        version: 'v1beta1'
+      }),
+      await k8sCustomObjectsClient.listNamespacedCustomObject({
+        plural: 'servicetemplates',
+        group: 'k0rdent.mirantis.com',
+        version: 'v1beta1',
+        namespace: 'kcm-system'
+      }),
+      (async () => {
+        try {
+          return await listK0rdentResources('kcm-system');
+        } catch (err: any) {
+          if (err?.response?.status === 404) {
+            return { items: [] };
+          }
+          throw err;
         }
+      })()
+    ]);
 
-        const data = await Promise.all([
-          fetch('/api/clusters'),
-          fetch('/api/clustertemplates'),
-          fetch('/api/services'),
-          fetch('/api/servicetemplates'),
-          fetch('/api/management')
-        ])
-          .then(
-            async ([
-              clustersResponse,
-              templatesResponse,
-              servicesResponse,
-              serviceTemplatesResponse,
-              managementResponse
-            ]) => {
-              // Check if all responses are ok
-              if (
-                !clustersResponse.ok ||
-                !templatesResponse.ok ||
-                !servicesResponse.ok ||
-                !serviceTemplatesResponse.ok
-              ) {
-                return null;
-              }
+    clusters = clustersRes.items || [];
+    templates = templatesRes.items || [];
+    services = servicesRes.items || [];
+    serviceTemplates = serviceTemplatesRes.items || [];
 
-              const clusters = await clustersResponse.json();
-              const templates = await templatesResponse.json();
-              const services = await servicesResponse.json();
-              const serviceTemplates = await serviceTemplatesResponse.json();
-
-              // Get k0rdent version if available
-              let k0rdentVersion = 'Unknown';
-              if (managementResponse.ok) {
-                const managementData = await managementResponse.json();
-                k0rdentVersion = managementData.version || 'Unknown';
-              }
-
-              return {
-                clusters: clusters.items || [],
-                templates: templates.items || [],
-                services: services.items || [],
-                serviceTemplates: serviceTemplates.items || [],
-                k0rdentVersion
-              };
-            }
-          )
-          .catch(() => null);
-
-        if (data === null) {
-          throw new Error(
-            'Failed to fetch data. Please make sure k0rdent and all related CRDs are installed.'
-          );
-        }
-
-        setClusters(data.clusters);
-        setTemplates(data.templates);
-        setServices(data.services);
-        setServiceTemplates(data.serviceTemplates);
-        setK0rdentVersion(data.k0rdentVersion);
-        setLastRefreshed(new Date());
-
-        // Set system health status
-        const allClustersReady = (data.clusters || []).every(
-          (c: ClusterDeployment) =>
-            c.status?.conditions?.some(
-              (cond) => cond.type === 'Ready' && cond.status === 'True'
-            )
-        );
-
-        if (allClustersReady) {
-          setSystemHealth({
-            status: 'healthy',
-            message: 'All systems operational'
-          });
-        } else if (
-          (data.clusters || []).some((c: ClusterDeployment) =>
-            c.status?.conditions?.some(
-              (cond) => cond.type === 'Ready' && cond.status === 'True'
-            )
-          )
-        ) {
-          setSystemHealth({
-            status: 'warning',
-            message: 'Some clusters require attention'
-          });
-        } else {
-          setSystemHealth({
-            status: 'error',
-            message: 'Critical system issues detected'
-          });
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
-        setSystemHealth({
-          status: 'error',
-          message: 'Failed to fetch system status'
-        });
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
+    // Management version
+    const management = managementRes.items?.[0];
+    if (management?.status?.release || management?.spec?.release) {
+      const rawVersion = management.status?.release || management.spec?.release;
+      k0rdentVersion = typeof rawVersion === 'string' ? rawVersion : 'Unknown';
+    }
+    lastRefreshed = new Date();
+    systemHealth = getSystemHealth(clusters);
+  } catch (err: any) {
+    error = err instanceof Error ? err.message : 'An error occurred';
+    systemHealth = {
+      status: 'error',
+      message: 'Failed to fetch system status'
     };
-
-    fetchData();
-
-    // Set up polling to refresh data based on the configured interval
-    const intervalId = setInterval(fetchData, REFRESH_INTERVAL);
-    return () => clearInterval(intervalId);
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
   }
 
   if (error) {
@@ -190,32 +156,19 @@ export default function Dashboard() {
     total: clusters.length
   };
 
-  // Format last refreshed time
-  const formatRefreshTime = (date: Date | null) => {
-    if (!date) return '';
-    return new Intl.DateTimeFormat('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit'
-    }).format(date);
-  };
-
   // Map data for ItemList and ResourceList
   const clusterTemplateItems = templates.map((template) => ({
     name: template.metadata.name,
     link: `/clustertemplates/${template.metadata.name}`
   }));
-
   const serviceItems = services.map((service) => ({
     name: service.metadata.name,
     link: `/services/${service.metadata.name}`
   }));
-
   const serviceTemplateItems = serviceTemplates.map((template) => ({
     name: template.metadata.name,
     link: `/servicetemplates/${template.metadata.name}`
   }));
-
   const recentClusterItems = clusters.map((cluster) => ({
     id: cluster.metadata.name,
     title: cluster.metadata.name,
@@ -243,17 +196,9 @@ export default function Dashboard() {
             <h1 className="text-2xl font-bold">Dashboard</h1>
           </div>
           <div className="flex items-center gap-4">
-            {refreshing && (
-              <div className="flex items-center gap-2 text-blue-600">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current"></div>
-                <span className="text-sm">Refreshing...</span>
-              </div>
-            )}
-            {lastRefreshed && !refreshing && (
-              <div className="text-sm text-gray-500">
-                Last updated: {formatRefreshTime(lastRefreshed)}
-              </div>
-            )}
+            <div className="text-sm text-gray-500">
+              Last updated: {formatRefreshTime(lastRefreshed)}
+            </div>
             <SystemHealthIndicator
               status={systemHealth.status}
               message={systemHealth.message}
@@ -261,7 +206,6 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
-
       {/* Cluster Map Section */}
       <div className="mb-6">
         {clusters.length > 0 ? (
@@ -334,7 +278,6 @@ export default function Dashboard() {
             </div>
           </div>
         </StatusCard>
-
         {/* Cluster Templates summary */}
         <StatusCard
           title="Cluster Templates"
@@ -361,7 +304,6 @@ export default function Dashboard() {
             textColor="text-indigo-700"
           />
         </StatusCard>
-
         {/* Services summary */}
         <StatusCard
           title="Services"
@@ -388,7 +330,6 @@ export default function Dashboard() {
             textColor="text-purple-700"
           />
         </StatusCard>
-
         {/* Service Templates summary */}
         <StatusCard
           title="Service Templates"
@@ -416,7 +357,6 @@ export default function Dashboard() {
           />
         </StatusCard>
       </div>
-
       {/* Quick Actions */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
@@ -459,7 +399,6 @@ export default function Dashboard() {
           />
         </div>
       </div>
-
       {/* Latest Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Latest clusters */}
@@ -475,7 +414,6 @@ export default function Dashboard() {
             }
           }}
         />
-
         {/* System Info */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
@@ -513,7 +451,6 @@ export default function Dashboard() {
                 valueColor="text-blue-600 dark:text-blue-400"
               />
             </div>
-
             <ResourceLinks
               links={[
                 {
