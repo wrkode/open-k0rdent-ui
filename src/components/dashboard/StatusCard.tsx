@@ -55,15 +55,18 @@ export function StatDisplay({
 }
 
 // Helper component for the item list in a status card
-export function ItemList<T>({
+export type ItemListEntry = {
+  name: string;
+  link: string;
+};
+
+export function ItemList({
   items,
   emptyMessage,
-  renderItem,
   viewLinkColor
 }: {
-  items: T[];
+  items: ItemListEntry[];
   emptyMessage: string;
-  renderItem: (item: T) => { name: string; link: string };
   viewLinkColor: string;
 }) {
   if (items.length === 0) {
@@ -77,7 +80,7 @@ export function ItemList<T>({
   return (
     <div className="space-y-1">
       {items.slice(0, 2).map((item) => {
-        const { name, link } = renderItem(item);
+        const { name, link } = item;
         return (
           <div
             key={name}

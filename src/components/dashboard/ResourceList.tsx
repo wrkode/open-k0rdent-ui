@@ -3,20 +3,21 @@
 import Link from 'next/link';
 import React from 'react';
 
-export type ResourceListProps<T> = {
+export type ResourceListItem = {
+  id: string;
   title: string;
-  items: T[];
-  renderItem: (item: T) => {
-    id: string;
-    title: string;
-    subtitle?: string;
-    icon?: React.ReactNode;
-    status?: {
-      label: string;
-      isPositive: boolean;
-    };
-    link: string;
+  subtitle?: string;
+  icon?: React.ReactNode;
+  status?: {
+    label: string;
+    isPositive: boolean;
   };
+  link: string;
+};
+
+export type ResourceListProps = {
+  title: string;
+  items: ResourceListItem[];
   emptyState: {
     message: string;
     action?: {
@@ -28,14 +29,13 @@ export type ResourceListProps<T> = {
   maxItems?: number;
 };
 
-export default function ResourceList<T>({
+export default function ResourceList({
   title,
   items,
-  renderItem,
   emptyState,
   viewAllLink,
   maxItems = 4
-}: ResourceListProps<T>) {
+}: ResourceListProps) {
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
       <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
@@ -45,8 +45,7 @@ export default function ResourceList<T>({
       {items.length > 0 ? (
         <div className="divide-y divide-gray-100 dark:divide-gray-700">
           {items.slice(0, maxItems).map((item) => {
-            const { id, title, subtitle, status, link, icon } =
-              renderItem(item);
+            const { id, title, subtitle, status, link, icon } = item;
             return (
               <div
                 key={id}
