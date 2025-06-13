@@ -6,10 +6,6 @@ import {
   KubeConfig
 } from '@kubernetes/client-node';
 
-import { getEnv } from './getEnv.server';
-
-const { SERVICE_ACCOUNT_BEARER_TOKEN } = getEnv();
-
 // Create a new KubeConfig instance
 const kc = new KubeConfig();
 
@@ -18,7 +14,7 @@ kc.loadFromDefault();
 
 // Check for bearer token in development mode
 if (process.env.NODE_ENV === 'development') {
-  if (!SERVICE_ACCOUNT_BEARER_TOKEN) {
+  if (!process.env.SERVICE_ACCOUNT_BEARER_TOKEN) {
     throw new Error(
       'SERVICE_ACCOUNT_BEARER_TOKEN environment variable is required in development mode. Please run `make setup-service-account-auth` from cluster-install to generate a token.'
     );
@@ -26,13 +22,13 @@ if (process.env.NODE_ENV === 'development') {
 }
 
 // Override the token with our service account token
-if (SERVICE_ACCOUNT_BEARER_TOKEN) {
+if (process.env.SERVICE_ACCOUNT_BEARER_TOKEN) {
   const currentUser = kc.getCurrentUser();
   if (currentUser) {
     // Create a new user object with the updated token
     const updatedUser = {
       ...currentUser,
-      token: SERVICE_ACCOUNT_BEARER_TOKEN
+      token: process.env.SERVICE_ACCOUNT_BEARER_TOKEN
     };
     kc.users = [updatedUser];
   }
@@ -46,6 +42,10 @@ export const k8sClient = kc.makeApiClient(CoreV1Api);
 export const k8sAppsClient = kc.makeApiClient(AppsV1Api);
 export const k8sCustomObjectsClient = kc.makeApiClient(CustomObjectsApi);
 export const k8sApiExtensionsClient = kc.makeApiClient(ApiextensionsV1Api);
+
+export const getKubeConfig = async () => {
+  return await kc;
+};
 
 // Export the config for direct access if needed
 export const k8sConfig = kc;
