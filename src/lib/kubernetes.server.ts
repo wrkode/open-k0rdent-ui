@@ -33,7 +33,9 @@ if (process.env.SERVICE_ACCOUNT_BEARER_TOKEN) {
     kc.users = [updatedUser];
   }
 } else {
-  throw new Error('SERVICE_ACCOUNT_BEARER_TOKEN is not defined');
+  // TODO: Overhaul this to indicate runtime that the token is not defined
+  // ? Alternatively, the token mechanism can be resolved through auth.
+  // throw new Error('SERVICE_ACCOUNT_BEARER_TOKEN is not defined');
   // TODO: Investigate and create alternative mechanisms for authentication https://github.com/k0rdent/k0rdent-ui/issues/173
 }
 
