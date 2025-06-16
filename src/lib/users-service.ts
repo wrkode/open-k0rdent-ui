@@ -1,7 +1,7 @@
 import { CreateUserRequest, UpdateUserRequest, User } from '@/types/user';
 
 // Mock users data - in the future this will be replaced with database calls
-let mockUsers: User[] = [
+const mockUsers: User[] = [
   {
     id: '1',
     username: 'admin',

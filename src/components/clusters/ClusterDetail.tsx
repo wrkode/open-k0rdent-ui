@@ -52,7 +52,6 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
     setKubeconfigError(null);
 
     try {
-      console.log(`Requesting kubeconfig for cluster ${name}`);
       const response = await fetch(`/api/clusters/${name}/kubeconfig`);
 
       if (!response.ok) {
@@ -125,7 +124,6 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
 
         // Store the full data without any mutations for toggling detailed view
         setFullClusterData(JSON.parse(JSON.stringify(data)));
-        console.log('Stored full cluster data for detailed view', data);
 
         // Filter out managedFields and status for initial clean YAML display
         const filteredData = JSON.parse(JSON.stringify(data));
@@ -145,10 +143,6 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
         try {
           // Store the full data without any mutations for toggling detailed view
           setFullClusterData(JSON.parse(JSON.stringify(cluster)));
-          console.log(
-            'Stored fallback cluster data for detailed view',
-            cluster
-          );
 
           // Filter out managedFields and status for initial clean YAML display
           const filteredCluster = JSON.parse(JSON.stringify(cluster));
@@ -182,7 +176,6 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
       // Show everything - ensure we're using the full data object
       const yamlStr = objectToYaml(fullClusterData);
       setYamlContent(yamlStr);
-      console.log('Showing full YAML with detailed fields');
     } else {
       // Hide detailed fields - create a deep copy to avoid mutating the original
       const filteredData = JSON.parse(JSON.stringify(fullClusterData));
@@ -196,7 +189,6 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
 
       const yamlStr = objectToYaml(filteredData);
       setYamlContent(yamlStr);
-      console.log('Showing simplified YAML without detailed fields');
     }
   };
 
@@ -374,7 +366,9 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
                   cluster.status.availableUpgrades.length > 0 && (
                     <div className="text-sm text-green-600 mt-1">
                       {cluster.status.availableUpgrades.length} upgrade
-                      {cluster.status.availableUpgrades.length > 1 ? 's' : ''}{' '}
+                      {cluster.status.availableUpgrades.length > 1
+                        ? 's'
+                        : ''}{' '}
                       available
                     </div>
                   )}

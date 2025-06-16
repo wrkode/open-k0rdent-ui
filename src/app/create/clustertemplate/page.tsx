@@ -111,11 +111,6 @@ export default function CreateClusterTemplatePage() {
         }
       };
 
-      console.log(
-        'Creating cluster template with:',
-        JSON.stringify(clusterTemplate, null, 2)
-      );
-
       // Submit the request to create the template
       const response = await fetch('/api/clustertemplates', {
         method: 'POST',

@@ -67,23 +67,6 @@ function ServiceForm() {
         }
         const data = await response.json();
 
-        // Log the structure of the data to help diagnose issues
-        console.log(
-          'API response data structure:',
-          JSON.stringify({
-            dataType: typeof data,
-            hasItems: data && 'items' in data,
-            itemsType:
-              data && 'items' in data ? typeof data.items : 'undefined',
-            isItemsArray:
-              data && 'items' in data ? Array.isArray(data.items) : false,
-            itemsLength:
-              data && 'items' in data && Array.isArray(data.items)
-                ? data.items.length
-                : 'N/A'
-          })
-        );
-
         // Ensure templates is always an array
         const templateItems = Array.isArray(data.items)
           ? data.items
@@ -277,8 +260,6 @@ function ServiceForm() {
           }
         }
       };
-
-      console.log('Creating service with:', JSON.stringify(resource, null, 2));
 
       // Submit the request to create the service
       const response = await fetch('/api/services', {
@@ -605,10 +586,14 @@ function ServiceForm() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label
+                        htmlFor="service-name"
+                        className="block text-sm font-medium text-gray-700 mb-1"
+                      >
                         Service Name*
                       </label>
                       <input
+                        id="service-name"
                         type="text"
                         required
                         value={service.name}
@@ -624,10 +609,14 @@ function ServiceForm() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label
+                        htmlFor="namespace-input"
+                        className="block text-sm font-medium text-gray-700 mb-1"
+                      >
                         Namespace
                       </label>
                       <input
+                        id="namespace-input"
                         type="text"
                         required
                         value={service.namespace}
@@ -646,10 +635,14 @@ function ServiceForm() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label
+                        htmlFor={`service-template-select-${index}`}
+                        className="block text-sm font-medium text-gray-700 mb-1"
+                      >
                         Service Template*
                       </label>
                       <select
+                        id={`service-template-select-${index}`}
                         required
                         value={service.template}
                         onChange={(e) =>
@@ -679,10 +672,14 @@ function ServiceForm() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label
+                        htmlFor={`service-values-${index}`}
+                        className="block text-sm font-medium text-gray-700 mb-1"
+                      >
                         Values (optional)
                       </label>
                       <textarea
+                        id={`service-values-${index}`}
                         rows={3}
                         value={service.values || ''}
                         onChange={(e) =>

@@ -48,6 +48,7 @@ class LayoutErrorBoundary extends React.Component<
   }
 
   static getDerivedStateFromError(error: Error): LayoutErrorBoundaryState {
+    console.error('Layout error:', error.message);
     return { hasError: true };
   }
 
@@ -201,9 +202,15 @@ function AppContent({ children }: { children: React.ReactNode }) {
               {dropdownOpen && (
                 <>
                   {/* Invisible overlay to capture clicks outside the dropdown */}
+                  {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
                   <div
                     className="fixed inset-0 z-10"
                     onClick={closeDropdown}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        closeDropdown();
+                      }
+                    }}
                   ></div>
 
                   {/* Dropdown menu */}

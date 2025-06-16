@@ -90,8 +90,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const {
       resource,
-      namespace = 'kcm-system',
-      credentialNamespace = 'kcm-system'
+      namespace = 'kcm-system'
+      // credentialNamespace = 'kcm-system'
     } = body;
 
     // Add template info for adopted clusters if not provided
@@ -108,10 +108,6 @@ export async function POST(request: NextRequest) {
     if (isAdoptedCluster && resource.spec?.config?.kubeconfig) {
       const kubeconfigBase64 = resource.spec.config.kubeconfig;
       const secretName = `${resource.metadata.name}-kubeconfig`;
-
-      console.log(
-        `Creating kubeconfig secret for adopted cluster: ${resource.metadata.name}`
-      );
 
       // Create a Secret for the kubeconfig
       const kubeconfigSecret = {
@@ -130,10 +126,6 @@ export async function POST(request: NextRequest) {
       try {
         // Create the kubeconfig secret
         const secretUrl = `/api/v1/namespaces/${namespace}/secrets`;
-        console.log(
-          `Sending secret creation request to: ${process.env.KUBERNETES_API_URL || ''}${secretUrl}`
-        );
-
         // Remove the kubeconfig from the cluster deployment config
         // so it doesn't get stored in the CR as well
         delete resource.spec.config.kubeconfig;
@@ -157,11 +149,7 @@ export async function POST(request: NextRequest) {
             }
           );
 
-          if (checkResponse.ok) {
-            console.log(
-              `Secret ${secretName} already exists, will use existing secret`
-            );
-          } else if (checkResponse.status === 404) {
+          if (checkResponse.status === 404) {
             // Secret doesn't exist, create it
             const secretResponse = await fetch(
               `${process.env.KUBERNETES_API_URL || ''}${secretUrl}`,
@@ -181,10 +169,6 @@ export async function POST(request: NextRequest) {
                 `Failed to create kubeconfig secret: ${secretErrorText}`
               );
             }
-
-            console.log(
-              `Created kubeconfig secret ${secretName} for cluster ${resource.metadata.name}`
-            );
           } else {
             throw new Error(
               `Unexpected status when checking for secret: ${checkResponse.status}`

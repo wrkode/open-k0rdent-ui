@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 export default function AdoptClusterPage() {
   const router = useRouter();
   const [kubeconfigContent, setKubeconfigContent] = useState<string>('');
-  const [kubeconfigFile, setKubeconfigFile] = useState<File | null>(null);
+  const [kubeconfigFile, setKubeconfigFile] = useState<File | null>(null); // eslint-disable-line @typescript-eslint/no-unused-vars
   const [clusterName, setClusterName] = useState<string>('');
   const [namespace, setNamespace] = useState<string>('kcm-system');
   const [templates, setTemplates] = useState<ClusterTemplate[]>([]);
@@ -29,7 +29,6 @@ export default function AdoptClusterPage() {
     const fetchData = async () => {
       try {
         // Fetch templates
-        console.log('Fetching templates...');
         const templatesResponse = await fetch('/api/clustertemplates');
         if (!templatesResponse.ok) {
           throw new Error('Failed to fetch templates');
@@ -43,7 +42,6 @@ export default function AdoptClusterPage() {
             template.metadata.name.includes('adopted-')
         );
 
-        console.log(`Found ${adoptedTemplates.length} adopted templates`);
         setTemplates(adoptedTemplates);
 
         // Set default template if any exist
@@ -52,7 +50,6 @@ export default function AdoptClusterPage() {
         }
 
         // Fetch credentials
-        console.log('Fetching credentials...');
         const credentialsResponse = await fetch('/api/credentials?all=true');
         if (!credentialsResponse.ok) {
           throw new Error(
@@ -61,22 +58,13 @@ export default function AdoptClusterPage() {
         }
 
         const credentialsData = await credentialsResponse.json();
-        console.log('Credentials API response:', credentialsData);
 
         if (
           credentialsData &&
           credentialsData.items &&
           Array.isArray(credentialsData.items)
         ) {
-          console.log(`Found ${credentialsData.items.length} credentials`);
           setCredentials(credentialsData.items);
-
-          // Log some information about the credentials for debugging
-          credentialsData.items.forEach((cred: Credential, index: number) => {
-            console.log(
-              `Credential ${index + 1}: ${cred.metadata.name} (namespace: ${cred.metadata.namespace || 'kcm-system'})`
-            );
-          });
         } else {
           console.warn(
             'Unexpected credentials response format:',
@@ -116,12 +104,13 @@ export default function AdoptClusterPage() {
         if (kubeconfig.clusters && kubeconfig.clusters[0]?.name) {
           setClusterName(kubeconfig.clusters[0].name);
         }
-      } catch (e) {
+      } catch (error) {
         // Not valid JSON, try to extract from YAML (simple approach)
         const nameMatch = content.match(/name:\s*([^\s]+)/);
         if (nameMatch && nameMatch[1]) {
           setClusterName(nameMatch[1]);
         }
+        console.warn('Could not extract cluster name from kubeconfig:', error);
       }
     };
     reader.readAsText(file);

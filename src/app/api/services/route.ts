@@ -7,10 +7,9 @@ import { NextRequest, NextResponse } from 'next/server';
 /**
  * GET handler for fetching all multi-cluster services
  *
- * @param request The NextRequest object
  * @returns A JSON response with the list of multi-cluster services
  */
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     const data = await listMultiClusterServices();
 

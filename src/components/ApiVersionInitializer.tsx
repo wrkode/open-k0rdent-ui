@@ -1,12 +1,12 @@
 'use client';
 
-import { setupApiVersionDetection } from '@/lib/api-version-init';
+import { initializeApiVersion } from '@/lib/api-version-init';
 import { useEffect } from 'react';
 
 export default function ApiVersionInitializer() {
   useEffect(() => {
     // Initialize API version detection when the component mounts
-    setupApiVersionDetection();
+    initializeApiVersion();
   }, []);
 
   // This component doesn't render anything

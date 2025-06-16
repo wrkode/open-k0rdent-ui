@@ -9,7 +9,6 @@ import Select from '@/components/ui/Select';
 import { ClusterDeployment } from '@/lib/k8s-client';
 import { Edit, Eye, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 export default function ClusterDashboard() {
@@ -27,7 +26,6 @@ export default function ClusterDashboard() {
   const [searchTerm, setSearchTerm] = useState('');
   const [namespaceFilter, setNamespaceFilter] = useState<string>('all');
   const [availableNamespaces, setAvailableNamespaces] = useState<string[]>([]);
-  const router = useRouter();
 
   const fetchClusters = async () => {
     try {

@@ -5,11 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-interface FormData {
+type FormData = {
   name: string;
   namespace: string;
   spec: string;
-}
+};
 
 export default function CreateResource() {
   const router = useRouter();
@@ -35,8 +35,10 @@ export default function CreateResource() {
       // Parse the spec JSON
       let spec;
       try {
+        /* eslint-disable @typescript-eslint/no-unused-vars */
         spec = JSON.parse(data.spec);
-      } catch (e) {
+      } catch (error) {
+        /* eslint-enable @typescript-eslint/no-unused-vars */
         throw new Error('Invalid JSON in spec field');
       }
 

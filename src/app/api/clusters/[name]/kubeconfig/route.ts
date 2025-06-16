@@ -15,10 +15,6 @@ export async function GET(
   const requestNamespace = searchParams.get('namespace') || 'kcm-system';
 
   try {
-    console.log(
-      `Looking up cluster ${clusterName} in namespace ${requestNamespace}`
-    );
-
     // Get the cluster namespace
     try {
       const cluster = await getClusterDeployment(clusterName, requestNamespace);
@@ -26,10 +22,6 @@ export async function GET(
 
       // The kubeconfig secret typically follows the pattern {cluster-name}-kubeconfig
       const secretName = `${clusterName}-kubeconfig`;
-
-      console.log(
-        `Fetching kubeconfig secret "${secretName}" in namespace "${namespace}"`
-      );
 
       // Use the k8s API directly to get the secret
       try {
@@ -42,7 +34,7 @@ export async function GET(
             process.env.KUBERNETES_SERVICE_PORT;
 
           let baseURL = '';
-          let headers: Record<string, string> = {
+          const headers: Record<string, string> = {
             'Content-Type': 'application/json'
           };
           let httpsAgent: https.Agent | undefined;
@@ -79,7 +71,6 @@ export async function GET(
           } else {
             // Fall back to kubectl proxy for development
             baseURL = 'http://localhost:8001';
-            console.log('Using kubectl proxy on localhost:8001');
           }
 
           return { baseURL, headers, httpsAgent };
@@ -89,8 +80,6 @@ export async function GET(
         const config = getK8sApiConfig();
         const secretUrl = `/api/v1/namespaces/${namespace}/secrets/${secretName}`;
         const fullUrl = `${config.baseURL}${secretUrl}`;
-
-        console.log(`Requesting secret via API: ${fullUrl}`);
 
         // Build axios request config
         const axiosConfig: any = {

@@ -200,8 +200,9 @@ const ClusterTemplateSelection: React.FC<ClusterTemplateSelectionProps> = ({
   React.useEffect(() => {
     if (selectedTemplate) {
       const selectedProvider = Object.entries(templatesByProvider).find(
-        ([_, templates]) =>
-          templates.some((t) => t.metadata.name === selectedTemplate)
+        (
+          [_, templates] // eslint-disable-line @typescript-eslint/no-unused-vars
+        ) => templates.some((t) => t.metadata.name === selectedTemplate)
       )?.[0];
 
       if (selectedProvider && !expandedProviders.has(selectedProvider)) {
@@ -212,9 +213,9 @@ const ClusterTemplateSelection: React.FC<ClusterTemplateSelectionProps> = ({
 
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+      <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
         Cluster Template*
-      </label>
+      </p>
 
       <div className="space-y-3">
         {Object.entries(templatesByProvider).map(
@@ -286,7 +287,9 @@ const ClusterTemplateSelection: React.FC<ClusterTemplateSelectionProps> = ({
                           const templateInfo = getTemplateInfo(template);
 
                           return (
-                            <div
+                            // TODO: Make it tabbable
+                            // eslint-disable-next-line jsx-a11y/click-events-have-key-events
+                            <div // eslint-disable-line jsx-a11y/no-static-element-interactions
                               key={template.metadata.name}
                               onClick={() => onChange(template.metadata.name)}
                               className={`border rounded-lg p-3 cursor-pointer transition-all hover:shadow-md ${

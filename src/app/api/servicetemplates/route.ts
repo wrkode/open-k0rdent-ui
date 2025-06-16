@@ -4,10 +4,9 @@ import { NextRequest, NextResponse } from 'next/server';
 /**
  * GET handler for fetching all service templates
  *
- * @param request The NextRequest object
  * @returns A JSON response with the list of service templates
  */
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     // ServiceTemplates are typically in the kcm-system namespace
     const namespace = 'kcm-system';

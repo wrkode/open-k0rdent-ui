@@ -159,9 +159,11 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
   }
 
   const statusConditions = service.status?.conditions || [];
-  const isReady = statusConditions.some(
-    (condition) => condition.type === 'Ready' && condition.status === 'True'
-  );
+
+  // NOTE: Isn't used yet, uncomment if needed
+  // const isReady = statusConditions.some(
+  //   (condition) => condition.type === 'Ready' && condition.status === 'True'
+  // );
 
   // Check if there are target clusters
   const hasTargetClusters =

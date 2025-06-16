@@ -8,7 +8,7 @@ import { BookOpen, Download, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-interface Addon {
+type Addon = {
   title: string;
   type: string;
   link: string;
@@ -18,7 +18,7 @@ interface Addon {
   description: string;
   appDir: string;
   version?: string;
-}
+};
 
 export default function AddonsPage() {
   const router = useRouter();
@@ -33,7 +33,7 @@ export default function AddonsPage() {
   const [availableSupportTypes, setAvailableSupportTypes] = useState<string[]>(
     []
   );
-  const [installingAddon, setInstallingAddon] = useState<string | null>(null);
+  // const [installingAddon, setInstallingAddon] = useState<string | null>(null);
   const [addonVersions, setAddonVersions] = useState<Record<string, string>>(
     {}
   );
@@ -128,9 +128,6 @@ export default function AddonsPage() {
         const docText = await docResponse.text();
         const docVersionMatch = docText.match(/--version\s*(?:=)?\s*([0-9.]+)/);
         if (docVersionMatch) {
-          console.log(
-            `Found version for ${addon.title} in documentation: ${docVersionMatch[1]}`
-          );
           setAddonVersions((prev) => ({
             ...prev,
             [addon.appDir]: docVersionMatch[1]
@@ -141,7 +138,6 @@ export default function AddonsPage() {
       }
 
       const text = await response.text();
-      console.log(`Fetched st-charts.yaml for ${addon.title}:`, text);
 
       // Try different patterns to find the version
       const patterns = [
@@ -156,9 +152,6 @@ export default function AddonsPage() {
       for (const pattern of patterns) {
         const match = text.match(pattern);
         if (match) {
-          console.log(
-            `Found version for ${addon.title} using pattern ${pattern}: ${match[1]}`
-          );
           setAddonVersions((prev) => ({ ...prev, [addon.appDir]: match[1] }));
           return;
         }
@@ -175,9 +168,6 @@ export default function AddonsPage() {
         const docText = await docResponse.text();
         const docVersionMatch = docText.match(/--version\s*(?:=)?\s*([0-9.]+)/);
         if (docVersionMatch) {
-          console.log(
-            `Found version for ${addon.title} in documentation: ${docVersionMatch[1]}`
-          );
           setAddonVersions((prev) => ({
             ...prev,
             [addon.appDir]: docVersionMatch[1]
@@ -196,46 +186,18 @@ export default function AddonsPage() {
     }
   };
 
-  // Debug logging for version fetching
-  useEffect(() => {
-    const debugVersions = async () => {
-      console.log('Current addon versions:', addonVersions);
-      console.log('Loading states:', loadingVersions);
-
-      // Test fetch for ArangoDB specifically
-      const arangoAddon = addons.find((a) => a.appDir === 'arangodb');
-      if (arangoAddon) {
-        console.log('Fetching ArangoDB version...');
-        const response = await fetch(
-          `https://catalog.k0rdent.io/latest${arangoAddon.link.replace(/^\./, '')}`
-        );
-        const text = await response.text();
-        console.log('ArangoDB page content:', text);
-        const versionMatch = text.match(/--version\s*(?:=)?\s*([0-9.]+)/);
-        console.log('Version match:', versionMatch);
-      }
-    };
-
-    debugVersions();
-  }, [addons, addonVersions, loadingVersions]);
-
   // Fetch versions for all addons when the page loads
   useEffect(() => {
     if (addons.length > 0) {
-      console.log('Fetching versions for all addons...');
       addons.forEach((addon) => {
         if (!addonVersions[addon.appDir] && !loadingVersions[addon.appDir]) {
-          console.log(`Fetching version for ${addon.title}...`);
           fetchAddonVersion(addon);
         }
       });
     }
-  }, [addons]);
+  }, [addons]); // eslint-disable-line
 
   const handleInstall = (addon: Addon) => {
-    console.log('Installing addon:', addon.title);
-    console.log('Current version:', addonVersions[addon.appDir]);
-
     // Create URL with pre-filled form data
     const params = new URLSearchParams({
       name: `${addon.appDir}-template`,
@@ -244,11 +206,6 @@ export default function AddonsPage() {
       helmRepo: 'k0rdent-catalog',
       chartVersion: addonVersions[addon.appDir] || ''
     });
-
-    console.log(
-      'Redirecting with params:',
-      Object.fromEntries(params.entries())
-    );
 
     // Redirect to the service template creation form
     router.push(`/create/servicetemplate?${params.toString()}`);
@@ -260,6 +217,7 @@ export default function AddonsPage() {
       key: 'title',
       cell: (row: Addon) => (
         <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={
               row.logo.startsWith('./')

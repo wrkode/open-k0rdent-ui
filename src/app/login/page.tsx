@@ -24,7 +24,7 @@ export default function LoginPage() {
 
     try {
       // Basic authentication - Encode username:password in base64
-      const token = btoa(`${username}:${password}`);
+      // const token = btoa(`${username}:${password}`); NOTE: Uncomment this line if encoded token is needed
 
       // Here you would typically validate credentials against a backend
       // For now, we'll use a simple check against environment variables

@@ -53,10 +53,6 @@ export async function GET(req: NextRequest, props: RouteParams) {
     // Default to kcm-system namespace where the clusters are typically deployed
     const namespace = searchParams.get('namespace') || 'kcm-system';
 
-    console.log(
-      `Fetching events for cluster ${name} in namespace ${namespace}`
-    );
-
     // Fetch events related to the cluster using the k8s-client function
     // We'll get events for the ClusterDeployment and any related resources
     const response = await getKubernetesEvents(

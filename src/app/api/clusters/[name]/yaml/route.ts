@@ -17,9 +17,6 @@ export async function GET(req: NextRequest, props: RouteParams) {
     const namespace = searchParams.get('namespace') || 'kcm-system';
 
     // Fetch the cluster deployment from Kubernetes API
-    console.log(
-      `Fetching cluster deployment YAML for ${name} in namespace ${namespace}`
-    );
     const deployment = await getClusterDeployment(name, namespace);
 
     // Return the deployment object as-is for client-side YAML conversion

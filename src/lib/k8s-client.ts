@@ -1,9 +1,6 @@
 import axios from 'axios';
 import fs from 'fs';
 import https from 'https';
-import yaml from 'js-yaml';
-import os from 'os';
-import path from 'path';
 
 // k0rdent CRD group, version, and plural definitions
 export const K0RDENT_GROUP = 'k0rdent.mirantis.com';
@@ -26,11 +23,10 @@ export async function detectK0rdentApiVersion(token?: string): Promise<string> {
     try {
       const url = `/apis/${K0RDENT_GROUP}/${version}`;
       await k8sRequest('get', url, undefined, token);
-      console.log(`Detected k0rdent API version: ${version}`);
       detectedApiVersion = version;
       return version;
     } catch (error) {
-      console.log(`API version ${version} not found, trying next...`);
+      console.error(`API version ${version} not found.`, error);
     }
   }
 
@@ -198,65 +194,68 @@ export interface ClusterTemplate extends K0rdentResource {
 }
 
 // Kubeconfig type definition
-interface KubeConfig {
-  apiVersion: string;
-  clusters: {
-    name: string;
-    cluster: {
-      server: string;
-      'certificate-authority-data'?: string;
-      'certificate-authority'?: string;
-    };
-  }[];
-  contexts: {
-    name: string;
-    context: {
-      cluster: string;
-      user: string;
-      namespace?: string;
-    };
-  }[];
-  'current-context': string;
-  users: {
-    name: string;
-    user: {
-      'client-certificate-data'?: string;
-      'client-key-data'?: string;
-      'client-certificate'?: string;
-      'client-key'?: string;
-      token?: string;
-      username?: string;
-      password?: string;
-    };
-  }[];
-}
+// interface KubeConfig {
+//   apiVersion: string;
+//   clusters: {
+//     name: string;
+//     cluster: {
+//       server: string;
+//       'certificate-authority-data'?: string;
+//       'certificate-authority'?: string;
+//     };
+//   }[];
+//   contexts: {
+//     name: string;
+//     context: {
+//       cluster: string;
+//       user: string;
+//       namespace?: string;
+//     };
+//   }[];
+//   'current-context': string;
+//   users: {
+//     name: string;
+//     user: {
+//       'client-certificate-data'?: string;
+//       'client-key-data'?: string;
+//       'client-certificate'?: string;
+//       'client-key'?: string;
+//       token?: string;
+//       username?: string;
+//       password?: string;
+//     };
+//   }[];
+// }
 
 // Helper function to load kubeconfig
-const loadKubeConfig = (): KubeConfig | null => {
-  try {
-    // Try to get custom kubeconfig path from env var or use default
-    const kubeConfigPath =
-      process.env.KUBECONFIG || path.join(os.homedir(), '.kube', 'config');
 
-    // Check if we're in a browser environment
-    if (typeof window !== 'undefined') {
-      console.warn('Cannot load kubeconfig in browser environment');
-      return null;
-    }
+// NOTE: Not used yet, uncomment when needed
 
-    if (!fs.existsSync(kubeConfigPath)) {
-      console.warn(`Kubeconfig file not found at ${kubeConfigPath}`);
-      return null;
-    }
+// const loadKubeConfig = (): KubeConfig | null => {
+//   try {
+//     // Try to get custom kubeconfig path from env var or use default
+//     const kubeConfigPath =
+//       process.env.KUBECONFIG || path.join(os.homedir(), '.kube', 'config');
 
-    const kubeConfigString = fs.readFileSync(kubeConfigPath, 'utf8');
-    const kubeConfig = yaml.load(kubeConfigString) as KubeConfig;
-    return kubeConfig;
-  } catch (error) {
-    console.error('Error loading kubeconfig:', error);
-    return null;
-  }
-};
+//     // Check if we're in a browser environment
+//     if (typeof window !== 'undefined') {
+//       console.warn('Cannot load kubeconfig in browser environment');
+//       return null;
+//     }
+
+//     if (!fs.existsSync(kubeConfigPath)) {
+//       console.warn(`Kubeconfig file not found at ${kubeConfigPath}`);
+//       return null;
+//     }
+
+//     const kubeConfigString = fs.readFileSync(kubeConfigPath, 'utf8');
+//     const kubeConfig = yaml.load(kubeConfigString) as KubeConfig;
+//     return kubeConfig;
+//   } catch (error) {
+//     console.error('Error loading kubeconfig:', error);
+//     return null;
+//   }
+// };
 
 // Function to get the Kubernetes API URL and auth configuration
 function getK8sApiConfig(token?: string) {
@@ -273,7 +272,6 @@ function getK8sApiConfig(token?: string) {
 
       // If token is provided, use it (user's token)
       if (token) {
-        console.log('Using provided bearer token for authentication');
         return {
           baseURL,
           headers: {
@@ -302,7 +300,6 @@ function getK8sApiConfig(token?: string) {
         const serviceAccountToken = fs.readFileSync(tokenPath, 'utf8');
         const ca = fs.readFileSync(caPath);
 
-        console.log('Using in-cluster service account authentication');
         return {
           baseURL,
           headers: {
@@ -323,7 +320,6 @@ function getK8sApiConfig(token?: string) {
   // For development, we'll use kubectl proxy by default
   // But if a token is provided, we'll try a direct K8s API connection
   if (token && process.env.K8S_API_URL) {
-    console.log('Using direct API access with bearer token');
     return {
       baseURL: process.env.K8S_API_URL,
       headers: {
@@ -333,7 +329,6 @@ function getK8sApiConfig(token?: string) {
     };
   }
 
-  console.log('Using kubectl proxy in development mode');
   return {
     baseURL: 'http://localhost:8001',
     headers: {
@@ -359,11 +354,6 @@ async function k8sRequest(
 
     const config = getK8sApiConfig(clientToken);
     const fullUrl = `${config.baseURL}${url}`;
-    console.log(`Making ${method.toUpperCase()} request to: ${fullUrl}`);
-
-    if (data) {
-      console.log('Request body:', JSON.stringify(data, null, 2));
-    }
 
     // Use a different axios configuration approach to avoid spread operator issues
     const axiosConfig: any = {
@@ -467,10 +457,6 @@ export async function createClusterDeployment(
     deployment.kind = 'ClusterDeployment';
   }
 
-  console.log(
-    `Creating cluster deployment ${deployment.metadata.name} in namespace ${namespace}`
-  );
-
   // Special handling for adopted clusters
   const isAdoptedCluster =
     deployment.spec?.template === 'adopted-cluster' ||
@@ -479,8 +465,6 @@ export async function createClusterDeployment(
 
   // If this is an adopted cluster, we might need to create the template first
   if (isAdoptedCluster) {
-    console.log(`Detected adopted cluster: ${deployment.metadata.name}`);
-
     // According to K0RDENT docs, all clusters (including adopted ones) need a credential
     if (!deployment.spec.credential) {
       console.warn(
@@ -511,11 +495,8 @@ export async function createClusterDeployment(
     try {
       // Check if the adopted template exists
       await getClusterTemplate(deployment.spec.template, namespace);
-      console.log(`Found existing template: ${deployment.spec.template}`);
     } catch (error: any) {
-      console.log(
-        `Template '${deployment.spec.template}' not found, will create it`
-      );
+      console.error(`Template '${deployment.spec.template}' not found.`, error);
 
       // Get the provider from the deployment config
       const provider = deployment.spec.config.provider || 'external';
@@ -560,19 +541,11 @@ export async function createClusterDeployment(
       };
 
       try {
-        const createdTemplate = await createClusterTemplate(
-          namespace,
-          template,
-          token
-        );
-        console.log(
-          `Created adopted cluster template: ${deployment.spec.template}`,
-          createdTemplate
-        );
+        createClusterTemplate(namespace, template, token);
       } catch (templateError: any) {
         // If error is conflict, the template was created by another request
         if (templateError?.response?.status === 409) {
-          console.log(
+          console.error(
             `Template ${template.metadata.name} already exists (409 conflict)`
           );
         } else {
@@ -587,7 +560,6 @@ export async function createClusterDeployment(
 
   try {
     const url = `/apis/${K0RDENT_GROUP}/${apiVersion}/namespaces/${namespace}/${CLUSTER_DEPLOYMENT_PLURAL}`;
-    console.log(`Sending POST request to ${url} with deployment:`, deployment);
     return await k8sRequest('post', url, deployment, token);
   } catch (error: any) {
     console.error(
@@ -597,7 +569,6 @@ export async function createClusterDeployment(
 
     // If we get a 409 Conflict, it means the cluster already exists
     if (error?.response?.status === 409) {
-      console.log(`Cluster ${deployment.metadata.name} already exists`);
       return await getClusterDeployment(
         deployment.metadata.name,
         namespace,
@@ -624,11 +595,6 @@ export async function createClusterTemplate(
     template.kind = 'ClusterTemplate';
   }
 
-  console.log(
-    `Creating cluster template ${template.metadata.name} in namespace ${namespace}`,
-    template
-  );
-
   try {
     const url = `/apis/${K0RDENT_GROUP}/${apiVersion}/namespaces/${namespace}/${CLUSTER_TEMPLATE_PLURAL}`;
     return await k8sRequest('post', url, template, token);
@@ -640,9 +606,6 @@ export async function createClusterTemplate(
 
     // Check if template already exists - if so, return it instead of failing
     if (error?.response?.status === 409) {
-      console.log(
-        `Template ${template.metadata.name} already exists, fetching instead of creating`
-      );
       return await getClusterTemplate(template.metadata.name, namespace, token);
     }
 
@@ -693,7 +656,7 @@ export async function deleteClusterDeployment(
 export async function checkK0rdentCRDsExist(token?: string): Promise<boolean> {
   try {
     // This will also set the detected API version
-    const apiVersion = await detectK0rdentApiVersion(token);
+    await detectK0rdentApiVersion(token);
     return true;
   } catch (error) {
     console.error('Error checking k0rdent CRDs:', error);

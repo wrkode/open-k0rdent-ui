@@ -22,9 +22,6 @@ export async function GET(req: NextRequest, props: RouteParams) {
     const namespace = searchParams.get('namespace') || 'kcm-system';
 
     // Fetch the cluster deployment from Kubernetes API
-    console.log(
-      `Fetching cluster deployment ${name} in namespace ${namespace}`
-    );
     const deployment = await getClusterDeployment(name, namespace);
 
     // Check if we need to get additional information from the template

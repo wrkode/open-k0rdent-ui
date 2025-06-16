@@ -39,7 +39,7 @@ export default function CreateClusterPage() {
   const [labelKeys, setLabelKeys] = useState<string[]>(['']);
   const [labelValues, setLabelValues] = useState<string[]>(['']);
   // Add state for kubeconfig files when adopting clusters
-  const [kubeconfigFile, setKubeconfigFile] = useState<File | null>(null);
+  const [kubeconfigFile, setKubeconfigFile] = useState<File | null>(null); // eslint-disable-line @typescript-eslint/no-unused-vars
   const [kubeconfigContent, setKubeconfigContent] = useState<string>('');
   const [isAdoptedTemplate, setIsAdoptedTemplate] = useState(false);
   // Add state for hosted control plane templates
@@ -505,9 +505,6 @@ export default function CreateClusterPage() {
             if (!configWithCorrectTypes.controlPlane) {
               configWithCorrectTypes.controlPlane = {};
             }
-            console.log(
-              'Using default t3.medium for control plane instance type'
-            );
             configWithCorrectTypes.controlPlane.instanceType = 't3.medium';
           }
 
@@ -516,7 +513,6 @@ export default function CreateClusterPage() {
             if (!configWithCorrectTypes.worker) {
               configWithCorrectTypes.worker = {};
             }
-            console.log('Using default t3.medium for worker instance type');
             configWithCorrectTypes.worker.instanceType = 't3.medium';
           }
         }
@@ -528,9 +524,6 @@ export default function CreateClusterPage() {
             if (!configWithCorrectTypes.controlPlane) {
               configWithCorrectTypes.controlPlane = {};
             }
-            console.log(
-              'Using default Standard_D2s_v3 for control plane VM size'
-            );
             configWithCorrectTypes.controlPlane.vmSize = 'Standard_D2s_v3';
           }
 
@@ -539,7 +532,6 @@ export default function CreateClusterPage() {
             if (!configWithCorrectTypes.worker) {
               configWithCorrectTypes.worker = {};
             }
-            console.log('Using default Standard_D2s_v3 for worker VM size');
             configWithCorrectTypes.worker.vmSize = 'Standard_D2s_v3';
           }
         }
@@ -558,18 +550,6 @@ export default function CreateClusterPage() {
           config: configWithCorrectTypes
         }
       };
-
-      // Log the resource being sent for debugging
-      console.log(
-        'Creating cluster with:',
-        JSON.stringify(clusterDeployment, null, 2)
-      );
-
-      // Add the credential namespace information
-      console.log(
-        'Creating cluster with credential from namespace:',
-        formData.credentialNamespace
-      );
 
       // Submit to API with namespace info
       const response = await fetch('/api/clusters', {
@@ -598,50 +578,52 @@ export default function CreateClusterPage() {
   };
 
   // Helper function to group templates by provider
-  const getTemplatesByProvider = () => {
-    const grouped: Record<string, ClusterTemplate[]> = {};
+  // NOTE: Uncomment when needed
 
-    templates.forEach((template) => {
-      // Skip adopted templates - they will be handled through the separate adoption flow
-      if (template.metadata.name.includes('adopted-')) {
-        return;
-      }
+  // const getTemplatesByProvider = () => {
+  //   const grouped: Record<string, ClusterTemplate[]> = {};
 
-      // Check if this is a hosted control plane template
-      if (ProviderUtils.isHostedControlPlaneTemplate(template.metadata.name)) {
-        if (!grouped['Hosted Control Plane']) {
-          grouped['Hosted Control Plane'] = [];
-        }
-        grouped['Hosted Control Plane'].push(template);
-        return;
-      }
+  //   templates.forEach((template) => {
+  //     // Skip adopted templates - they will be handled through the separate adoption flow
+  //     if (template.metadata.name.includes('adopted-')) {
+  //       return;
+  //     }
 
-      // Extract provider from template name
-      const name = template.metadata.name;
-      let provider = 'other';
+  //     // Check if this is a hosted control plane template
+  //     if (ProviderUtils.isHostedControlPlaneTemplate(template.metadata.name)) {
+  //       if (!grouped['Hosted Control Plane']) {
+  //         grouped['Hosted Control Plane'] = [];
+  //       }
+  //       grouped['Hosted Control Plane'].push(template);
+  //       return;
+  //     }
 
-      if (name.includes('aws-')) {
-        provider = 'AWS';
-      } else if (name.includes('azure-')) {
-        provider = 'Azure';
-      } else if (name.includes('vsphere-')) {
-        provider = 'vSphere';
-      } else if (name.includes('openstack-')) {
-        provider = 'OpenStack';
-      } else if (name.includes('gcp-')) {
-        provider = 'GCP';
-      } else if (name.includes('docker-')) {
-        provider = 'Docker';
-      }
+  //     // Extract provider from template name
+  //     const name = template.metadata.name;
+  //     let provider = 'other';
 
-      if (!grouped[provider]) {
-        grouped[provider] = [];
-      }
-      grouped[provider].push(template);
-    });
+  //     if (name.includes('aws-')) {
+  //       provider = 'AWS';
+  //     } else if (name.includes('azure-')) {
+  //       provider = 'Azure';
+  //     } else if (name.includes('vsphere-')) {
+  //       provider = 'vSphere';
+  //     } else if (name.includes('openstack-')) {
+  //       provider = 'OpenStack';
+  //     } else if (name.includes('gcp-')) {
+  //       provider = 'GCP';
+  //     } else if (name.includes('docker-')) {
+  //       provider = 'Docker';
+  //     }
 
-    return grouped;
-  };
+  //     if (!grouped[provider]) {
+  //       grouped[provider] = [];
+  //     }
+  //     grouped[provider].push(template);
+  //   });
+
+  //   return grouped;
+  // };
 
   // Render loading state
   if (loading) {
@@ -658,8 +640,6 @@ export default function CreateClusterPage() {
       </div>
     );
   }
-
-  const templatesByProvider = getTemplatesByProvider();
 
   return (
     <div className="max-w-4xl mx-auto p-6">
@@ -965,7 +945,10 @@ export default function CreateClusterPage() {
                       {/* Subnets */}
                       <div>
                         <div className="flex justify-between items-center mb-2">
-                          <label className="block text-sm font-medium text-gray-700">
+                          <label
+                            htmlFor="subnets-section"
+                            className="block text-sm font-medium text-gray-700"
+                          >
                             Subnets*
                           </label>
                           <button

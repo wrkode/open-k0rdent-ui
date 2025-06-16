@@ -205,6 +205,7 @@ export async function GET(request: NextRequest) {
               connected: true,
               usingProxy: false,
               context: 'Service Account',
+              error: proxyError.message,
               mode: 'in-cluster'
             });
           }

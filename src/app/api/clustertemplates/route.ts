@@ -1,4 +1,4 @@
-import { getClusterTemplate, listClusterTemplates } from '@/lib/k8s-client';
+import { listClusterTemplates } from '@/lib/k8s-client';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
@@ -23,16 +23,18 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// Helper function (not exported as a route handler)
-async function fetchTemplateByName(name: string, namespace = 'kcm-system') {
-  try {
-    const template = await getClusterTemplate(name, namespace);
-    return template;
-  } catch (error) {
-    console.error(`Error fetching template ${name}:`, error);
-    throw error;
-  }
-}
+// Helper function (not exported as a route handler).
+// NOTE: it is commented in case we need it later. Now it's not used anywhere.
+
+// async function fetchTemplateByName(name: string, namespace = 'kcm-system') {
+//   try {
+//     const template = await getClusterTemplate(name, namespace);
+//     return template;
+//   } catch (error) {
+//     console.error(`Error fetching template ${name}:`, error);
+//     throw error;
+//   }
+// }
 
 /**
  * API route to create a new cluster template

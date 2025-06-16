@@ -23,13 +23,9 @@ export async function GET(request: NextRequest) {
 
       for (const ns of namespaces) {
         try {
-          console.log(`Fetching credentials from namespace: ${ns}`);
           const data = await listCredentials(ns);
           // Add namespace to each item for reference
           if (data && data.items && Array.isArray(data.items)) {
-            console.log(
-              `Found ${data.items.length} credentials in namespace ${ns}`
-            );
             data.items.forEach((item) => {
               if (item.metadata) {
                 // Ensure namespace is set properly
@@ -38,7 +34,7 @@ export async function GET(request: NextRequest) {
             });
             allCredentials.items = [...allCredentials.items, ...data.items];
           } else {
-            console.log(
+            console.warn(
               `No credentials found in namespace ${ns} or unexpected response format`,
               data
             );
@@ -51,17 +47,12 @@ export async function GET(request: NextRequest) {
           // Continue with other namespaces
         }
       }
-
-      console.log(
-        `Returning total of ${allCredentials.items.length} credentials from all namespaces`
-      );
       return NextResponse.json(allCredentials);
     } else {
       // Default to kcm-system since that's where Credentials are typically installed
       const namespace = searchParams.get('namespace') || 'kcm-system';
 
       // Fetch credentials from Kubernetes API
-      console.log(`Fetching credentials from single namespace: ${namespace}`);
       const data = await listCredentials(namespace);
 
       if (!data || !data.items) {
@@ -72,9 +63,6 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ items: [] }); // Return empty array instead of error
       }
 
-      console.log(
-        `Found ${data.items.length} credentials in namespace ${namespace}`
-      );
       return NextResponse.json(data);
     }
   } catch (error) {

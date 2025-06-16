@@ -18,8 +18,8 @@ export default function ActionCard({
   icon,
   href,
   gradientFrom,
-  gradientTo,
-  borderColor,
+  // gradientTo,
+  // borderColor,
   textColor
 }: ActionCardProps) {
   // Create a mapping for gradient and border classes

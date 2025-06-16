@@ -2,7 +2,6 @@
 
 import { ClusterDeployment } from '@/lib/k8s-client';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { use, useEffect, useState } from 'react';
 
 interface EditClusterPageProps {
@@ -44,7 +43,6 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
   const resolvedParams = use(params);
   const { name } = resolvedParams;
 
-  const router = useRouter();
   const [cluster, setCluster] = useState<ExtendedClusterDeployment | null>(
     null
   );

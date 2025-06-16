@@ -16,7 +16,7 @@ function formatVersion(versionString: string): string {
   // Try to match the pattern kcm-X-Y-Z
   const match = versionString.match(/(?:kcm-)?(\d+)-(\d+)-(\d+)/);
   if (match) {
-    const [_, major, minor, patch] = match;
+    const [major, minor, patch] = match;
     return `v${major}.${minor}.${patch}`;
   }
 
@@ -36,13 +36,13 @@ function formatVersion(versionString: string): string {
  * Returns the Management CRD with version information
  */
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
+  // const { searchParams } = new URL(request.url);
   // Default to kcm-system since that's where Management CRD is installed
-  const namespace = searchParams.get('namespace') || 'kcm-system';
+  // const namespace = searchParams.get('namespace') || 'kcm-system';
 
   try {
     // The management CRD name is typically 'kcm'
-    const managementName = 'kcm';
+    // const managementName = 'kcm';
 
     // Extract token from authorization header if present
     const authHeader = request.headers.get('authorization');
@@ -160,10 +160,6 @@ export async function GET(request: NextRequest) {
 
     // Format the version into a cleaner format
     const formattedVersion = formatVersion(rawVersion);
-
-    console.log(
-      `Found k0rdent version: ${rawVersion}, formatted as: ${formattedVersion}`
-    );
 
     // Return the management data with focus on version
     return NextResponse.json({

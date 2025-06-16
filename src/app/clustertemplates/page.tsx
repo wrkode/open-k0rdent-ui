@@ -50,11 +50,12 @@ export default function ClusterTemplatesPage() {
     fetchTemplates();
   };
 
-  const handleDeleteTemplate = (templateName: string) => {
-    setTemplateToDelete(templateName);
-    setDeleteModalOpen(true);
-    setDeleteError(null);
-  };
+  // Uncomment this function if you want to enable delete functionality
+  // const handleDeleteTemplate = (templateName: string) => {
+  //   setTemplateToDelete(templateName);
+  //   setDeleteModalOpen(true);
+  //   setDeleteError(null);
+  // };
 
   const confirmDeleteTemplate = async () => {
     if (!templateToDelete) return;
