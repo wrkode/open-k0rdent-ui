@@ -5,6 +5,7 @@ import Button from '@/components/ui/Button';
 import { ServiceTemplate } from '@/lib/k8s-client';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 interface ServiceConfig {
   name: string;
@@ -48,7 +49,6 @@ function ServiceForm() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const [labelKeys, setLabelKeys] = useState<string[]>(['']);
   const [labelValues, setLabelValues] = useState<string[]>(['']);
 
@@ -216,7 +216,6 @@ function ServiceForm() {
     e.preventDefault();
     setIsSubmitting(true);
     setError(null);
-    setSuccess(null);
 
     try {
       // Validate required fields
@@ -277,14 +276,14 @@ function ServiceForm() {
         );
       }
 
-      setSuccess('Multi-cluster service created successfully!');
+      toast.success('Multi-cluster service created successfully!');
 
       // Redirect to the services page after a brief delay
       setTimeout(() => {
         router.push('/services');
       }, 1500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      toast.error(err instanceof Error ? err.message : 'An error occurred');
       setIsSubmitting(false);
     }
   };
@@ -363,13 +362,6 @@ function ServiceForm() {
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
           <h2 className="text-red-800 font-semibold">Error</h2>
           <p className="text-red-600">{error}</p>
-        </div>
-      )}
-
-      {success && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-          <h2 className="text-green-800 font-semibold">Success</h2>
-          <p className="text-green-600">{success}</p>
         </div>
       )}
 

@@ -4,6 +4,7 @@ import { UsersService } from '@/lib/users-service';
 import { CreateUserRequest } from '@/types/user';
 import { Lock, Mail, Shield, User, X } from 'lucide-react';
 import React, { useState } from 'react';
+import { toast } from 'sonner';
 
 interface UserCreateModalProps {
   onClose: () => void;
@@ -39,10 +40,11 @@ export default function UserCreateModal({
     try {
       setLoading(true);
       setError(null);
+      toast.success('User created successfully');
       await UsersService.createUser(formData);
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create user');
+      toast.error(err instanceof Error ? err.message : 'Failed to create user');
     } finally {
       setLoading(false);
     }

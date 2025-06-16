@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
+import { toast } from 'sonner';
 
 interface FormData {
   name: string;
@@ -40,8 +41,6 @@ function ServiceTemplateForm() {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   const handleInputChange = (
     e: React.ChangeEvent<
@@ -58,8 +57,6 @@ function ServiceTemplateForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    setError(null);
-    setSuccess(null);
 
     try {
       // Validate required fields
@@ -109,14 +106,14 @@ function ServiceTemplateForm() {
         throw new Error(errorData.error || 'Failed to create service template');
       }
 
-      setSuccess('Service template created successfully!');
+      toast.success('Service template created successfully!');
 
-      // Redirect to the service templates page after a brief delay
+      // Redirect to the templates page after a brief delay
       setTimeout(() => {
         router.push('/servicetemplates');
       }, 1500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      toast.error(err instanceof Error ? err.message : 'An error occurred');
       setIsSubmitting(false);
     }
   };
@@ -141,20 +138,6 @@ function ServiceTemplateForm() {
           &larr; Back to {isCatalogAddon ? 'Addons' : 'Service Templates'}
         </Link>
       </div>
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-          <h2 className="text-red-800 font-semibold">Error</h2>
-          <p className="text-red-600">{error}</p>
-        </div>
-      )}
-
-      {success && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-          <h2 className="text-green-800 font-semibold">Success</h2>
-          <p className="text-green-600">{success}</p>
-        </div>
-      )}
 
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* Basic Information */}

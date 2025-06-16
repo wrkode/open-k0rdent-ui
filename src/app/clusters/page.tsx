@@ -10,6 +10,7 @@ import { ClusterDeployment } from '@/lib/k8s-client';
 import { Edit, Eye, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 export default function ClusterDashboard() {
   const [clusters, setClusters] = useState<ClusterDeployment[]>([]);
@@ -21,7 +22,6 @@ export default function ClusterDashboard() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [clusterToDelete, setClusterToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [namespaceFilter, setNamespaceFilter] = useState<string>('all');
@@ -285,7 +285,6 @@ export default function ClusterDashboard() {
   const handleDeleteCluster = (clusterName: string) => {
     setClusterToDelete(clusterName);
     setDeleteModalOpen(true);
-    setDeleteError(null);
   };
 
   // Function to confirm cluster deletion
@@ -293,7 +292,6 @@ export default function ClusterDashboard() {
     if (!clusterToDelete) return;
 
     setIsDeleting(true);
-    setDeleteError(null);
 
     try {
       const response = await fetch(`/api/clusters/${clusterToDelete}`, {
@@ -327,12 +325,13 @@ export default function ClusterDashboard() {
           return cluster;
         })
       );
+      toast.success('Cluster deleted successfully');
 
       // Close the modal
       setDeleteModalOpen(false);
       setClusterToDelete(null);
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'An error occurred');
+      toast.error(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setIsDeleting(false);
     }
@@ -342,7 +341,6 @@ export default function ClusterDashboard() {
   const cancelDeleteCluster = () => {
     setDeleteModalOpen(false);
     setClusterToDelete(null);
-    setDeleteError(null);
   };
 
   // Function to handle refresh
@@ -449,7 +447,6 @@ export default function ClusterDashboard() {
           resourceName={clusterToDelete || ''}
           resourceType="Cluster"
           warning="This will permanently delete all cluster resources and cannot be reversed."
-          error={deleteError}
         />
       )}
     </div>

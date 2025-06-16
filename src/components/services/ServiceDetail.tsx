@@ -7,6 +7,7 @@ import { ClusterDeployment, MultiClusterService } from '@/lib/k8s-client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 interface ServiceDetailProps {
   name: string;
@@ -26,7 +27,6 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
   >({});
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -82,12 +82,10 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
 
   const handleDeleteClick = () => {
     setDeleteModalOpen(true);
-    setDeleteError(null);
   };
 
   const handleDeleteConfirm = async () => {
     setIsDeleting(true);
-    setDeleteError(null);
 
     try {
       const response = await fetch(`/api/services/${name}`, {
@@ -100,7 +98,7 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
 
       router.push('/services');
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'An error occurred');
+      toast.error(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setIsDeleting(false);
     }
@@ -108,7 +106,6 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
 
   const handleDeleteCancel = () => {
     setDeleteModalOpen(false);
-    setDeleteError(null);
   };
 
   const toggleClusterExpanded = (clusterName: string) => {
@@ -826,7 +823,6 @@ export default function ServiceDetail({ name }: ServiceDetailProps) {
           resourceName={service?.metadata.name || name}
           resourceType="Multi-Cluster Service"
           warning="This will remove the service from all target clusters and cannot be undone."
-          error={deleteError}
         />
       )}
     </div>

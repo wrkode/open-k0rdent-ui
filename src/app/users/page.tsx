@@ -21,6 +21,7 @@
 // } from 'lucide-react';
 import { redirect } from 'next/navigation';
 // import { useEffect, useState } from 'react';
+// import { toast } from 'sonner';
 
 /**
  * TODO: Determine what to do with this page. It's currently unlisted and connects to fake fata
@@ -95,7 +96,9 @@ export default function UsersPage() {
   //     await UsersService.deleteUser(deletingUser.id);
   //     await loadUsers();
   //     setDeletingUser(null);
+  //     toast.success('User deleted successfully');
   //   } catch (err) {
+  //     toast.error(err instanceof Error ? err.message : 'Failed to delete user');
   //     setError(err instanceof Error ? err.message : 'Failed to delete user');
   //   } finally {
   //     setProcessingUserId(null);

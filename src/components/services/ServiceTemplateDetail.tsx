@@ -7,6 +7,7 @@ import { ServiceTemplate } from '@/lib/k8s-client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 interface ServiceTemplateDetailProps {
   name: string;
@@ -21,7 +22,6 @@ export default function ServiceTemplateDetail({
   const [error, setError] = useState<string | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchTemplateDetails = async () => {
@@ -44,12 +44,15 @@ export default function ServiceTemplateDetail({
 
   const handleDeleteClick = () => {
     setDeleteModalOpen(true);
-    setDeleteError(null);
   };
 
   const handleDeleteConfirm = async () => {
+    if (!template) {
+      toast.error('Template not found');
+      return;
+    }
+
     setIsDeleting(true);
-    setDeleteError(null);
 
     try {
       const response = await fetch(`/api/servicetemplates/${name}`, {
@@ -57,20 +60,22 @@ export default function ServiceTemplateDetail({
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete service template');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to delete service template');
       }
 
+      toast.success('Service template deleted successfully');
       router.push('/servicetemplates');
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
+      const errorMessage =
+        err instanceof Error ? err.message : 'An error occurred';
+      toast.error(errorMessage);
       setIsDeleting(false);
     }
   };
 
   const handleDeleteCancel = () => {
     setDeleteModalOpen(false);
-    setDeleteError(null);
   };
 
   if (loading) {
@@ -371,7 +376,6 @@ export default function ServiceTemplateDetail({
           resourceName={template?.metadata.name || name}
           resourceType="Service Template"
           warning="This action cannot be undone. Any services using this template may be affected."
-          error={deleteError}
         />
       )}
     </div>

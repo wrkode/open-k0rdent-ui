@@ -25,6 +25,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import packageInfo from '../../package.json';
+import { Toaster } from '../components/ui/sonner';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -401,6 +402,7 @@ export default function RootLayout({
       <body
         className={`${inter.className} transition-colors duration-200 dark:bg-gray-900 dark:text-white`}
       >
+        <Toaster />
         <DarkModeProvider>
           <AuthProvider>
             <LayoutErrorBoundary>

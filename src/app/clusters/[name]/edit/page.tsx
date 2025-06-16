@@ -3,6 +3,7 @@
 import { ClusterDeployment } from '@/lib/k8s-client';
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 interface EditClusterPageProps {
   params: Promise<{
@@ -57,7 +58,6 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
     clusterLabels: {} as Record<string, string>
   });
   const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState<string | null>(null);
   const [labelKeys, setLabelKeys] = useState<string[]>(['']);
   const [labelValues, setLabelValues] = useState<string[]>(['']);
 
@@ -201,10 +201,9 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
-    setSuccess(null);
 
     if (!cluster) {
-      setError('No cluster data found');
+      toast.error('No cluster data found');
       setSubmitting(false);
       return;
     }
@@ -268,7 +267,7 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
       }
 
       // Show success message
-      setSuccess(
+      toast.success(
         selectedUpgrade
           ? `Cluster updated successfully! Kubernetes version will be upgraded to ${selectedUpgrade}.`
           : 'Cluster configuration updated successfully!'
@@ -277,7 +276,7 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
       // Clear selected upgrade
       setSelectedUpgrade('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      toast.error(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setSubmitting(false);
     }
@@ -337,13 +336,6 @@ export default function EditClusterPage({ params }: EditClusterPageProps) {
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
           <h2 className="text-red-800 font-semibold">Error</h2>
           <p className="text-red-600">{error}</p>
-        </div>
-      )}
-
-      {success && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-          <h2 className="text-green-800 font-semibold">Success</h2>
-          <p className="text-green-600">{success}</p>
         </div>
       )}
 

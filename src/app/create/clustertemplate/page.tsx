@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
 interface FormData {
   name: string;
@@ -27,8 +28,6 @@ export default function CreateClusterTemplatePage() {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   const providers = [
     { value: 'aws', label: 'AWS' },
@@ -77,8 +76,6 @@ export default function CreateClusterTemplatePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    setError(null);
-    setSuccess(null);
 
     try {
       // Validate required fields
@@ -128,14 +125,14 @@ export default function CreateClusterTemplatePage() {
         throw new Error(errorData.error || 'Failed to create cluster template');
       }
 
-      setSuccess('Cluster template created successfully!');
+      toast.success('Cluster template created successfully!');
 
       // Redirect to the templates page after a brief delay
       setTimeout(() => {
         router.push('/clustertemplates');
       }, 1500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      toast.error(err instanceof Error ? err.message : 'An error occurred');
       setIsSubmitting(false);
     }
   };
@@ -151,20 +148,6 @@ export default function CreateClusterTemplatePage() {
           &larr; Back to Cluster Templates
         </Link>
       </div>
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-          <h2 className="text-red-800 font-semibold">Error</h2>
-          <p className="text-red-600">{error}</p>
-        </div>
-      )}
-
-      {success && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-          <h2 className="text-green-800 font-semibold">Success</h2>
-          <p className="text-green-600">{success}</p>
-        </div>
-      )}
 
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* Basic Information */}

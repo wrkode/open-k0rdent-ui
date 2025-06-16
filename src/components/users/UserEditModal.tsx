@@ -4,6 +4,7 @@ import { UsersService } from '@/lib/users-service';
 import { UpdateUserRequest, User } from '@/types/user';
 import { Mail, Shield, User as UserIcon, X } from 'lucide-react';
 import React, { useState } from 'react';
+import { toast } from 'sonner';
 
 interface UserEditModalProps {
   user: User;
@@ -36,10 +37,11 @@ export default function UserEditModal({
     try {
       setLoading(true);
       setError(null);
+      toast.success('User updated successfully');
       await UsersService.updateUser(user.id, formData);
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update user');
+      toast.error(err instanceof Error ? err.message : 'Failed to update user');
     } finally {
       setLoading(false);
     }

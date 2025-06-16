@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 
 type FormData = {
   name: string;
@@ -13,7 +14,6 @@ type FormData = {
 
 export default function CreateResource() {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
@@ -29,7 +29,6 @@ export default function CreateResource() {
 
   const onSubmit = async (data: FormData) => {
     setIsSubmitting(true);
-    setError(null);
 
     try {
       // Parse the spec JSON
@@ -66,10 +65,12 @@ export default function CreateResource() {
         throw new Error(errorData.error || 'Failed to create resource');
       }
 
+      toast.success('Cluster created successfully');
+
       // Redirect to the clusters list
       router.push('/clusters');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      toast.error(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setIsSubmitting(false);
     }
@@ -83,13 +84,6 @@ export default function CreateResource() {
         </Link>
         <h1 className="text-2xl font-bold">Create New Cluster</h1>
       </div>
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-          <h2 className="text-red-800 font-semibold">Error</h2>
-          <p className="text-red-600">{error}</p>
-        </div>
-      )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <div>

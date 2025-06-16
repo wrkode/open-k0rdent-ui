@@ -7,6 +7,7 @@ import { ClusterTemplate } from '@/lib/k8s-client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 interface TemplateDetailProps {
   name: string;
@@ -19,7 +20,6 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
   const [error, setError] = useState<string | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchTemplateDetails = async () => {
@@ -42,12 +42,15 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
 
   const handleDeleteClick = () => {
     setDeleteModalOpen(true);
-    setDeleteError(null);
   };
 
   const handleDeleteConfirm = async () => {
+    if (!template) {
+      toast.error('Template not found');
+      return;
+    }
+
     setIsDeleting(true);
-    setDeleteError(null);
 
     try {
       const response = await fetch(`/api/clustertemplates/${name}`, {
@@ -55,20 +58,22 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete cluster template');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to delete cluster template');
       }
 
+      toast.success('Cluster template deleted successfully');
       router.push('/clustertemplates');
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
+      const errorMessage =
+        err instanceof Error ? err.message : 'An error occurred';
+      toast.error(errorMessage);
       setIsDeleting(false);
     }
   };
 
   const handleDeleteCancel = () => {
     setDeleteModalOpen(false);
-    setDeleteError(null);
   };
 
   if (loading) {
@@ -361,7 +366,6 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
           resourceName={template.metadata.name}
           resourceType="Cluster Template"
           warning="This action cannot be undone. Any clusters using this template may be affected."
-          error={deleteError}
         />
       )}
     </div>

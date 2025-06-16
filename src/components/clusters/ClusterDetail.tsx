@@ -9,6 +9,7 @@ import { objectToYaml } from '@/lib/utils';
 import { FileText } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 interface ClusterDetailProps {
   name: string;
@@ -19,11 +20,9 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isDownloadingKubeconfig, setIsDownloadingKubeconfig] = useState(false);
-  const [kubeconfigError, setKubeconfigError] = useState<string | null>(null);
   const [yamlModalOpen, setYamlModalOpen] = useState(false);
   const [yamlContent, setYamlContent] = useState<string>('');
   const [isLoadingYaml, setIsLoadingYaml] = useState(false);
-  const [yamlError, setYamlError] = useState<string | null>(null);
   const [showDetailedFields, setShowDetailedFields] = useState(false);
   const [fullClusterData, setFullClusterData] = useState<any>(null);
 
@@ -49,7 +48,6 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
   // Function to download kubeconfig
   const downloadKubeconfig = async () => {
     setIsDownloadingKubeconfig(true);
-    setKubeconfigError(null);
 
     try {
       const response = await fetch(`/api/clusters/${name}/kubeconfig`);
@@ -62,7 +60,7 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
         console.error('Kubeconfig fetch error:', errorMessage);
 
         // Show a more user-friendly error message, including any helpful command
-        setKubeconfigError(errorMessage);
+        toast.error(errorMessage);
         return;
       }
 
@@ -97,7 +95,7 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
         );
       }
     } catch (err) {
-      setKubeconfigError(
+      toast.error(
         err instanceof Error ? err.message : 'Failed to download kubeconfig'
       );
       console.error('Error downloading kubeconfig:', err);
@@ -110,7 +108,6 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
   const viewClusterYaml = async () => {
     if (cluster) {
       setIsLoadingYaml(true);
-      setYamlError(null);
 
       try {
         // First try to get from the API
@@ -155,7 +152,7 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
           setYamlContent(yamlStr);
           setYamlModalOpen(true);
         } catch (yamlErr) {
-          setYamlError('Failed to generate YAML for cluster');
+          toast.error('Failed to generate YAML for cluster');
           console.error('Error generating YAML:', yamlErr);
         }
       } finally {
@@ -287,22 +284,6 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
           </Button>
         </div>
       </div>
-
-      {yamlError && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-          <h2 className="text-red-800 font-semibold">Error Viewing YAML</h2>
-          <p className="text-red-600">{yamlError}</p>
-        </div>
-      )}
-
-      {kubeconfigError && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-          <h2 className="text-red-800 font-semibold">
-            Error Downloading Kubeconfig
-          </h2>
-          <p className="text-red-600 whitespace-pre-line">{kubeconfigError}</p>
-        </div>
-      )}
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden mb-8">
         <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">

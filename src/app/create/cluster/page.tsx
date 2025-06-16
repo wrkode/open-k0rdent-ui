@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import * as ProviderUtils from '@/lib/provider-utils';
 // Import the new component
 import ClusterTemplateSelection from '@/components/forms/ClusterTemplateSelection';
+import { toast } from 'sonner';
 
 // Form component to create a new cluster
 export default function CreateClusterPage() {
@@ -569,10 +570,12 @@ export default function CreateClusterPage() {
         throw new Error(errorData.error || 'Failed to create cluster');
       }
 
+      toast.success('Cluster created successfully');
+
       // Navigate to clusters page on success
       router.push('/clusters');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      toast.error(err instanceof Error ? err.message : 'An error occurred');
       setSubmitting(false);
     }
   };

@@ -5,6 +5,7 @@ import Button from '@/components/ui/Button';
 import { ClusterTemplate, Credential } from '@/lib/k8s-client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 export default function AdoptClusterPage() {
   const router = useRouter();
@@ -253,10 +254,12 @@ export default function AdoptClusterPage() {
         throw new Error(errorData.error || 'Failed to adopt cluster');
       }
 
+      toast.success('Cluster adopted successfully');
+
       // Navigate to clusters page on success
       router.push('/clusters');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      toast.error(err instanceof Error ? err.message : 'An error occurred');
       setSubmitting(false);
     }
   };

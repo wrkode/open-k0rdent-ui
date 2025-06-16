@@ -8,6 +8,7 @@ import { ClusterTemplate } from '@/lib/k8s-client';
 import { Eye, Plus, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 export default function ClusterTemplatesPage() {
   const [templates, setTemplates] = useState<ClusterTemplate[]>([]);
@@ -17,7 +18,6 @@ export default function ClusterTemplatesPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [templateToDelete, setTemplateToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const fetchTemplates = async () => {
     try {
@@ -53,7 +53,6 @@ export default function ClusterTemplatesPage() {
   // Uncomment this function if you want to enable delete functionality
   // const handleDeleteTemplate = (templateName: string) => {
   //   setTemplateToDelete(templateName);
-  //   setDeleteModalOpen(true);
   //   setDeleteError(null);
   // };
 
@@ -61,7 +60,6 @@ export default function ClusterTemplatesPage() {
     if (!templateToDelete) return;
 
     setIsDeleting(true);
-    setDeleteError(null);
 
     try {
       const response = await fetch(
@@ -87,7 +85,7 @@ export default function ClusterTemplatesPage() {
       setDeleteModalOpen(false);
       setTemplateToDelete(null);
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'An error occurred');
+      toast.error(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setIsDeleting(false);
     }
@@ -96,7 +94,6 @@ export default function ClusterTemplatesPage() {
   const cancelDeleteTemplate = () => {
     setDeleteModalOpen(false);
     setTemplateToDelete(null);
-    setDeleteError(null);
   };
 
   // Define columns for the DataTable
@@ -249,7 +246,6 @@ export default function ClusterTemplatesPage() {
           resourceName={templateToDelete || ''}
           resourceType="Cluster Template"
           warning="This action cannot be undone. Any clusters using this template may be affected."
-          error={deleteError}
         />
       )}
     </div>
