@@ -32,7 +32,6 @@ The UI is built with:
 - Next.js for the frontend and API routes
 - React for UI components
 - Kubernetes API for cluster management
-- xterm.js for terminal emulation
 
 ## Prerequisites
 
