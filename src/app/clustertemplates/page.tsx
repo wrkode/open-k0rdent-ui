@@ -36,7 +36,7 @@ export default async function ClusterTemplatesPage() {
         <div className="flex gap-3">
           <Button
             variant="primary"
-            href="/create/clustertemplate"
+            href="/clustertemplates/create"
             leftIcon={<Plus className="h-4 w-4" />}
           >
             Create Template

@@ -327,7 +327,7 @@ export default function ClustersTable({
           </Button>
           <Button
             variant="primary"
-            href="/create/cluster"
+            href="/clusters/create"
             leftIcon={<Plus className="h-4 w-4" />}
           >
             Create Cluster
@@ -362,7 +362,7 @@ export default function ClustersTable({
           emptyState={{
             title: 'No managed clusters found',
             description: 'Get started by creating your first cluster',
-            actionLink: '/create/cluster',
+            actionLink: '/clusters/create',
             actionText: 'Create your first cluster'
           }}
         />

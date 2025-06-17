@@ -299,7 +299,7 @@ export default async function Dashboard() {
           />
           <ActionButton
             label="Create Template"
-            link="/create/clustertemplate"
+            link="/clustertemplates/create"
             bgColor="bg-indigo-100"
             textColor="text-indigo-700"
           />
@@ -351,7 +351,7 @@ export default async function Dashboard() {
           />
           <ActionButton
             label="Create Template"
-            link="/create/servicetemplate"
+            link="/servicetemplates/create"
             bgColor="bg-pink-100"
             textColor="text-pink-700"
           />
@@ -363,7 +363,7 @@ export default async function Dashboard() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <ActionCard
             title="Create Cluster"
-            href="/create/cluster"
+            href="/clusters/create"
             gradientFrom="blue-50"
             gradientTo="blue-100"
             borderColor="blue-200"

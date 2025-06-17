@@ -59,7 +59,7 @@ export function AddonsTable({
       helmRepo: 'k0rdent-catalog',
       chartVersion: addonVersions[addon.appDir] || ''
     });
-    router.push(`/create/servicetemplate?${params.toString()}`);
+    router.push(`/servicetemplates/create?${params.toString()}`);
   };
 
   // Only fetch version client-side if missing from initial data

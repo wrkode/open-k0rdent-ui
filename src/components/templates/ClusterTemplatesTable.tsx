@@ -166,7 +166,7 @@ export default function ClusterTemplatesTable({
           title: 'No Templates Found',
           description:
             "You don't have any cluster templates defined yet. Create your first template to get started.",
-          actionLink: '/create/clustertemplate',
+          actionLink: '/clustertemplates/create',
           actionText: 'Create First Template'
         }}
         className="shadow-md"

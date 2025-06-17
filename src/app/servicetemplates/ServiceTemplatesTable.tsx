@@ -155,7 +155,7 @@ export default function ServiceTemplatesTable({
         <div className="flex gap-3">
           <Button
             variant="primary"
-            href="/create/servicetemplate"
+            href="/servicetemplates/create"
             leftIcon={<Plus className="h-4 w-4" />}
           >
             Create Template
@@ -170,7 +170,7 @@ export default function ServiceTemplatesTable({
           title: 'No Service Templates',
           description:
             'There are no service templates available. Create a new template to get started.',
-          actionLink: '/create/servicetemplate',
+          actionLink: '/servicetemplates/create',
           actionText: 'Create Template'
         }}
         className="shadow-md"

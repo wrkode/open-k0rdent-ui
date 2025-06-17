@@ -155,7 +155,7 @@ export default function ServicesTable({ services, error }: ServicesTableProps) {
         <div className="flex gap-3">
           <Button
             variant="primary"
-            href="/create/service"
+            href="/services/create"
             leftIcon={<Plus className="h-4 w-4" />}
           >
             Deploy Service
@@ -170,7 +170,7 @@ export default function ServicesTable({ services, error }: ServicesTableProps) {
           title: 'No Services',
           description:
             'There are no multi-cluster services available. Create a new service to get started.',
-          actionLink: '/create/service',
+          actionLink: '/services/create',
           actionText: 'Create Service'
         }}
         className="shadow-md"

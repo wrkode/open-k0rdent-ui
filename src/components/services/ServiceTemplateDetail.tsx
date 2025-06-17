@@ -140,7 +140,7 @@ export default function ServiceTemplateDetail({
         </div>
         <div className="flex space-x-3">
           <Button
-            href={`/create/service?template=${template.metadata.name}`}
+            href={`/services/create?template=${template.metadata.name}`}
             variant="primary"
           >
             Deploy Service

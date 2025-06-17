@@ -375,7 +375,7 @@ function ServiceForm() {
               You need to create a service template before you can create a
               multi-cluster service.
             </p>
-            <Button href="/create/servicetemplate" variant="primary">
+            <Button href="/servicetemplates/create" variant="primary">
               Create Service Template
             </Button>
           </div>
