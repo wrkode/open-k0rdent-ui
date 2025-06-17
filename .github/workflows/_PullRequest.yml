@@ -35,7 +35,7 @@ jobs:
     uses: ./.github/workflows/security-scan.yml
 
   unit-tests:
-    name: Unit Tests
+    name: Vitest Test Suite
     if: ${{ github.event_name == 'pull_request' }}
     secrets: inherit
     uses: ./.github/workflows/vitest-tests.yml
@@ -52,7 +52,7 @@ jobs:
   build-check:
     name: Build Check
     # TODO: Add tests to the needs list
-    needs: [lint, typecheck, dependency-audit]
+    needs: [lint, typecheck, dependency-audit, unit-tests]
     if: ${{ github.event_name == 'pull_request' }}
     secrets: inherit
     uses: ./.github/workflows/build-check.yml
