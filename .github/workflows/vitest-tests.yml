@@ -1,0 +1,28 @@
+name: UI
+
+on:
+  workflow_call:
+
+jobs:
+  unit_tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22.x]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install JavaScript dependencies through Yarn
+        run: |
+          npm install --frozen-lockfile --check-files
+
+      - name: Run Vitest test suite
+        run: |
+          npm run test

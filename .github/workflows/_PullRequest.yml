@@ -34,6 +34,12 @@ jobs:
     secrets: inherit
     uses: ./.github/workflows/security-scan.yml
 
+  unit-tests:
+    name: Unit Tests
+    if: ${{ github.event_name == 'pull_request' }}
+    secrets: inherit
+    uses: ./.github/workflows/vitest-tests.yml
+
   # TODO: Add a job to run the tests
 
   # TODO: Validate whether this is needed before turning it back on

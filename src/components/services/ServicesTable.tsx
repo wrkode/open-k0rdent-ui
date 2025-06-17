@@ -1,24 +1,18 @@
 'use client';
+import { InlineMessage } from '@/components/InlineMessage';
 import Button from '@/components/ui/Button';
 import DataTable, { Column } from '@/components/ui/DataTable';
 import IconButton from '@/components/ui/IconButton';
 import { MultiClusterService } from '@/lib/k8s-client';
 import { Eye, Plus } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
 
 interface ServicesTableProps {
   services: MultiClusterService[];
   error: string | null;
 }
 
-export default function ServicesTable({
-  services: initialServices,
-  error: initialError
-}: ServicesTableProps) {
-  const [services] = useState(initialServices);
-  const [error] = useState(initialError);
-
+export default function ServicesTable({ services, error }: ServicesTableProps) {
   const columns: Column<MultiClusterService>[] = [
     {
       header: 'Name',
@@ -151,12 +145,7 @@ export default function ServicesTable({
   ];
 
   if (error) {
-    return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <h2 className="text-red-800 font-semibold">Error</h2>
-        <p className="text-red-600">{error}</p>
-      </div>
-    );
+    return <InlineMessage message={error} type="error" />;
   }
 
   return (

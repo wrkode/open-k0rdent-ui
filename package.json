@@ -14,7 +14,9 @@
     "typecheck": "tsc",
     "kubectl:context": "kubectl config current-context",
     "kubectl:list-contexts": "kubectl config get-contexts",
-    "sbom": "npx --package @cyclonedx/cyclonedx-npm cyclonedx-npm -o sbom.json"
+    "sbom": "npx --package @cyclonedx/cyclonedx-npm cyclonedx-npm -o sbom.json",
+    "test": "vitest",
+    "test:watch": "vitest --watch"
   },
   "dependencies": {
     "@kubernetes/client-node": "^1.3.0",
@@ -33,33 +35,45 @@
     "react-leaflet": "^5.0.0",
     "sonner": "^2.0.5",
     "tailwind-merge": "^3.3.0",
+    "tailwindcss": "^4",
     "xterm": "^5.3.0",
     "xterm-addon-fit": "^0.8.0",
     "xterm-addon-web-links": "^0.9.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/jest": "^30.0.0",
     "@types/js-cookie": "^3.0.6",
     "@types/js-yaml": "^4.0.9",
     "@types/leaflet": "^1.9.18",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^4.5.2",
     "eslint": "9.27.0",
     "eslint-config-next": "15.3.2",
+    "eslint-import-resolver-typescript": "^3.6.1",
     "eslint-plugin-jsx-a11y": "^6.8.0",
     "eslint-plugin-react": "^7.33.2",
     "eslint-plugin-react-hooks": "^5.1.0",
-    "eslint-import-resolver-typescript": "^3.6.1",
+    "jsdom": "^26.1.0",
     "prettier": "^3.5.1",
     "prettier-plugin-classnames": "^0.7.6",
     "prettier-plugin-merge": "^0.7.2",
     "prettier-plugin-organize-imports": "^4.1.0",
     "prettier-plugin-tailwindcss": "^0.6.11",
-    "tailwindcss": "^4",
-    "typescript": "^5"
+    "resize-observer-polyfill": "^1.5.1",
+    "typescript": "^5",
+    "vite-tsconfig-paths": "^5.1.4",
+    "vitest": "^3.2.3"
   },
   "optionalDependencies": {
+    "@rollup/rollup-linux-x64-gnu": "^4.11.0",
+    "@tailwindcss/oxide-linux-x64-gnu": "^4.1.7",
     "lightningcss-linux-x64-gnu": "^1.29.1"
   }
 }
