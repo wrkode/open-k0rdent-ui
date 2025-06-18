@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 const initialState: CreateServiceTemplateState = { success: false, error: '' };
 
 const formReducer = async (
-  _state: CreateServiceTemplateState,
+  _previousState: CreateServiceTemplateState,
   formData: FormData
 ) => {
   return await createServiceTemplate(formData);

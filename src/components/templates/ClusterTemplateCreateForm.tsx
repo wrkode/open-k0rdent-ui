@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 const initialState: CreateClusterTemplateState = { success: false, error: '' };
 
 const formReducer = async (
-  _state: CreateClusterTemplateState,
+  _previousState: CreateClusterTemplateState,
   formData: FormData
 ) => {
   return await createClusterTemplate(formData);
