@@ -1,21 +1,19 @@
 import ServicesTable from '@/components/services/ServicesTable';
-import {
-  listMultiClusterServices,
-  MultiClusterService
-} from '@/lib/k8s-client';
+import { k8sCustomObjectsClient } from '@/lib/kubernetes.server';
+
+export const dynamic = 'force-dynamic';
 
 export default async function ServicesPage() {
-  let services: MultiClusterService[] = [];
-  let error: string | null = null;
-  try {
-    services = await listMultiClusterServices();
-  } catch (err) {
-    error = err instanceof Error ? err.message : 'An error occurred';
-  }
+  const services =
+    await k8sCustomObjectsClient.listCustomObjectForAllNamespaces({
+      group: 'k0rdent.mirantis.com',
+      version: 'v1beta1',
+      plural: 'multiclusterservices'
+    });
 
   return (
     <div className="p-6">
-      <ServicesTable services={services} error={error} />
+      <ServicesTable services={services.items ?? []} />
     </div>
   );
 }

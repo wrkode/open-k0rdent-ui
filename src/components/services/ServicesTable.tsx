@@ -1,5 +1,4 @@
 'use client';
-import { InlineMessage } from '@/components/InlineMessage';
 import Button from '@/components/ui/Button';
 import DataTable, { Column } from '@/components/ui/DataTable';
 import IconButton from '@/components/ui/IconButton';
@@ -9,10 +8,9 @@ import Link from 'next/link';
 
 interface ServicesTableProps {
   services: MultiClusterService[];
-  error: string | null;
 }
 
-export default function ServicesTable({ services, error }: ServicesTableProps) {
+export default function ServicesTable({ services }: ServicesTableProps) {
   const columns: Column<MultiClusterService>[] = [
     {
       header: 'Name',
@@ -143,10 +141,6 @@ export default function ServicesTable({ services, error }: ServicesTableProps) {
       )
     }
   ];
-
-  if (error) {
-    return <InlineMessage message={error} type="error" />;
-  }
 
   return (
     <>
