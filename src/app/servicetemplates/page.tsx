@@ -1,5 +1,5 @@
+import ServiceTemplatesTable from '@/components/servicetemplates/ServiceTemplatesTable';
 import { k8sCustomObjectsClient } from '@/lib/kubernetes.server';
-import ServiceTemplatesTable from './ServiceTemplatesTable';
 
 // Prevent caching of this page
 export const dynamic = 'force-dynamic';

@@ -1,4 +1,4 @@
-import ServiceTemplateDetail from '@/components/services/ServiceTemplateDetail';
+import ServiceTemplateDetail from '@/components/servicetemplates/ServiceTemplateDetail';
 import { Suspense, use } from 'react';
 
 interface PageProps {
