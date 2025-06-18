@@ -11,11 +11,7 @@ import StatusCard, {
 import SystemHealthIndicator, {
   SystemHealthStatus
 } from '@/components/dashboard/SystemHealthIndicator';
-import {
-  ClusterDeployment,
-  ClusterTemplate,
-  listK0rdentResources
-} from '@/lib/k8s-client';
+import { type ClusterDeployment, type ClusterTemplate } from '@/lib/k8s-client';
 import { k8sCustomObjectsClient } from '@/lib/kubernetes.server';
 import { Boxes, FileCode2, MapPin, Plus } from 'lucide-react';
 import Link from 'next/link';
@@ -100,7 +96,14 @@ export default async function Dashboard() {
       }),
       (async () => {
         try {
-          return await listK0rdentResources('kcm-system');
+          const managements =
+            await k8sCustomObjectsClient.listCustomObjectForAllNamespaces({
+              group: 'k0rdent.mirantis.com',
+              version: 'v1beta1',
+              plural: 'managements'
+            });
+
+          return { items: managements.body?.items ?? [] };
         } catch (err: any) {
           if (err?.response?.status === 404) {
             return { items: [] };
