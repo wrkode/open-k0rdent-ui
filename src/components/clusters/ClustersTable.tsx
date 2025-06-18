@@ -15,13 +15,11 @@ import { toast } from 'sonner';
 interface ClustersTableProps {
   clusters: ClusterDeployment[];
   availableNamespaces: string[];
-  error: string | null;
 }
 
 export default function ClustersTable({
   clusters,
-  availableNamespaces,
-  error
+  availableNamespaces
 }: ClustersTableProps) {
   const [filteredClusters, setFilteredClusters] =
     useState<ClusterDeployment[]>(clusters);
@@ -298,15 +296,6 @@ export default function ClustersTable({
     { value: 'all', label: 'All Namespaces' },
     ...availableNamespaces.map((ns) => ({ value: ns, label: ns }))
   ];
-
-  if (error) {
-    return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <h2 className="text-red-800 font-semibold">Error</h2>
-        <p className="text-red-600">{error}</p>
-      </div>
-    );
-  }
 
   return (
     <>

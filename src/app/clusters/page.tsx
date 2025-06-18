@@ -1,25 +1,23 @@
 import ClustersTable from '@/components/clusters/ClustersTable';
-import { ClusterDeployment, listClusterDeployments } from '@/lib/k8s-client';
+import { k8sCustomObjectsClient } from '@/lib/kubernetes.server';
+
+// Prevent caching of this page
+export const dynamic = 'force-dynamic';
 
 export default async function ClustersPage() {
-  // Fetch all clusters in all namespaces (assuming 'kcm-system' is the main one)
-  // If you want to fetch from all namespaces, you may need to aggregate results
-  // Here, we fetch from 'kcm-system' as in the original code
-  let clusters: ClusterDeployment[] = [];
-  let error: string | null = null;
+  let clusters: any[] = [];
   let availableNamespaces: string[] = [];
 
-  try {
-    const data = await listClusterDeployments('kcm-system');
-    clusters = data.items || [];
-    availableNamespaces = [
-      ...new Set(
-        clusters.map((cluster: ClusterDeployment) => cluster.metadata.namespace)
-      )
-    ];
-  } catch (err: any) {
-    error = err instanceof Error ? err.message : 'An error occurred';
-  }
+  const data = await k8sCustomObjectsClient.listCustomObjectForAllNamespaces({
+    group: 'k0rdent.mirantis.com',
+    version: 'v1beta1',
+    plural: 'clusterdeployments'
+  });
+
+  clusters = data?.items ?? [];
+  availableNamespaces = [
+    ...new Set(clusters.map((cluster: any) => cluster.metadata.namespace))
+  ];
 
   return (
     <div className="p-6">
@@ -27,7 +25,6 @@ export default async function ClustersPage() {
       <ClustersTable
         clusters={clusters}
         availableNamespaces={availableNamespaces}
-        error={error}
       />
     </div>
   );
