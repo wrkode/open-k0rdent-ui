@@ -24,7 +24,16 @@ export function AddonsTable({
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedSupportType, setSelectedSupportType] = useState<string>('all');
   const [addonVersions, setAddonVersions] = useState<Record<string, string>>(
-    {}
+    () => {
+      // Initialize with any versions present in initialAddons
+      const initialVersions: Record<string, string> = {};
+      initialAddons.forEach((addon) => {
+        if (addon.version) {
+          initialVersions[addon.appDir] = addon.version;
+        }
+      });
+      return initialVersions;
+    }
   );
   const [loadingVersions, setLoadingVersions] = useState<
     Record<string, boolean>
