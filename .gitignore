@@ -71,3 +71,8 @@ server-logs.txt
 # sbom
 sbom.json
 
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

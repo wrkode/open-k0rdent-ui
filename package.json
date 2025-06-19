@@ -16,7 +16,8 @@
     "kubectl:list-contexts": "kubectl config get-contexts",
     "sbom": "npx --package @cyclonedx/cyclonedx-npm cyclonedx-npm -o sbom.json",
     "test": "vitest",
-    "test:watch": "vitest --watch"
+    "test:watch": "vitest --watch",
+    "test:e2e": "npx playwright test"
   },
   "dependencies": {
     "@kubernetes/client-node": "^1.3.0",
@@ -38,6 +39,7 @@
     "tailwindcss": "^4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.53.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.6.3",

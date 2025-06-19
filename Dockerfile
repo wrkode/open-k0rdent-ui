@@ -23,6 +23,7 @@ WORKDIR /app
 # Set to production
 ENV NODE_ENV=production
 # Explicitly tell Next.js to bind to all interfaces
+ENV BUILD_STANDALONE=true
 ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
 
