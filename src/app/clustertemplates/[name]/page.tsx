@@ -1,22 +1,21 @@
-import TemplateDetail from '@/components/templates/TemplateDetail';
-import { Suspense, use } from 'react';
+import { ClusterTemplateDetail } from '@/components/clustertemplates/ClusterTemplateDetail';
+import { k8sCustomObjectsClient } from '@/lib/kubernetes.server';
 
 interface PageProps {
   params: Promise<{ name: string }>;
 }
 
-export default function ClusterTemplateDetailPage({ params }: PageProps) {
-  const resolvedParams = use(params);
+export default async function ClusterTemplateDetailPage({ params }: PageProps) {
+  const resolvedParams = await params;
 
-  return (
-    <Suspense
-      fallback={
-        <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-        </div>
-      }
-    >
-      <TemplateDetail name={resolvedParams.name} />
-    </Suspense>
-  );
+  const clusterTemplate =
+    await k8sCustomObjectsClient.getNamespacedCustomObject({
+      group: 'k0rdent.mirantis.com',
+      version: 'v1alpha1',
+      namespace: 'kcm-system',
+      plural: 'clustertemplates',
+      name: resolvedParams.name
+    });
+
+  return <ClusterTemplateDetail clusterTemplate={clusterTemplate} />;
 }

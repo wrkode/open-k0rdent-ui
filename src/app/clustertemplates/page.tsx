@@ -1,4 +1,4 @@
-import ClusterTemplatesTable from '@/components/templates/ClusterTemplatesTable';
+import ClusterTemplatesTable from '@/components/clustertemplates/ClusterTemplatesTable';
 import Button from '@/components/ui/Button';
 import { ClusterTemplate } from '@/lib/k8s-client';
 import { k8sCustomObjectsClient } from '@/lib/kubernetes.server';

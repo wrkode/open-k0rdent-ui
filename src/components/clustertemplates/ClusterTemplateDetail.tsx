@@ -6,46 +6,26 @@ import DeleteModal from '@/components/ui/DeleteModal';
 import { ClusterTemplate } from '@/lib/k8s-client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
-interface TemplateDetailProps {
-  name: string;
+interface ClusterTemplateDetailProps {
+  clusterTemplate: ClusterTemplate;
 }
 
-export default function TemplateDetail({ name }: TemplateDetailProps) {
+export function ClusterTemplateDetail({
+  clusterTemplate
+}: ClusterTemplateDetailProps) {
   const router = useRouter();
-  const [template, setTemplate] = useState<ClusterTemplate | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-
-  useEffect(() => {
-    const fetchTemplateDetails = async () => {
-      try {
-        const response = await fetch(`/api/clustertemplates/${name}`);
-        if (!response.ok) {
-          throw new Error('Failed to fetch cluster template details');
-        }
-        const data = await response.json();
-        setTemplate(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchTemplateDetails();
-  }, [name]);
 
   const handleDeleteClick = () => {
     setDeleteModalOpen(true);
   };
 
   const handleDeleteConfirm = async () => {
-    if (!template) {
+    if (!clusterTemplate) {
       toast.error('Template not found');
       return;
     }
@@ -53,9 +33,12 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
     setIsDeleting(true);
 
     try {
-      const response = await fetch(`/api/clustertemplates/${name}`, {
-        method: 'DELETE'
-      });
+      const response = await fetch(
+        `/api/clustertemplates/${clusterTemplate.metadata.name}`,
+        {
+          method: 'DELETE'
+        }
+      );
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -76,30 +59,7 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
     setDeleteModalOpen(false);
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <h2 className="text-red-800 font-semibold">Error</h2>
-        <p className="text-red-600">{error}</p>
-        <Link
-          href="/clustertemplates"
-          className="text-blue-600 hover:underline mt-4 inline-block"
-        >
-          Back to Cluster Templates
-        </Link>
-      </div>
-    );
-  }
-
-  if (!template) {
+  if (!clusterTemplate) {
     return (
       <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
         <h2 className="text-yellow-800 font-semibold">
@@ -118,7 +78,7 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
     );
   }
 
-  const isValidTemplate = template.status?.valid ?? false;
+  const isValidTemplate = clusterTemplate.status?.valid ?? false;
 
   return (
     <div>
@@ -127,7 +87,9 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
           <BackLink href="/clustertemplates">
             Back to Cluster Templates
           </BackLink>
-          <h1 className="text-2xl font-bold">{template.metadata.name}</h1>
+          <h1 className="text-2xl font-bold">
+            {clusterTemplate.metadata.name}
+          </h1>
           {isValidTemplate ? (
             <span className="px-3 py-1 text-sm rounded-full bg-green-100 text-green-800">
               Valid
@@ -140,7 +102,7 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
         </div>
         <div className="flex space-x-3">
           <Button
-            href={`/clusters/create?template=${template.metadata.name}`}
+            href={`/clusters/create?template=${clusterTemplate.metadata.name}`}
             variant="primary"
           >
             Create Cluster
@@ -165,7 +127,7 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
                   Name
                 </h3>
                 <p className="mt-1 dark:text-gray-300">
-                  {template.metadata.name}
+                  {clusterTemplate.metadata.name}
                 </p>
               </div>
               <div className="mb-4">
@@ -173,7 +135,7 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
                   Namespace
                 </h3>
                 <p className="mt-1 dark:text-gray-300">
-                  {template.metadata.namespace}
+                  {clusterTemplate.metadata.namespace}
                 </p>
               </div>
               <div className="mb-4">
@@ -182,27 +144,27 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
                 </h3>
                 <p className="mt-1 dark:text-gray-300">
                   {new Date(
-                    template.metadata.creationTimestamp
+                    clusterTemplate.metadata.creationTimestamp
                   ).toLocaleString()}
                 </p>
               </div>
             </div>
             <div>
-              {template.status?.description && (
+              {clusterTemplate.status?.description && (
                 <div className="mb-4">
                   <h3 className="text-sm font-medium text-gray-500">
                     Description
                   </h3>
-                  <p className="mt-1">{template.status.description}</p>
+                  <p className="mt-1">{clusterTemplate.status.description}</p>
                 </div>
               )}
-              {!isValidTemplate && template.status?.validationError && (
+              {!isValidTemplate && clusterTemplate.status?.validationError && (
                 <div className="mb-4">
                   <h3 className="text-sm font-medium text-gray-500">
                     Validation Error
                   </h3>
                   <p className="mt-1 text-red-600">
-                    {template.status.validationError}
+                    {clusterTemplate.status.validationError}
                   </p>
                 </div>
               )}
@@ -212,7 +174,7 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
       </div>
 
       {/* Helm Chart Information */}
-      {template.spec?.helm?.chartSpec && (
+      {clusterTemplate.spec?.helm?.chartSpec && (
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden mb-8">
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
             <h2 className="text-lg font-medium dark:text-gray-100">
@@ -227,7 +189,7 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
                     Chart
                   </h3>
                   <p className="mt-1 dark:text-gray-300">
-                    {template.spec.helm.chartSpec.chart}
+                    {clusterTemplate.spec.helm.chartSpec.chart}
                   </p>
                 </div>
                 <div className="mb-4">
@@ -235,7 +197,7 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
                     Version
                   </h3>
                   <p className="mt-1 dark:text-gray-300">
-                    {template.spec.helm.chartSpec.version}
+                    {clusterTemplate.spec.helm.chartSpec.version}
                   </p>
                 </div>
                 <div className="mb-4">
@@ -243,7 +205,7 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
                     Reconcile Strategy
                   </h3>
                   <p className="mt-1 dark:text-gray-300">
-                    {template.spec.helm.chartSpec.reconcileStrategy}
+                    {clusterTemplate.spec.helm.chartSpec.reconcileStrategy}
                   </p>
                 </div>
               </div>
@@ -253,8 +215,8 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
                     Source Reference
                   </h3>
                   <p className="mt-1 dark:text-gray-300">
-                    {template.spec.helm.chartSpec.sourceRef.kind}:{' '}
-                    {template.spec.helm.chartSpec.sourceRef.name}
+                    {clusterTemplate.spec.helm.chartSpec.sourceRef.kind}:{' '}
+                    {clusterTemplate.spec.helm.chartSpec.sourceRef.name}
                   </p>
                 </div>
                 <div className="mb-4">
@@ -262,16 +224,16 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
                     Interval
                   </h3>
                   <p className="mt-1 dark:text-gray-300">
-                    {template.spec.helm.chartSpec.interval}
+                    {clusterTemplate.spec.helm.chartSpec.interval}
                   </p>
                 </div>
-                {template.status?.chartVersion && (
+                {clusterTemplate.status?.chartVersion && (
                   <div className="mb-4">
                     <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">
                       Current Version
                     </h3>
                     <p className="mt-1 dark:text-gray-300">
-                      {template.status.chartVersion}
+                      {clusterTemplate.status.chartVersion}
                     </p>
                   </div>
                 )}
@@ -282,8 +244,8 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
       )}
 
       {/* Provider Contracts */}
-      {template.status?.providerContracts &&
-        Object.keys(template.status.providerContracts).length > 0 && (
+      {clusterTemplate.status?.providerContracts &&
+        Object.keys(clusterTemplate.status.providerContracts).length > 0 && (
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden mb-8">
             <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
               <h2 className="text-lg font-medium dark:text-gray-100">
@@ -310,21 +272,21 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
                     </tr>
                   </thead>
                   <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                    {Object.entries(template.status.providerContracts).map(
-                      ([provider, contract], index) => (
-                        <tr
-                          key={index}
-                          className="hover:bg-gray-50 dark:hover:bg-gray-700"
-                        >
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-200">
-                            {provider}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                            {contract}
-                          </td>
-                        </tr>
-                      )
-                    )}
+                    {Object.entries(
+                      clusterTemplate.status.providerContracts
+                    ).map(([provider, contract], index) => (
+                      <tr
+                        key={index}
+                        className="hover:bg-gray-50 dark:hover:bg-gray-700"
+                      >
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-200">
+                          {provider}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                          {contract}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -333,27 +295,28 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
         )}
 
       {/* Supported Providers */}
-      {template.status?.providers && template.status.providers.length > 0 && (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden mb-8">
-          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-            <h2 className="text-lg font-medium dark:text-gray-100">
-              Supported Providers
-            </h2>
-          </div>
-          <div className="px-6 py-4">
-            <div className="flex flex-wrap gap-2">
-              {template.status.providers.map((provider, index) => (
-                <span
-                  key={index}
-                  className="px-3 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-full text-sm"
-                >
-                  {provider}
-                </span>
-              ))}
+      {clusterTemplate.status?.providers &&
+        clusterTemplate.status.providers.length > 0 && (
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden mb-8">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+              <h2 className="text-lg font-medium dark:text-gray-100">
+                Supported Providers
+              </h2>
+            </div>
+            <div className="px-6 py-4">
+              <div className="flex flex-wrap gap-2">
+                {clusterTemplate.status.providers.map((provider, index) => (
+                  <span
+                    key={index}
+                    className="px-3 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-full text-sm"
+                  >
+                    {provider}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
       {/* Delete Confirmation Modal */}
       {deleteModalOpen && (
@@ -363,7 +326,7 @@ export default function TemplateDetail({ name }: TemplateDetailProps) {
           onConfirm={handleDeleteConfirm}
           isProcessing={isDeleting}
           title="Delete Cluster Template"
-          resourceName={template.metadata.name}
+          resourceName={clusterTemplate.metadata.name}
           resourceType="Cluster Template"
           warning="This action cannot be undone. Any clusters using this template may be affected."
         />
