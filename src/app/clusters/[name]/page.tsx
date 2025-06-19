@@ -1,22 +1,22 @@
 import ClusterDetail from '@/components/clusters/ClusterDetail';
-import { Suspense, use } from 'react';
+import { k8sCustomObjectsClient } from '@/lib/kubernetes.server';
 
-export default function ClusterDetailPage({
+export const dynamic = 'force-dynamic';
+
+export default async function ClusterDetailPage({
   params
 }: {
   params: Promise<{ name: string }>;
 }) {
-  const resolvedParams = use(params);
+  const name = (await params).name;
 
-  return (
-    <Suspense
-      fallback={
-        <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-        </div>
-      }
-    >
-      <ClusterDetail name={resolvedParams.name} />
-    </Suspense>
-  );
+  const cluster = await k8sCustomObjectsClient.getNamespacedCustomObject({
+    group: 'k0rdent.mirantis.com',
+    version: 'v1alpha1',
+    namespace: 'kcm-system',
+    plural: 'clusterdeployments',
+    name: name
+  });
+
+  return <ClusterDetail cluster={cluster} />;
 }

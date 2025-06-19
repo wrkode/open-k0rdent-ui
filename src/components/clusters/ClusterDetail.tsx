@@ -8,42 +8,20 @@ import { ClusterDeployment } from '@/lib/k8s-client';
 import { objectToYaml } from '@/lib/utils';
 import { FileText } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 interface ClusterDetailProps {
-  name: string;
+  cluster: ClusterDeployment;
 }
 
-export default function ClusterDetail({ name }: ClusterDetailProps) {
-  const [cluster, setCluster] = useState<ClusterDeployment | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export default function ClusterDetail({ cluster }: ClusterDetailProps) {
   const [isDownloadingKubeconfig, setIsDownloadingKubeconfig] = useState(false);
   const [yamlModalOpen, setYamlModalOpen] = useState(false);
   const [yamlContent, setYamlContent] = useState<string>('');
   const [isLoadingYaml, setIsLoadingYaml] = useState(false);
   const [showDetailedFields, setShowDetailedFields] = useState(false);
   const [fullClusterData, setFullClusterData] = useState<any>(null);
-
-  useEffect(() => {
-    const fetchClusterDetails = async () => {
-      try {
-        const response = await fetch(`/api/clusters/${name}`);
-        if (!response.ok) {
-          throw new Error('Failed to fetch cluster details');
-        }
-        const data = await response.json();
-        setCluster(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchClusterDetails();
-  }, [name]);
 
   // Function to download kubeconfig
   const downloadKubeconfig = async () => {
@@ -204,29 +182,6 @@ export default function ClusterDetail({ name }: ClusterDetailProps) {
       );
     }
   };
-
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <h2 className="text-red-800 font-semibold">Error</h2>
-        <p className="text-red-600">{error}</p>
-        <Link
-          href="/clusters"
-          className="text-blue-600 hover:underline mt-4 inline-block"
-        >
-          Back to Clusters
-        </Link>
-      </div>
-    );
-  }
 
   if (!cluster) {
     return (
