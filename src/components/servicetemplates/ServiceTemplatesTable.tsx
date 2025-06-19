@@ -6,7 +6,6 @@ import IconButton from '@/components/ui/IconButton';
 import { ServiceTemplate } from '@/lib/k8s-client';
 import { Eye, Plus } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 
 interface ServiceTemplatesTableProps {
   initialServiceTemplates?: ServiceTemplate[];
@@ -15,36 +14,6 @@ interface ServiceTemplatesTableProps {
 export default function ServiceTemplatesTable({
   initialServiceTemplates = []
 }: ServiceTemplatesTableProps) {
-  const [serviceTemplates, setServiceTemplates] = useState<ServiceTemplate[]>(
-    initialServiceTemplates
-  );
-  const [loading, setLoading] = useState(initialServiceTemplates.length === 0);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (initialServiceTemplates.length === 0) {
-      (async () => {
-        try {
-          const response = await fetch('/api/servicetemplates');
-          if (!response.ok) {
-            throw new Error(
-              'Failed to fetch ServiceTemplates. Please make sure k0rdent and all related CRDs are installed.'
-            );
-          }
-          const data = await response.json();
-          setServiceTemplates(data.items || []);
-          setError(null);
-        } catch (err) {
-          setError(err instanceof Error ? err.message : 'An error occurred');
-        } finally {
-          setLoading(false);
-        }
-      })();
-    }
-    // No polling or refresh
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const columns: Column<ServiceTemplate>[] = [
     {
       header: 'Name',
@@ -126,23 +95,6 @@ export default function ServiceTemplatesTable({
     }
   ];
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <h2 className="text-red-800 font-semibold">Error</h2>
-        <p className="text-red-600">{error}</p>
-      </div>
-    );
-  }
-
   return (
     <>
       <div className="flex justify-between items-center mb-6">
@@ -163,7 +115,7 @@ export default function ServiceTemplatesTable({
         </div>
       </div>
       <DataTable
-        data={serviceTemplates}
+        data={initialServiceTemplates}
         columns={columns}
         keyExtractor={(template) => template.metadata.name}
         emptyState={{
