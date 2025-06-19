@@ -6,58 +6,35 @@ import DeleteModal from '@/components/ui/DeleteModal';
 import { ServiceTemplate } from '@/lib/k8s-client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 interface ServiceTemplateDetailProps {
-  name: string;
+  template: ServiceTemplate;
 }
 
 export default function ServiceTemplateDetail({
-  name
+  template
 }: ServiceTemplateDetailProps) {
-  const router = useRouter();
-  const [template, setTemplate] = useState<ServiceTemplate | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Delete modal state (client-side only)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const router = useRouter();
 
-  useEffect(() => {
-    const fetchTemplateDetails = async () => {
-      try {
-        const response = await fetch(`/api/servicetemplates/${name}`);
-        if (!response.ok) {
-          throw new Error('Failed to fetch service template details');
-        }
-        const data = await response.json();
-        setTemplate(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
-      } finally {
-        setLoading(false);
-      }
-    };
+  // These handlers are placeholders; actual delete logic should be implemented via server actions
+  const handleDeleteClick = () => setDeleteModalOpen(true);
+  const handleDeleteCancel = () => setDeleteModalOpen(false);
 
-    fetchTemplateDetails();
-  }, [name]);
-
-  const handleDeleteClick = () => {
-    setDeleteModalOpen(true);
-  };
-
+  // TODO: Move to server action
   const handleDeleteConfirm = async () => {
-    if (!template) {
-      toast.error('Template not found');
-      return;
-    }
-
     setIsDeleting(true);
-
     try {
-      const response = await fetch(`/api/servicetemplates/${name}`, {
-        method: 'DELETE'
-      });
+      const response = await fetch(
+        `/api/servicetemplates/${template.metadata.name}`,
+        {
+          method: 'DELETE'
+        }
+      );
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -74,37 +51,13 @@ export default function ServiceTemplateDetail({
     }
   };
 
-  const handleDeleteCancel = () => {
-    setDeleteModalOpen(false);
-  };
-
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <h2 className="text-red-800 font-semibold">Error</h2>
-        <p className="text-red-600">{error}</p>
-        <Link
-          href="/servicetemplates"
-          className="text-blue-600 hover:underline mt-4 inline-block"
-        >
-          Back to Service Templates
-        </Link>
-      </div>
-    );
-  }
-
+  // Not found pattern
   if (!template) {
     return (
       <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-        <h2 className="text-yellow-800 font-semibold">Template Not Found</h2>
+        <h2 className="text-yellow-800 font-semibold">
+          Service Template Not Found
+        </h2>
         <p className="text-yellow-600">
           The requested service template could not be found.
         </p>
@@ -373,7 +326,7 @@ export default function ServiceTemplateDetail({
           onConfirm={handleDeleteConfirm}
           isProcessing={isDeleting}
           title="Delete Service Template"
-          resourceName={template?.metadata.name || name}
+          resourceName={template.metadata.name}
           resourceType="Service Template"
           warning="This action cannot be undone. Any services using this template may be affected."
         />
