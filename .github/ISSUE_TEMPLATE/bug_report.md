@@ -1,32 +1,24 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: Report a bug in the k0rdent UI.
 title: '[BUG] '
 labels: bug
 assignees: ''
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+## Description
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+## Environment
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+- Browser: [e.g. Chrome, Safari, Firefox]
+- k0rdent UI Version: [e.g. 0.1.0]
+- Kubernetes Version: [e.g. 1.23]
+- k0rdent Version: [e.g. 0.1.0]
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+## Reproduction Steps
 
-**Environment (please complete the following information):**
-- Browser [e.g. chrome, safari]
-- Version [e.g. 22]
-- Kubernetes version: [e.g. 1.23]
-- k0rdent version: [e.g. 0.1.0]
+## Expected Behavior
 
-**Additional context**
-Add any other context about the problem here. 
+## Actual Behavior
+
+## Additional Context
