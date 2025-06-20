@@ -2,11 +2,17 @@
 
 import ClusterTemplateSelection from '@/components/forms/ClusterTemplateSelection';
 import ProviderFormSelector from '@/components/forms/provider-forms/ProviderFormSelector';
+import {
+  createCluster,
+  CreateClusterState
+} from '@/lib/clusters/create.server';
 import { ClusterTemplate, Credential } from '@/lib/k8s-client';
 import * as ProviderUtils from '@/lib/provider-utils';
+import Form from 'next/form';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { toast } from 'sonner';
 
 // Form component to create a new cluster
@@ -20,7 +26,6 @@ export function ClusterCreateForm({
   const router = useRouter();
   const [selectedTemplate, setSelectedTemplate] =
     useState<ClusterTemplate | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState<any>({
     name: '',
     templateName: '',
@@ -35,7 +40,6 @@ export function ClusterCreateForm({
       clusterLabels: {} // Added for cluster labels
     }
   });
-  const [submitting, setSubmitting] = useState(false);
   const [templateConfig, setTemplateConfig] = useState<any>(null);
   // Add state for labels
   const [labelKeys, setLabelKeys] = useState<string[]>(['']);
@@ -50,6 +54,21 @@ export function ClusterCreateForm({
   const [subnets, setSubnets] = useState<any[]>([
     { id: '', availabilityZone: '', isPublic: false }
   ]);
+  const [result, setResult] = useState<CreateClusterState>({ success: false });
+
+  // Get form submission status
+  const { pending } = useFormStatus();
+
+  // Handle form submission result
+  const handleSubmissionResult = async (actionResult: CreateClusterState) => {
+    setResult(actionResult);
+    if (actionResult.success) {
+      toast.success('Cluster created successfully');
+      router.push('/clusters');
+    } else if (actionResult.error) {
+      toast.error(actionResult.error);
+    }
+  };
 
   // When template changes, fetch its configuration
   useEffect(() => {
@@ -93,9 +112,11 @@ export function ClusterCreateForm({
             templateName.includes('gcp-') ||
             templateName.includes('vsphere-')
           ) {
-            setError(
-              'Hosted control plane is not yet supported for Docker, GCP, and VMware providers. Please select a different template.'
-            );
+            setResult({
+              success: false,
+              error:
+                'Hosted control plane is not yet supported for Docker, GCP, and VMware providers. Please select a different template.'
+            });
             return;
           }
         }
@@ -130,7 +151,10 @@ export function ClusterCreateForm({
           }));
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
+        setResult({
+          success: false,
+          error: err instanceof Error ? err.message : 'An error occurred'
+        });
       }
     };
 
@@ -333,216 +357,6 @@ export function ClusterCreateForm({
     setKubeconfigContent(e.target.value);
   };
 
-  // Handle form submission
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setError(null);
-
-    try {
-      // Validate required fields - credentials are always required
-      if (
-        !formData.name ||
-        !formData.templateName ||
-        !formData.credentialName
-      ) {
-        throw new Error('Name, template, and credential are required');
-      }
-
-      // For adopted clusters, also validate kubeconfig
-      if (isAdoptedTemplate && !kubeconfigContent) {
-        throw new Error(
-          'Kubeconfig is required for adopting an existing cluster'
-        );
-      }
-
-      // Block unsupported hosted control plane providers
-      if (isHostedControlPlane) {
-        const templateName = formData.templateName;
-        if (
-          templateName.includes('docker-') ||
-          templateName.includes('gcp-') ||
-          templateName.includes('vsphere-')
-        ) {
-          throw new Error(
-            'Hosted control plane is not yet supported for Docker, GCP, and VMware providers.'
-          );
-        }
-
-        // AWS-specific validation
-        if (templateName.includes('aws-')) {
-          if (!formData.config.vpcID) {
-            throw new Error('VPC ID is required for AWS hosted control plane');
-          }
-
-          if (!formData.config.managementClusterName) {
-            throw new Error(
-              'Management cluster name is required for AWS hosted control plane'
-            );
-          }
-
-          if (
-            subnets.length === 0 ||
-            !subnets[0].id ||
-            !subnets[0].availabilityZone
-          ) {
-            throw new Error(
-              'At least one subnet with ID and availability zone is required for AWS hosted control plane'
-            );
-          }
-
-          if (
-            !formData.config.securityGroupIDs ||
-            formData.config.securityGroupIDs.length === 0
-          ) {
-            throw new Error(
-              'At least one security group ID is required for AWS hosted control plane'
-            );
-          }
-        }
-
-        // Azure-specific validation
-        if (templateName.includes('azure-')) {
-          if (!formData.config.subscriptionID) {
-            throw new Error(
-              'Subscription ID is required for Azure hosted control plane'
-            );
-          }
-
-          if (!formData.config.location) {
-            throw new Error(
-              'Azure location is required for Azure hosted control plane'
-            );
-          }
-        }
-      } else {
-        // Validate numeric fields for non-HCP clusters
-        const controlPlaneNumber = Number(formData.config.controlPlaneNumber);
-        const workersNumber = Number(formData.config.workersNumber);
-
-        if (isNaN(controlPlaneNumber) || controlPlaneNumber < 1) {
-          throw new Error(
-            'Control plane nodes must be a number greater than 0'
-          );
-        }
-
-        if (isNaN(workersNumber) || workersNumber < 0) {
-          throw new Error('Worker nodes must be a valid number (0 or greater)');
-        }
-      }
-
-      // Build the final labels object from the label keys and values
-      const finalLabels: Record<string, string> = {};
-      labelKeys.forEach((key, index) => {
-        if (key.trim() && index < labelValues.length) {
-          finalLabels[key] = labelValues[index];
-        }
-      });
-
-      // Ensure numeric fields are actually numbers
-      const configWithCorrectTypes = {
-        ...formData.config,
-        clusterLabels: finalLabels // Add the cluster labels
-      };
-
-      // Add hosted control plane specific configurations
-      if (isHostedControlPlane) {
-        configWithCorrectTypes.subnets = subnets;
-      } else {
-        // Only set these for non-HCP clusters
-        configWithCorrectTypes.controlPlaneNumber = Number(
-          formData.config.controlPlaneNumber
-        );
-        configWithCorrectTypes.workersNumber = Number(
-          formData.config.workersNumber
-        );
-
-        // For adopted clusters, add the kubeconfig to the config
-        if (isAdoptedTemplate) {
-          configWithCorrectTypes.kubeconfig = btoa(kubeconfigContent);
-        }
-
-        // Apply default AWS instance types if needed (when empty string is selected)
-        if (selectedTemplate?.metadata.name.includes('aws')) {
-          // Set default controlPlane instance type if not specified
-          if (!formData.config?.controlPlane?.instanceType) {
-            if (!configWithCorrectTypes.controlPlane) {
-              configWithCorrectTypes.controlPlane = {};
-            }
-            configWithCorrectTypes.controlPlane.instanceType = 't3.medium';
-          }
-
-          // Set default worker instance type if not specified
-          if (!formData.config?.worker?.instanceType) {
-            if (!configWithCorrectTypes.worker) {
-              configWithCorrectTypes.worker = {};
-            }
-            configWithCorrectTypes.worker.instanceType = 't3.medium';
-          }
-        }
-
-        // Apply default Azure VM sizes if needed
-        if (selectedTemplate?.metadata.name.includes('azure')) {
-          // Set default controlPlane VM size if not specified
-          if (!formData.config?.controlPlane?.vmSize) {
-            if (!configWithCorrectTypes.controlPlane) {
-              configWithCorrectTypes.controlPlane = {};
-            }
-            configWithCorrectTypes.controlPlane.vmSize = 'Standard_D2s_v3';
-          }
-
-          // Set default worker VM size if not specified
-          if (!formData.config?.worker?.vmSize) {
-            if (!configWithCorrectTypes.worker) {
-              configWithCorrectTypes.worker = {};
-            }
-            configWithCorrectTypes.worker.vmSize = 'Standard_D2s_v3';
-          }
-        }
-      }
-
-      // Create cluster deployment resource
-      const clusterDeployment = {
-        kind: 'ClusterDeployment',
-        metadata: {
-          name: formData.name
-        },
-        spec: {
-          template: formData.templateName,
-          credential: formData.credentialName,
-          propagateCredentials: true,
-          config: configWithCorrectTypes
-        }
-      };
-
-      // Submit to API with namespace info
-      const response = await fetch('/api/clusters', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          resource: clusterDeployment,
-          namespace: formData.namespace,
-          credentialNamespace: formData.credentialNamespace // Add credential namespace
-        })
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to create cluster');
-      }
-
-      toast.success('Cluster created successfully');
-
-      // Navigate to clusters page on success
-      router.push('/clusters');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'An error occurred');
-      setSubmitting(false);
-    }
-  };
-
   // Helper function to group templates by provider
   // NOTE: Uncomment when needed
 
@@ -600,10 +414,10 @@ export function ClusterCreateForm({
         </Link>
       </div>
 
-      {error && (
+      {result.error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
           <h2 className="text-red-800 font-semibold">Error</h2>
-          <p className="text-red-600">{error}</p>
+          <p className="text-red-600">{result.error}</p>
         </div>
       )}
 
@@ -612,7 +426,13 @@ export function ClusterCreateForm({
           <h2 className="text-lg font-medium">Cluster Details</h2>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <Form
+          action={async (formData: FormData) => {
+            const result = await createCluster(formData);
+            handleSubmissionResult(result);
+          }}
+          className="p-6 space-y-6"
+        >
           {/* Basic Information */}
           <div className="grid grid-cols-1 gap-6">
             <div>
@@ -669,6 +489,11 @@ export function ClusterCreateForm({
                   });
                 }}
               />
+              <input
+                type="hidden"
+                name="templateName"
+                value={formData.templateName}
+              />
 
               {isHostedControlPlane && (
                 <p className="mt-1 text-xs text-gray-500">
@@ -718,6 +543,11 @@ export function ClusterCreateForm({
                   </option>
                 ))}
               </select>
+              <input
+                type="hidden"
+                name="credentialNamespace"
+                value={formData.credentialNamespace}
+              />
             </div>
           </div>
 
@@ -1187,6 +1017,34 @@ export function ClusterCreateForm({
             </div>
           </div>
 
+          {/* Add hidden fields for form data */}
+          <input
+            type="hidden"
+            name="config"
+            value={JSON.stringify({
+              ...formData.config,
+              // Add hosted control plane specific configurations
+              ...(isHostedControlPlane && { subnets }),
+              // Add cluster labels
+              clusterLabels: labelKeys.reduce(
+                (acc: Record<string, string>, key: string, index: number) => {
+                  if (key.trim() && index < labelValues.length) {
+                    acc[key] = labelValues[index];
+                  }
+                  return acc;
+                },
+                {}
+              )
+            })}
+          />
+          {kubeconfigContent && (
+            <input
+              type="hidden"
+              name="kubeconfigContent"
+              value={kubeconfigContent}
+            />
+          )}
+
           <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
             <Link
               href="/clusters"
@@ -1196,13 +1054,13 @@ export function ClusterCreateForm({
             </Link>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={pending}
               className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-300"
             >
-              {submitting ? 'Creating...' : 'Create Cluster'}
+              {pending ? 'Creating...' : 'Create Cluster'}
             </button>
           </div>
-        </form>
+        </Form>
       </div>
     </div>
   );
