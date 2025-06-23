@@ -67,10 +67,14 @@ export default function LoginPage() {
       <div className="flex flex-col items-center mb-8 sm:mb-12">
         <div className="mb-2">
           <Image
-            src="/images/logo.svg"
+            src={
+              darkMode
+                ? '/images/k0rdent-enterprise-logo-horizontal-inverted.svg'
+                : '/images/k0rdent-enterprise-logo-horizontal.svg'
+            }
             alt="open-k0rdent-ui logo"
-            width={150}
-            height={150}
+            width={240}
+            height={50}
           />
         </div>
       </div>

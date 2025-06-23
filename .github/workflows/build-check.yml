@@ -20,6 +20,4 @@ jobs:
         run: npm ci --include=dev
 
       - name: Build the application
-        run: npm run build
-
-      
+        run: NEXT_PUBLIC_VERSION=ci npm run build

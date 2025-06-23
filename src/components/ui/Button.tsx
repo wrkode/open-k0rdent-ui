@@ -12,7 +12,7 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  children: React.ReactNode;
+  children?: React.ReactNode;
   className?: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
