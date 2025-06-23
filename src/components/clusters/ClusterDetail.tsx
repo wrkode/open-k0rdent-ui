@@ -4,6 +4,8 @@ import BackLink from '@/components/ui/BackLink';
 import Button from '@/components/ui/Button';
 import CodeBlock from '@/components/ui/CodeBlock';
 import Modal from '@/components/ui/Modal';
+// import { downloadKubeconfigAction } from '@/lib/clusters/download-kube-config.server';
+import { downloadClusterYamlAction } from '@/lib/clusters/download-yaml.server';
 import { ClusterDeployment } from '@/lib/k8s-client';
 import { objectToYaml } from '@/lib/utils';
 import { FileText } from 'lucide-react';
@@ -16,7 +18,7 @@ interface ClusterDetailProps {
 }
 
 export default function ClusterDetail({ cluster }: ClusterDetailProps) {
-  const [isDownloadingKubeconfig, setIsDownloadingKubeconfig] = useState(false);
+  // const [isDownloadingKubeconfig, setIsDownloadingKubeconfig] = useState(false);
   const [yamlModalOpen, setYamlModalOpen] = useState(false);
   const [yamlContent, setYamlContent] = useState<string>('');
   const [isLoadingYaml, setIsLoadingYaml] = useState(false);
@@ -24,63 +26,46 @@ export default function ClusterDetail({ cluster }: ClusterDetailProps) {
   const [fullClusterData, setFullClusterData] = useState<any>(null);
 
   // Function to download kubeconfig
-  const downloadKubeconfig = async () => {
-    setIsDownloadingKubeconfig(true);
+  // const downloadKubeconfig = async () => {
+  //   // setIsDownloadingKubeconfig(true);
 
-    try {
-      const response = await fetch(`/api/clusters/${name}/kubeconfig`);
+  //   try {
+  //     const data = await downloadKubeconfigAction(cluster.metadata.name);
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        const errorMessage =
-          errorData.error ||
-          `Failed to fetch kubeconfig (HTTP ${response.status})`;
-        console.error('Kubeconfig fetch error:', errorMessage);
+  //     // Convert base64 to blob
+  //     try {
+  //       const kubeconfig = atob(data.kubeconfig);
+  //       const blob = new Blob([kubeconfig], { type: 'text/yaml' });
 
-        // Show a more user-friendly error message, including any helpful command
-        toast.error(errorMessage);
-        return;
-      }
+  //       // Create download link
+  //       const url = URL.createObjectURL(blob);
+  //       const a = document.createElement('a');
+  //       a.href = url;
+  //       a.download = data.filename || `${name}-kubeconfig.yaml`;
+  //       document.body.appendChild(a);
+  //       a.click();
 
-      const data = await response.json();
-
-      if (!data.kubeconfig) {
-        throw new Error('Received empty kubeconfig data from server');
-      }
-
-      // Convert base64 to blob
-      try {
-        const kubeconfig = atob(data.kubeconfig);
-        const blob = new Blob([kubeconfig], { type: 'text/yaml' });
-
-        // Create download link
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = data.filename || `${name}-kubeconfig.yaml`;
-        document.body.appendChild(a);
-        a.click();
-
-        // Cleanup
-        setTimeout(() => {
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        }, 100);
-      } catch (decodeError) {
-        console.error('Error decoding kubeconfig:', decodeError);
-        throw new Error(
-          'Could not decode the kubeconfig data. It might be in an invalid format.'
-        );
-      }
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to download kubeconfig'
-      );
-      console.error('Error downloading kubeconfig:', err);
-    } finally {
-      setIsDownloadingKubeconfig(false);
-    }
-  };
+  //       // Cleanup
+  //       setTimeout(() => {
+  //         document.body.removeChild(a);
+  //         URL.revokeObjectURL(url);
+  //       }, 100);
+  //     } catch (decodeError) {
+  //       console.error('Error decoding kubeconfig:', decodeError);
+  //       throw new Error(
+  //         'Could not decode the kubeconfig data. It might be in an invalid format.'
+  //       );
+  //     }
+  //   } catch (err) {
+  //     toast.error(
+  //       err instanceof Error ? err.message : 'Failed to download kubeconfig'
+  //     );
+  //     console.error('Error downloading kubeconfig:', err);
+  //   }
+  //   // finally {
+  //   //   setIsDownloadingKubeconfig(false);
+  //   // }
+  // };
 
   // Function to fetch and display YAML
   const viewClusterYaml = async () => {
@@ -88,14 +73,8 @@ export default function ClusterDetail({ cluster }: ClusterDetailProps) {
       setIsLoadingYaml(true);
 
       try {
-        // First try to get from the API
-        const response = await fetch(`/api/clusters/${name}/yaml`);
-        if (!response.ok) {
-          throw new Error(`Failed to fetch YAML (HTTP ${response.status})`);
-        }
-
         // Get the complete data with all fields
-        const data = await response.json();
+        const data = await downloadClusterYamlAction(cluster.metadata.name);
 
         // Store the full data without any mutations for toggling detailed view
         setFullClusterData(JSON.parse(JSON.stringify(data)));
@@ -226,13 +205,14 @@ export default function ClusterDetail({ cluster }: ClusterDetailProps) {
             {isLoadingYaml ? 'Loading YAML...' : 'View YAML'}
           </Button>
 
-          <Button
+          {/* TODO: Non-functional. See #100 https://github.com/k0rdent/open-k0rdent-ui/issues/100 */}
+          {/* <Button
             onClick={downloadKubeconfig}
             isLoading={isDownloadingKubeconfig}
             disabled={isDownloadingKubeconfig}
           >
             {isDownloadingKubeconfig ? 'Downloading...' : 'Download Kubeconfig'}
-          </Button>
+          </Button> */}
 
           <Button href={`/clusters/${name}/edit`} variant="outline">
             Edit Cluster
